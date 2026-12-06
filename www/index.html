@@ -9,11 +9,32 @@
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="stylesheet" href="css/app.css">
+<style>
+#splash{position:fixed;inset:0;z-index:999;background:radial-gradient(120% 80% at 50% 38%,#E3D9F7 0,#CBBDEB 60%,#BBA9E4 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease,transform .45s ease}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.sp-ring{position:relative;width:min(64vw,260px);aspect-ratio:1}
+.sp-ring svg{position:absolute;inset:0;width:100%;height:100%;animation:sprot 14s linear infinite}
+.sp-ring circle{fill:#fff;opacity:.35;animation:spbead 1.98s ease-in-out infinite}
+.sp-ring circle:first-child{fill:#E9C46A;opacity:1}
+.sp-ring img{position:absolute;left:50%;top:50%;width:60%;height:60%;transform:translate(-50%,-50%);border-radius:30%;background:#fff;box-shadow:0 14px 40px rgba(84,64,159,.28);animation:spfloat 3s ease-in-out infinite;object-fit:contain;padding:6%}
+.sp-name{font:800 30px Lexend,system-ui,sans-serif;color:#2A2240;letter-spacing:.2px;margin-top:6px}
+.sp-name span{display:inline-block;opacity:0;animation:sprise .6s cubic-bezier(.2,.8,.2,1) forwards}
+.sp-name span:nth-child(2){animation-delay:.12s;color:#6A55C2}.sp-name .q{animation-delay:.24s;font-weight:600}
+.sp-sub{font:500 14px Lexend,system-ui,sans-serif;color:#54409F;opacity:0;animation:sprise .6s .4s forwards}
+@keyframes spbead{0%,100%{opacity:.3;transform:none}12%{opacity:1}}
+@keyframes sprot{to{transform:rotate(360deg)}}
+@keyframes spfloat{50%{transform:translate(-50%,-54%)}}
+@keyframes sprise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sp-ring svg,.sp-ring circle,.sp-ring img{animation:none}.sp-name span,.sp-sub{animation:none;opacity:1}}
+</style>
 </head>
 <body>
-<div class="app" id="app">
-  <div class="loading" role="status"><span class="spin" aria-hidden="true"></span>Memuat FaMa…</div>
+<div id="splash" role="status" aria-label="Memuat FaMa Qur'an">
+  <div class="sp-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110.00" cy="18.00" r="6.2" style="animation-delay:0.00s"/><circle cx="127.41" cy="19.66" r="4.6" style="animation-delay:0.06s"/><circle cx="144.19" cy="24.59" r="4.6" style="animation-delay:0.12s"/><circle cx="159.74" cy="32.60" r="4.6" style="animation-delay:0.18s"/><circle cx="173.49" cy="43.42" r="4.6" style="animation-delay:0.24s"/><circle cx="184.94" cy="56.63" r="4.6" style="animation-delay:0.30s"/><circle cx="193.69" cy="71.78" r="4.6" style="animation-delay:0.36s"/><circle cx="199.41" cy="88.31" r="4.6" style="animation-delay:0.42s"/><circle cx="201.90" cy="105.62" r="4.6" style="animation-delay:0.48s"/><circle cx="201.06" cy="123.09" r="4.6" style="animation-delay:0.54s"/><circle cx="196.94" cy="140.09" r="4.6" style="animation-delay:0.60s"/><circle cx="189.67" cy="156.00" r="4.6" style="animation-delay:0.66s"/><circle cx="179.53" cy="170.25" r="4.6" style="animation-delay:0.72s"/><circle cx="166.87" cy="182.32" r="4.6" style="animation-delay:0.78s"/><circle cx="152.16" cy="191.77" r="4.6" style="animation-delay:0.84s"/><circle cx="135.92" cy="198.27" r="4.6" style="animation-delay:0.90s"/><circle cx="118.75" cy="201.58" r="4.6" style="animation-delay:0.96s"/><circle cx="101.25" cy="201.58" r="4.6" style="animation-delay:1.02s"/><circle cx="84.08" cy="198.27" r="4.6" style="animation-delay:1.08s"/><circle cx="67.84" cy="191.77" r="4.6" style="animation-delay:1.14s"/><circle cx="53.13" cy="182.32" r="4.6" style="animation-delay:1.20s"/><circle cx="40.47" cy="170.25" r="4.6" style="animation-delay:1.26s"/><circle cx="30.33" cy="156.00" r="4.6" style="animation-delay:1.32s"/><circle cx="23.06" cy="140.09" r="4.6" style="animation-delay:1.38s"/><circle cx="18.94" cy="123.09" r="4.6" style="animation-delay:1.44s"/><circle cx="18.10" cy="105.62" r="4.6" style="animation-delay:1.50s"/><circle cx="20.59" cy="88.31" r="4.6" style="animation-delay:1.56s"/><circle cx="26.31" cy="71.78" r="4.6" style="animation-delay:1.62s"/><circle cx="35.06" cy="56.63" r="4.6" style="animation-delay:1.68s"/><circle cx="46.51" cy="43.42" r="4.6" style="animation-delay:1.74s"/><circle cx="60.26" cy="32.60" r="4.6" style="animation-delay:1.80s"/><circle cx="75.81" cy="24.59" r="4.6" style="animation-delay:1.86s"/><circle cx="92.59" cy="19.66" r="4.6" style="animation-delay:1.92s"/></svg><img src="img/logo-fama.png" alt="" width="132" height="132"></div>
+  <div class="sp-name"><span>Fa</span><span>Ma</span> <span class="q">Qur'an</span></div>
+  <div class="sp-sub">Murojaah bersama Fa dan Ma</div>
 </div>
+<div class="app" id="app"></div>
 <audio id="audio" preload="none"></audio>
 <script src="js/match.js"></script>
 <script src="js/speech.js"></script>

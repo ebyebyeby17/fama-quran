@@ -8,21 +8,30 @@
   function isLetter(c) { return /[\u0621-\u064A\u0671]/.test(c); }
 
   /* Warna mengikuti mushaf tajwid yang umum di Indonesia */
-  var RULES = {
-    silent: { name: 'Hamzah washal / tidak dibaca', color: '#8E8AA0', info: 'Huruf ini tidak dibaca saat bacaan disambung, misalnya alif washal dan lam syamsiyah.' },
-    ghunnah: { name: 'Ghunnah', color: '#E8590C', info: 'Nun atau mim bertasydid. Dengungkan sekitar 2 harakat.' },
-    ikhfa: { name: 'Ikhfa', color: '#9C36B5', info: 'Nun mati atau tanwin bertemu salah satu dari 15 huruf ikhfa. Dibaca samar sambil berdengung.' },
-    ikhfaSyafawi: { name: 'Ikhfa syafawi', color: '#D6336C', info: 'Mim mati bertemu ب. Dibaca samar di bibir sambil berdengung.' },
-    idgham: { name: 'Idgham bighunnah', color: '#0C8599', info: 'Nun mati atau tanwin bertemu ي ن م و. Huruf dimasukkan sambil berdengung.' },
-    idghamBila: { name: 'Idgham bilaghunnah', color: '#2B8A3E', info: 'Nun mati atau tanwin bertemu ل atau ر. Dimasukkan tanpa dengung.' },
-    idghamMimi: { name: 'Idgham mimi', color: '#5C940D', info: 'Mim mati bertemu م. Dua mim dilebur sambil berdengung.' },
-    iqlab: { name: 'Iqlab', color: '#1C7ED6', info: 'Nun mati atau tanwin bertemu ب. Bunyi nun berubah menjadi mim dan berdengung.' },
-    qalqalah: { name: 'Qalqalah', color: '#E03131', info: 'Huruf ق ط ب ج د yang mati. Dibaca memantul.' },
-    madThabii: { name: "Mad thabi'i", color: '#5C7CFA', info: 'Mad asli: alif setelah fathah, waw setelah dhammah, ya setelah kasrah. Panjang 2 harakat.' },
-    madJaiz: { name: 'Mad jaiz munfashil', color: '#3B5BDB', info: 'Tanda mad di akhir kata, lalu kata berikutnya diawali hamzah. Panjang 2, 4, atau 5 harakat.' },
-    madWajib: { name: 'Mad wajib muttashil', color: '#2F44B5', info: 'Tanda mad bertemu hamzah dalam satu kata. Panjang 4 atau 5 harakat.' },
-    madLazim: { name: 'Mad lazim', color: '#1B2A8C', info: 'Tanda mad bertemu huruf bertasydid atau sukun. Panjang 6 harakat.' }
+  /* Warna mengikuti pola mushaf tajwid cetak (gaya Dar al-Ma'rifah):
+     abu-abu = tidak dibaca, hijau = dengung, biru = qalqalah, oranye-merah-merah tua = panjang mad */
+  var C = { abu: '#9C96AA', hijau: '#178A3F', biru: '#1971C2', oranye: '#E8590C', merah: '#D6282B', merahtua: '#8F1B1B' };
+  var FAM = {
+    abu: 'Tidak dibaca', hijau: 'Dengung (ghunnah)', biru: 'Qalqalah (memantul)',
+    oranye: 'Mad jaiz: 2, 4, atau 5 harakat', merah: 'Mad wajib: 4 atau 5 harakat', merahtua: 'Mad lazim: 6 harakat'
   };
+  var RULES = {
+    silent: { name: 'Tidak dibaca', fam: 'abu', info: 'Alif washal dan lam syamsiyah tidak dibaca saat bacaan disambung.' },
+    ghunnah: { name: 'Ghunnah', fam: 'hijau', info: 'Nun atau mim bertasydid. Dengungkan sekitar 2 harakat.' },
+    ikhfa: { name: 'Ikhfa', fam: 'hijau', info: 'Nun mati atau tanwin bertemu salah satu dari 15 huruf ikhfa. Dibaca samar sambil berdengung.' },
+    ikhfaSyafawi: { name: 'Ikhfa syafawi', fam: 'hijau', info: 'Mim mati bertemu ب. Dibaca samar di bibir sambil berdengung.' },
+    idgham: { name: 'Idgham bighunnah', fam: 'hijau', info: 'Nun mati atau tanwin bertemu ي ن م و. Huruf dimasukkan sambil berdengung.' },
+    idghamMimi: { name: 'Idgham mimi', fam: 'hijau', info: 'Mim mati bertemu م. Dua mim dilebur sambil berdengung.' },
+    iqlab: { name: 'Iqlab', fam: 'hijau', info: 'Nun mati atau tanwin bertemu ب. Bunyi nun berubah menjadi mim dan berdengung.' },
+    idghamBila: { name: 'Idgham bilaghunnah', fam: 'abu', info: 'Nun mati atau tanwin bertemu ل atau ر. Nunnya tidak dibaca dan tidak berdengung.' },
+    qalqalah: { name: 'Qalqalah', fam: 'biru', info: 'Huruf ق ط ب ج د yang mati. Dibaca memantul.' },
+    madJaiz: { name: 'Mad jaiz munfashil', fam: 'oranye', info: 'Tanda mad di akhir kata, lalu kata berikutnya diawali hamzah. Panjang 2, 4, atau 5 harakat.' },
+    madWajib: { name: 'Mad wajib muttashil', fam: 'merah', info: 'Tanda mad bertemu hamzah dalam satu kata. Panjang 4 atau 5 harakat.' },
+    madLazim: { name: 'Mad lazim', fam: 'merahtua', info: 'Tanda mad bertemu huruf bertasydid atau sukun. Panjang 6 harakat.' },
+    madThabii: { name: "Mad thabi'i", fam: null, info: '' }
+  };
+  Object.keys(RULES).forEach(function (k) { RULES[k].color = RULES[k].fam ? C[RULES[k].fam] : null; });
+
 
 
   /* Pecah teks menjadi klaster: huruf dasar + tanda-tandanya. */
@@ -91,7 +100,7 @@
       }
       if (/[\u0670\u06E5\u06E6]/.test(k.marks) && k.marks.indexOf(MADDAH) < 0) set(i, 'madThabii');
     }
-    return { cs: cs, mark: mark, rules: Object.keys(found).map(function (r) { return Object.assign({ id: r }, RULES[r]); }) };
+    return { cs: cs, mark: mark, rules: Object.keys(found).filter(function (r) { return RULES[r].color; }).map(function (r) { return Object.assign({ id: r }, RULES[r]); }) };
   }
 
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -99,7 +108,7 @@
     var r = analyze(text), html = '';
     r.cs.forEach(function (k, i) {
       var m = r.mark[i];
-      html += m ? '<span style="color:' + RULES[m].color + '">' + esc(k.ch) + '</span>' : esc(k.ch);
+      html += m && RULES[m].color ? '<span style="color:' + RULES[m].color + '">' + esc(k.ch) + '</span>' : esc(k.ch);
     });
     return { html: html, rules: r.rules };
   }
@@ -109,9 +118,9 @@
     r.cs.forEach(function (k, i) {
       if (k.sp) { out.push(''); return; }
       var m = r.mark[i];
-      out[out.length - 1] += m ? '<span style="color:' + RULES[m].color + '">' + esc(k.ch) + '</span>' : esc(k.ch);
+      out[out.length - 1] += m && RULES[m].color ? '<span style="color:' + RULES[m].color + '">' + esc(k.ch) + '</span>' : esc(k.ch);
     });
     return { words: out, rules: r.rules };
   }
-  global.FaMaTajwid = { analyze: analyze, toHTML: toHTML, wordsHTML: wordsHTML, RULES: RULES };
+  global.FaMaTajwid = { analyze: analyze, toHTML: toHTML, wordsHTML: wordsHTML, RULES: RULES, COLORS: C, FAM: FAM };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -62,6 +62,10 @@ jobs:
           FP=$(keytool -list -v -keystore "$(grep FAMA_KEYSTORE_PATH "$GITHUB_ENV" | tail -1 | cut -d= -f2)" -storepass famaquran 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: //')
           echo "::notice::Kunci ${KEY_KIND:-?} SHA256 ${FP}"
 
+      - name: Ambil waktu bait Tuhfatul Athfal
+        continue-on-error: true
+        run: python3 tools/tuhfa_timing.py
+
       - name: Salin aplikasi web ke dalam APK
         run: |
           rm -rf android/app/src/main/assets/www

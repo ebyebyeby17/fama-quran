@@ -11,13 +11,18 @@ Aplikasi setor hafalan Qur'an dengan suara untuk anak, bareng Fa dan Ma.
 
 Cek suara memakai pengenal suara Google, jadi butuh internet dan aplikasi Google di HP.
 
-## Isi versi 1
+## Isi aplikasi
 
-- Mushaf 114 surah dengan terjemah Kemenag
-- Murottal per ayat, bisa diulang 3 kali
-- Setor dengan suara: kata muncul setelah dibaca, lalu dicek per kata
-- Hasil setoran: benar, salah ucap, terlewat, dibantu
+- **Setor dengan suara**: kata muncul setelah dibaca, lalu dicek per kata (benar, salah ucap, terlewat, dibantu)
+- **Mushaf Madinah** 604 halaman, bisa digeser per lembar, atau dibaca per ayat dengan terjemah
+- Ketuk ayat untuk **terjemah, arti per kata, hukum bacaan (tajwid), dan tafsir**
+- **Murottal** Syaikh Husary, Minshawi, Alafasy, dan Ayman Suwaid, bisa diulang per ayat
+- **Jadwal sholat, notifikasi adzan, dan arah kiblat** sesuai lokasi
 - Koleksi hafalan, bintang, hari rutin, dan jadwal murojaah otomatis
+
+## Memperbarui aplikasi
+
+Unduh APK terbaru dari Releases, lalu instal di atas aplikasi lama. Progres hafalan tetap tersimpan.
 
 ## Cara kerja pembaruan
 
@@ -25,7 +30,9 @@ Setiap ada perubahan di folder ini, GitHub otomatis merakit APK baru (tab **Acti
 
 ## Sumber dan lisensi
 
-- Teks Qur'an dan terjemah: Kementerian Agama RI, melalui [quran-json](https://github.com/rioastamal/quran-json) (MIT)
+- Teks dan huruf Mushaf Madinah: Kompleks Percetakan Al-Qur'an Raja Fahd (KFGQPC), melalui [quran-data-kfgqpc](https://github.com/thetruetruth/quran-data-kfgqpc)
+- Terjemah dan tafsir: Kementerian Agama RI, melalui [quran-json](https://github.com/rioastamal/quran-json) (MIT)
+- Terjemah per kata: quran.com
 - Murottal: [everyayah.com](https://everyayah.com)
-- Huruf: Lexend dan Amiri Quran (SIL Open Font License)
+- Huruf Latin: Lexend (SIL Open Font License)
 - Karakter Fa dan Ma: milik pembuat aplikasi

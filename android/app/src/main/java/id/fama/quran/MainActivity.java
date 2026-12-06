@@ -3,7 +3,19 @@ package id.fama.quran;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.Context;
 import android.content.pm.PackageManager;
+import android.hardware.GeomagneticField;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -30,7 +42,13 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_MIC = 7;
+    private static final int REQ_MIC = 7, REQ_LOC = 8, REQ_NOTIF = 9;
+    private SensorManager sensors;
+    private SensorEventListener compass;
+    private long lastHeadingAt = 0;
+    private float smooth = -1;
+    private Location lastLoc;
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     private WebView web;
     private SpeechRecognizer recognizer;
@@ -68,7 +86,8 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "FaMaNative");
-        web.loadUrl("https://" + HOST + "/assets/www/index.html");
+        String route = getIntent() != null ? getIntent().getStringExtra("route") : null;
+        web.loadUrl("https://" + HOST + "/assets/www/index.html" + (route != null ? route : ""));
     }
 
     /** Dipanggil dari JavaScript: window.FaMaNative.start('ar-SA') dan stop(). */
@@ -81,6 +100,25 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stop() {
             runOnUiThread(MainActivity.this::stopListening);
+        }
+
+        @JavascriptInterface
+        public void getLocation() { runOnUiThread(MainActivity.this::findLocation); }
+
+        @JavascriptInterface
+        public void startCompass() { runOnUiThread(MainActivity.this::compassOn); }
+
+        @JavascriptInterface
+        public void stopCompass() { runOnUiThread(MainActivity.this::compassOff); }
+
+        @JavascriptInterface
+        public void scheduleAdzan(final String json) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                }
+                AdzanReceiver.schedule(MainActivity.this, json);
+            });
         }
 
         @JavascriptInterface
@@ -120,6 +158,81 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------- lokasi ---------- */
+    private void findLocation() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+            return;
+        }
+        final LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        Location best = null;
+        try {
+            for (String pr : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(pr);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            }
+        } catch (SecurityException ignored) { }
+        if (best != null && System.currentTimeMillis() - best.getTime() < 30 * 60 * 1000L) { sendLocation(best); return; }
+        final Location fallback = best;
+        final boolean[] done = {false};
+        final LocationListener ll = new LocationListener() {
+            @Override public void onLocationChanged(Location l) { if (done[0]) return; done[0] = true; lm.removeUpdates(this); sendLocation(l); }
+            @Override public void onStatusChanged(String p, int s, Bundle b) { }
+            @Override public void onProviderEnabled(String p) { }
+            @Override public void onProviderDisabled(String p) { }
+        };
+        try {
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, ll, Looper.getMainLooper());
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, ll, Looper.getMainLooper());
+        } catch (Exception e) { done[0] = true; }
+        ui.postDelayed(() -> {
+            if (done[0]) return;
+            done[0] = true; lm.removeUpdates(ll);
+            if (fallback != null) sendLocation(fallback); else sendEvent("location-error", "gps");
+        }, 20000);
+    }
+
+    private void sendLocation(Location l) {
+        lastLoc = l;
+        sendEvent("location", "{\"lat\":" + l.getLatitude() + ",\"lng\":" + l.getLongitude() + "}");
+    }
+
+    /* ---------- kompas ---------- */
+    private void compassOn() {
+        if (sensors == null) sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        Sensor rv = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if (rv == null) { sendEvent("heading-error", "none"); return; }
+        final float decl = lastLoc != null ? new GeomagneticField((float) lastLoc.getLatitude(), (float) lastLoc.getLongitude(), (float) lastLoc.getAltitude(), System.currentTimeMillis()).getDeclination() : 0f;
+        compassOff();
+        compass = new SensorEventListener() {
+            final float[] m = new float[9], o = new float[3];
+            @Override public void onSensorChanged(SensorEvent e) {
+                SensorManager.getRotationMatrixFromVector(m, e.values);
+                SensorManager.getOrientation(m, o);
+                float h = (float) Math.toDegrees(o[0]) + decl;
+                h = (h + 360f) % 360f;
+                if (smooth < 0) smooth = h;
+                float d = ((h - smooth + 540f) % 360f) - 180f;
+                smooth = (smooth + d * 0.25f + 360f) % 360f;
+                long now = System.currentTimeMillis();
+                if (now - lastHeadingAt > 100) { lastHeadingAt = now; sendEvent("heading", String.valueOf(Math.round(smooth))); }
+            }
+            @Override public void onAccuracyChanged(Sensor s, int a) { }
+        };
+        sensors.registerListener(compass, rv, SensorManager.SENSOR_DELAY_UI);
+    }
+
+    private void compassOff() {
+        if (sensors != null && compass != null) sensors.unregisterListener(compass);
+        compass = null; smooth = -1;
+    }
+
+    private void sendEvent(String type, String payload) {
+        if (web == null) return;
+        web.evaluateJavascript("window.FaMaBridge&&FaMaBridge.event(" + JSONObject.quote(type) + "," + JSONObject.quote(payload) + ")", null);
+    }
+
     private void stopListening() {
         if (recognizer != null) {
             try { recognizer.cancel(); } catch (Exception ignored) { }
@@ -153,6 +266,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOC) {
+            boolean ok = false;
+            for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
+            if (ok) findLocation(); else sendEvent("location-error", "izin");
+            return;
+        }
         if (requestCode != REQ_MIC) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED && pendingLang != null) {
             startListening(pendingLang);
@@ -167,7 +286,15 @@ public class MainActivity extends Activity {
         super.onPause();
         if (pendingLang != null) return; // jendela izin mikrofon sedang tampil
         stopListening();
+        compassOff();
         send("paused", "");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String route = intent.getStringExtra("route");
+        if (route != null && web != null) web.evaluateJavascript("location.hash=" + JSONObject.quote(route), null);
     }
 
     @Override

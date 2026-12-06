@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - 'README.md'
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: write
@@ -51,18 +53,34 @@ jobs:
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee build.log
+
+      - name: Tampilkan error build
+        if: failure()
+        working-directory: android
+        run: |
+          grep -E "error:|e: |What went wrong|Could not|FAILED|Exception" build.log | head -25 | while IFS= read -r line; do echo "::error::${line}"; done
+
+      - name: Catat sidik jari kunci tanda tangan
+        run: |
+          FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: //')
+          echo "::notice::Kunci tanda tangan SHA256 ${FP}"
 
       - name: Beri nama file
+        if: github.event_name != 'schedule'
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "FaMa-Quran-v1.0.${{ github.run_number }}.apk"
 
       - name: Simpan APK
+        if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v4
         with:
           name: FaMa-Quran-v1.0.${{ github.run_number }}
           path: FaMa-Quran-v1.0.${{ github.run_number }}.apk
 
       - name: Terbitkan di halaman Releases
+        if: github.event_name != 'schedule'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

@@ -9,6 +9,7 @@
   function normalize(word) {
     return String(word || '')
       .replace(MARKS, '')
+      .replace(/ءا/g, 'ا')
       .replace(/[ٱأإآ]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')

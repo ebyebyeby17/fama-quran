@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = (System.getenv("VERSION_CODE") ?: "1") as int
+
+android {
+    namespace 'id.fama.quran'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "id.fama.quran"
+        minSdk 24
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0." + buildNumber
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

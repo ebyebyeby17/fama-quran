@@ -16,6 +16,24 @@ android {
         versionName "1.0." + buildNumber
     }
 
+    signingConfigs {
+        fama {
+            def ks = System.getenv("FAMA_KEYSTORE_PATH")
+            if (ks) {
+                storeFile file(ks)
+                storePassword "famaquran"
+                keyAlias "fama"
+                keyPassword "famaquran"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (System.getenv("FAMA_KEYSTORE_PATH")) signingConfig signingConfigs.fama
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

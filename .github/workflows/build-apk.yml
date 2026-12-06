@@ -37,11 +37,30 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Pakai kunci tanda tangan yang sama dengan build sebelumnya
+      - name: Ambil kunci tanda tangan cadangan
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: fama-debug-keystore-v1
+          path: ~/fama-cache
+          key: fama-keystore-v2
+
+      - name: Siapkan kunci tanda tangan
+        env:
+          FAMA_KEYSTORE: ${{ secrets.FAMA_KEYSTORE }}
+        run: |
+          if [ -n "$FAMA_KEYSTORE" ]; then
+            echo "$FAMA_KEYSTORE" | base64 -d > "$RUNNER_TEMP/fama.p12"
+            echo "FAMA_KEYSTORE_PATH=$RUNNER_TEMP/fama.p12" >> "$GITHUB_ENV"
+            echo "KEY_KIND=tetap" >> "$GITHUB_ENV"; KEY_KIND=tetap
+          else
+            mkdir -p ~/fama-cache
+            if [ ! -f ~/fama-cache/fama.p12 ]; then
+              keytool -genkeypair -storetype PKCS12 -keystore ~/fama-cache/fama.p12 -alias fama -keyalg RSA -keysize 2048 -validity 36500 -storepass famaquran -keypass famaquran -dname "CN=FaMa Quran, O=FaMa, C=ID"
+            fi
+            echo "FAMA_KEYSTORE_PATH=$HOME/fama-cache/fama.p12" >> "$GITHUB_ENV"
+            echo "KEY_KIND=sementara" >> "$GITHUB_ENV"; KEY_KIND=sementara
+          fi
+          FP=$(keytool -list -v -keystore "$(grep FAMA_KEYSTORE_PATH "$GITHUB_ENV" | tail -1 | cut -d= -f2)" -storepass famaquran 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: //')
+          echo "::notice::Kunci ${KEY_KIND:-?} SHA256 ${FP}"
 
       - name: Salin aplikasi web ke dalam APK
         run: |
@@ -63,11 +82,6 @@ jobs:
         run: |
           grep -E "error:|e: |What went wrong|Could not|FAILED|Exception" build.log | head -25 | while IFS= read -r line; do echo "::error::${line}"; done
 
-      - name: Catat sidik jari kunci tanda tangan
-        run: |
-          FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android 2>/dev/null | grep -m1 "SHA256:" | sed 's/.*SHA256: //')
-          echo "::notice::Kunci tanda tangan SHA256 ${FP}"
-
       - name: Beri nama file
         if: github.event_name != 'schedule'
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "FaMa-Quran-v1.0.${{ github.run_number }}.apk"
@@ -85,7 +99,8 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: FaMa Qur'an v1.0.${{ github.run_number }}
-          make_latest: true
+          make_latest: ${{ env.KEY_KIND == 'tetap' }}
+          prerelease: ${{ env.KEY_KIND != 'tetap' }}
           body: |
             Cara pasang di HP Android:
             1. Ketuk file FaMa-Quran-v1.0.${{ github.run_number }}.apk di bawah untuk mengunduh.

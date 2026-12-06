@@ -52,14 +52,21 @@
     return prev[n];
   }
 
+  /* Kerangka kata tanpa huruf panjang (ا و ي) setelah huruf pertama:
+     menolong saat pengenal suara menulis ejaan berbeda, misalnya الرحمان dan الرحمن. */
+  function skel(w) { return w.charAt(0) + w.slice(1).replace(/[اويء]/g, ''); }
   function sim(a, b) {
     if (!a || !b) return 0;
-    return 1 - lev(a, b) / Math.max(a.length, b.length);
+    var s1 = 1 - lev(a, b) / Math.max(a.length, b.length);
+    var ka = skel(a), kb = skel(b);
+    var s2 = ka && kb ? (1 - lev(ka, kb) / Math.max(ka.length, kb.length)) * 0.95 : 0;
+    return Math.max(s1, s2);
   }
 
   var DEL = 1, INS = 0.6;
-  function subCost(s) { return s >= 0.75 ? 0 : (s >= 0.5 ? 0.5 : 1.4); }
-  function subStatus(s) { return s >= 0.75 ? 'ok' : (s >= 0.5 ? 'mirip' : 'salah'); }
+  /* ok: benar. khafi: lahn khafi (salah kecil, ayat tetap lancar). jali: lahn jali (kata berbeda). */
+  function subCost(s) { return s >= 0.8 ? 0 : (s >= 0.45 ? 0.35 : 1.3); }
+  function subStatus(s) { return s >= 0.8 ? 'ok' : (s >= 0.45 ? 'khafi' : 'jali'); }
 
   /* Menyelaraskan kata ayat (E) dengan kata terdengar (H).
      partial=true: kata ayat yang belum dibaca di akhir tidak dihitung terlewat. */
@@ -81,12 +88,12 @@
         if (i > 0 && j > 1) {
           var s2 = sim(E[i - 1], H[j - 2] + H[j - 1]);
           c = dp[i - 1][j - 2] + 0.1;
-          if (s2 >= 0.75 && c < best) { best = c; op = ['m', s2]; }
+          if (s2 >= 0.72 && c < best) { best = c; op = ['m', s2]; }
         }
         if (i > 1 && j > 0) {
           var s3 = sim(E[i - 2] + E[i - 1], H[j - 1]);
           c = dp[i - 2][j - 1] + 0.1;
-          if (s3 >= 0.75 && c < best) { best = c; op = ['p', s3]; }
+          if (s3 >= 0.72 && c < best) { best = c; op = ['p', s3]; }
         }
         if (i > 0) {
           c = dp[i - 1][j] + DEL;
@@ -119,7 +126,7 @@
       else if (o[0] === 'd') { status[i - 1] = 'terlewat'; i--; }
       else { extra++; j--; }
     }
-    return { status: status, heard: heardFor, extra: extra, reached: endI };
+    return { status: status, heard: heardFor, extra: extra, reached: endI, cost: partial ? dp[endI][m] - endI * 0.3 : dp[n][m] };
   }
 
   global.FaMaMatch = { normalize: normalize, splitAyah: splitAyah, tokens: tokens, align: align, sim: sim };

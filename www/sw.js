@@ -1,7 +1,7 @@
 /* Menyimpan aplikasi di HP agar tetap terbuka tanpa internet (versi web). */
-var CACHE = 'fama-v2';
+var CACHE = 'fama-v3';
 var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/match.js', 'js/speech.js', 'data/index.json',
-  'js/sholat.js', 'js/tajwid.js', 'data/mushaf.json', 'img/fa.png', 'img/ma.png', 'img/fa-samping.png', 'img/ma-samping.png', 'img/logo-fama.png', 'img/icon-192.png', 'fonts/Lexend.ttf', 'fonts/hafs.18.woff2'];
+  'js/sholat.js', 'js/tajwid.js', 'data/mushaf.json', 'data/dzikir.json', 'img/fa.png', 'img/ma.png', 'img/fa-samping.png', 'img/ma-samping.png', 'img/logo-fama.png', 'img/icon-192.png', 'fonts/Lexend.ttf', 'fonts/hafs.18.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }));

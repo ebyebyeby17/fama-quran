@@ -11,8 +11,14 @@
 
   function available() { return hasNative() || !!WebRec(); }
 
+  function alts(p) {
+    if (Array.isArray(p)) return p;
+    p = String(p || '');
+    if (p.charAt(0) === '[') { try { return JSON.parse(p); } catch (e) { /* teks biasa */ } }
+    return [p];
+  }
   function emit(type, a) {
-    if (type === 'partial' && a) errRun = 0;
+    if (type === 'partial' && a && a.length && a[0]) errRun = 0;
     if (type === 'final') errRun = 0;
     if (handlers && handlers[type]) handlers[type](a);
   }
@@ -27,15 +33,16 @@
     if (hasNative()) { global.FaMaNative.start(LANG); return; }
     var R = WebRec();
     var me = new R(); web = me;
-    me.lang = LANG; me.interimResults = true; me.continuous = true; me.maxAlternatives = 1;
+    me.lang = LANG; me.interimResults = true; me.continuous = true; me.maxAlternatives = 5;
     me.onresult = function (e) {
       if (me !== web) return;
       var interim = '';
       for (var i = e.resultIndex; i < e.results.length; i++) {
-        var t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) emit('final', t); else interim += ' ' + t;
+        var r = e.results[i], alts = [];
+        for (var k = 0; k < r.length; k++) alts.push(r[k].transcript);
+        if (r.isFinal) emit('final', alts); else interim += ' ' + r[0].transcript;
       }
-      emit('partial', interim.trim());
+      emit('partial', [interim.trim()]);
     };
     me.onerror = function (e) { if (me === web) handleError(e.error); };
     me.onend = function () { if (me === web) scheduleRestart(); };
@@ -65,8 +72,9 @@
 
   /* Dipanggil dari Java melalui evaluateJavascript. */
   function _native(type, payload) {
-    if (type === 'partial') emit('partial', payload || '');
-    else if (type === 'final') { if (payload) emit('final', payload); scheduleRestart(); }
+    if (type === 'partial') emit('partial', alts(payload));
+    else if (type === 'final') { var f = alts(payload); if (f.length && f[0]) emit('final', f); scheduleRestart(); }
+    else if (type === 'rms') emit('rms', +payload);
     else if (type === 'error') { handleError(payload); if (active) scheduleRestart(); else emit('end'); }
     else if (type === 'ready') emit('ready');
     else if (type === 'paused') { active = false; clearTimeout(restartTimer); emit('end'); }

@@ -20,7 +20,6 @@ import org.json.JSONObject;
 /** Menampilkan notifikasi adzan dan menjadwalkan ulang alarm. */
 public class AdzanReceiver extends BroadcastReceiver {
 
-    static final String CHANNEL = "adzan";
     static final String PREFS = "fama";
     private static final int BASE = 1000, MAX = 64;
 
@@ -32,41 +31,45 @@ public class AdzanReceiver extends BroadcastReceiver {
             schedule(ctx, json);
             return;
         }
-        String name = intent.getStringExtra("name");
-        if (name == null) name = "sholat";
-        show(ctx, name);
+        show(ctx, intent);
     }
 
-    static void ensureChannel(Context ctx) {
-        if (Build.VERSION.SDK_INT < 26) return;
+    /** Satu kanal notifikasi per suara, karena suara kanal tidak bisa diubah setelah dibuat. */
+    static String ensureChannel(Context ctx, String kind, String sound) {
+        String id = "adzan".equals(kind) ? "adzan2_" + sound : "pengingat";
+        if (Build.VERSION.SDK_INT < 26) return id;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        if (nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Adzan", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Pengingat waktu sholat");
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        int raw = ctx.getResources().getIdentifier("adzan", "raw", ctx.getPackageName());
-        if (raw != 0) sound = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + raw);
-        ch.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        if (nm.getNotificationChannel(id) != null) return id;
+        String name = "adzan".equals(kind) ? "Adzan (" + sound + ")" : "Pengingat dzikir dan Al-Kahfi";
+        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        int raw = ctx.getResources().getIdentifier("adzan_" + sound, "raw", ctx.getPackageName());
+        if ("adzan".equals(kind) && "senyap".equals(sound)) ch.setSound(null, null);
+        else if ("adzan".equals(kind) && raw != 0) ch.setSound(Uri.parse("android.resource://" + ctx.getPackageName() + "/" + raw), aa);
+        else ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), aa);
         ch.enableVibration(true);
         nm.createNotificationChannel(ch);
+        return id;
     }
 
-    static void show(Context ctx, String name) {
-        ensureChannel(ctx);
+    static void show(Context ctx, Intent data) {
+        String kind = data.getStringExtra("kind"); if (kind == null) kind = "adzan";
+        String sound = data.getStringExtra("sound"); if (sound == null) sound = "notif";
+        String title = data.getStringExtra("title"); if (title == null) title = "Waktunya sholat";
+        String text = data.getStringExtra("text"); if (text == null) text = "";
+        String route = data.getStringExtra("route"); if (route == null) route = "#/ibadah";
+        String channel = ensureChannel(ctx, kind, sound);
         Intent open = new Intent(ctx, MainActivity.class);
-        open.putExtra("route", "#/ibadah");
+        open.putExtra("route", route);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 7, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
-        b.setSmallIcon(R.drawable.ic_stat_fama)
-                .setContentTitle("Waktunya sholat " + name)
-                .setContentText("Allahu Akbar. Yuk ambil wudhu dan sholat tepat waktu.")
-                .setAutoCancel(true)
-                .setContentIntent(pi)
-                .setCategory(Notification.CATEGORY_REMINDER);
+        PendingIntent pi = PendingIntent.getActivity(ctx, route.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, channel) : new Notification.Builder(ctx);
+        b.setSmallIcon(R.drawable.ic_stat_fama).setContentTitle(title).setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true).setContentIntent(pi).setCategory(Notification.CATEGORY_REMINDER);
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        try { nm.notify(name.hashCode(), b.build()); } catch (SecurityException ignored) { }
+        try { nm.notify(title.hashCode(), b.build()); } catch (SecurityException ignored) { }
     }
 
     /** json: [{"t": waktu dalam milidetik, "name": "Subuh"}, ...] */
@@ -74,9 +77,12 @@ public class AdzanReceiver extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         for (int i = 0; i < MAX; i++) {
-            PendingIntent old = PendingIntent.getBroadcast(ctx, BASE + i, new Intent(ctx, AdzanReceiver.class),
+            PendingIntent old = PendingIntent.getBroadcast(ctx, BASE + i, new Intent(ctx, AdzanReceiver.class).setAction("id.fama.quran.ALARM_" + i),
                     PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
             if (old != null) { am.cancel(old); old.cancel(); }
+            PendingIntent legacy = PendingIntent.getBroadcast(ctx, BASE + i, new Intent(ctx, AdzanReceiver.class),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (legacy != null) { am.cancel(legacy); legacy.cancel(); }
         }
         sp.edit().putString("adzan", json).apply();
         try {
@@ -88,7 +94,12 @@ public class AdzanReceiver extends BroadcastReceiver {
                 long t = o.getLong("t");
                 if (t <= now) continue;
                 Intent it = new Intent(ctx, AdzanReceiver.class);
-                it.putExtra("name", o.optString("name", "sholat"));
+                it.setAction("id.fama.quran.ALARM_" + n);
+                it.putExtra("kind", o.optString("kind", "adzan"));
+                it.putExtra("sound", o.optString("sound", "notif"));
+                it.putExtra("title", o.optString("title", o.optString("name", "Waktunya sholat")));
+                it.putExtra("text", o.optString("text", ""));
+                it.putExtra("route", o.optString("route", "#/ibadah"));
                 PendingIntent pi = PendingIntent.getBroadcast(ctx, BASE + n, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
                 if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);

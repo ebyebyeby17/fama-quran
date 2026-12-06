@@ -13,6 +13,7 @@ import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -48,6 +49,9 @@ public class MainActivity extends Activity {
     private long lastHeadingAt = 0;
     private float smooth = -1;
     private Location lastLoc;
+    private MediaPlayer preview;
+    private String previewId;
+    private long lastRmsAt = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private WebView web;
@@ -122,6 +126,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void previewAdzan(final String id) { runOnUiThread(() -> playPreview(id)); }
+
+        @JavascriptInterface
+        public void stopPreview() { runOnUiThread(MainActivity.this::endPreview); }
+
+        @JavascriptInterface
         public boolean available() {
             return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
         }
@@ -146,7 +156,7 @@ public class MainActivity extends Activity {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
@@ -228,6 +238,23 @@ public class MainActivity extends Activity {
         compass = null; smooth = -1;
     }
 
+    private void playPreview(String id) {
+        boolean same = id.equals(previewId) && preview != null;
+        endPreview();
+        if (same) return;
+        int raw = getResources().getIdentifier("adzan_" + id, "raw", getPackageName());
+        try {
+            if (raw != 0) preview = MediaPlayer.create(this, raw);
+            else if ("notif".equals(id)) preview = MediaPlayer.create(this, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+            if (preview != null) { previewId = id; preview.setOnCompletionListener(mp -> endPreview()); preview.start(); }
+        } catch (Exception ignored) { endPreview(); }
+    }
+
+    private void endPreview() {
+        if (preview != null) { try { preview.stop(); } catch (Exception ignored) { } preview.release(); }
+        preview = null; previewId = null;
+    }
+
     private void sendEvent(String type, String payload) {
         if (web == null) return;
         web.evaluateJavascript("window.FaMaBridge&&FaMaBridge.event(" + JSONObject.quote(type) + "," + JSONObject.quote(payload) + ")", null);
@@ -242,14 +269,23 @@ public class MainActivity extends Activity {
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle params) { send("ready", ""); }
         @Override public void onBeginningOfSpeech() { }
-        @Override public void onRmsChanged(float rmsdB) { }
+        @Override public void onRmsChanged(float rmsdB) { long n = System.currentTimeMillis(); if (n - lastRmsAt > 90) { lastRmsAt = n; send("rms", String.valueOf(Math.round(rmsdB))); } }
         @Override public void onBufferReceived(byte[] buffer) { }
         @Override public void onEndOfSpeech() { }
         @Override public void onError(int error) { send("error", String.valueOf(error)); }
-        @Override public void onResults(Bundle results) { send("final", first(results)); }
-        @Override public void onPartialResults(Bundle partialResults) { send("partial", first(partialResults)); }
+        @Override public void onResults(Bundle results) { send("final", all(results)); }
+        @Override public void onPartialResults(Bundle partialResults) { send("partial", all(partialResults)); }
         @Override public void onEvent(int eventType, Bundle params) { }
     };
+
+    private static String all(Bundle b) {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        if (b != null) {
+            ArrayList<String> list = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (list != null) for (String x : list) arr.put(x);
+        }
+        return arr.toString();
+    }
 
     private static String first(Bundle b) {
         if (b == null) return "";
@@ -287,6 +323,7 @@ public class MainActivity extends Activity {
         if (pendingLang != null) return; // jendela izin mikrofon sedang tampil
         stopListening();
         compassOff();
+        endPreview();
         send("paused", "");
     }
 

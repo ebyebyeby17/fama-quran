@@ -13,11 +13,12 @@ Cek suara memakai pengenal suara Google, jadi butuh internet dan aplikasi Google
 
 ## Isi aplikasi
 
-- **Setor dengan suara**: kata muncul setelah dibaca, lalu dicek per kata (benar, salah ucap, terlewat, dibantu)
+- **Setor dengan suara**: kata muncul setelah dibaca, dicek per kata dengan pembagian lahn jali (kata salah atau terlewat) dan lahn khafi (salah kecil, tetap lancar)
 - **Mushaf Madinah** 604 halaman, bisa digeser per lembar, atau dibaca per ayat dengan terjemah
 - Ketuk ayat untuk **terjemah, arti per kata, hukum bacaan (tajwid), dan tafsir**
 - **Murottal** Syaikh Husary, Minshawi, Alafasy, dan Ayman Suwaid, bisa diulang per ayat
-- **Jadwal sholat, notifikasi adzan, dan arah kiblat** sesuai lokasi
+- **Jadwal sholat, adzan (Makkah, Madinah, Alafasy), dan arah kiblat** sesuai lokasi
+- **Dzikir pagi dan petang** dengan penghitung, plus pengingat dzikir dan Surah Al-Kahfi setiap malam Jumat
 - Koleksi hafalan, bintang, hari rutin, dan jadwal murojaah otomatis
 
 ## Memperbarui aplikasi
@@ -34,5 +35,9 @@ Setiap ada perubahan di folder ini, GitHub otomatis merakit APK baru (tab **Acti
 - Terjemah dan tafsir: Kementerian Agama RI, melalui [quran-json](https://github.com/rioastamal/quran-json) (MIT)
 - Terjemah per kata: quran.com
 - Murottal: [everyayah.com](https://everyayah.com)
+- Dzikir pagi dan petang: [dua-dhikr](https://github.com/fitrahive/dua-dhikr) (MIT)
+- Rekaman adzan: [achaudhry/adhan](https://github.com/achaudhry/adhan)
 - Huruf Latin: Lexend (SIL Open Font License)
+
+Created by FaMa Universe.
 - Karakter Fa dan Ma: milik pembuat aplikasi

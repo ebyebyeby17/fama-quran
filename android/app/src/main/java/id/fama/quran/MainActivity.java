@@ -132,6 +132,15 @@ public class MainActivity extends Activity {
         public void stopPreview() { runOnUiThread(MainActivity.this::endPreview); }
 
         @JavascriptInterface
+        public void openReader(final String url, final String title) {
+            runOnUiThread(() -> {
+                Intent it = new Intent(MainActivity.this, ReaderActivity.class);
+                it.putExtra("url", url); it.putExtra("title", title);
+                startActivity(it);
+            });
+        }
+
+        @JavascriptInterface
         public boolean available() {
             return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
         }
@@ -246,13 +255,15 @@ public class MainActivity extends Activity {
         try {
             if (raw != 0) preview = MediaPlayer.create(this, raw);
             else if ("notif".equals(id)) preview = MediaPlayer.create(this, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
-            if (preview != null) { previewId = id; preview.setOnCompletionListener(mp -> endPreview()); preview.start(); }
+            if (preview != null) { previewId = id; preview.setOnCompletionListener(mp -> endPreview()); preview.start(); sendEvent("preview", id); }
         } catch (Exception ignored) { endPreview(); }
     }
 
     private void endPreview() {
         if (preview != null) { try { preview.stop(); } catch (Exception ignored) { } preview.release(); }
+        boolean was = preview != null;
         preview = null; previewId = null;
+        if (was) sendEvent("preview", "end");
     }
 
     private void sendEvent(String type, String payload) {
@@ -336,8 +347,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(window.FaMaBack && window.FaMaBack()) ? 1 : 0", v -> {
+            if ("1".equals(v)) return;
+            if (web.canGoBack()) web.goBack(); else finish();
+        });
     }
 
     @Override

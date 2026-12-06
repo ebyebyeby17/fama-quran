@@ -7,18 +7,23 @@
   var SILENT_RE = /[\u06DF\u0652]/;
   function isLetter(c) { return /[\u0621-\u064A\u0671]/.test(c); }
 
+  /* Warna mengikuti mushaf tajwid yang umum di Indonesia */
   var RULES = {
-    ghunnah: { name: 'Ghunnah', color: '#C2410C', info: 'Nun atau mim bertasydid. Dengungkan sekitar 2 harakat.' },
-    idgham: { name: 'Idgham bighunnah', color: '#C2410C', info: 'Nun mati atau tanwin bertemu ي ن م و. Huruf dimasukkan sambil berdengung.' },
-    idghamBila: { name: 'Idgham bilaghunnah', color: '#9A5B00', info: 'Nun mati atau tanwin bertemu ل atau ر. Dimasukkan tanpa dengung.' },
-    ikhfa: { name: 'Ikhfa', color: '#15803D', info: 'Nun mati atau tanwin bertemu salah satu dari 15 huruf ikhfa. Dibaca samar sambil berdengung.' },
-    iqlab: { name: 'Iqlab', color: '#1D4ED8', info: 'Nun mati atau tanwin bertemu ب. Bunyi nun berubah menjadi mim dan berdengung.' },
-    ikhfaSyafawi: { name: 'Ikhfa syafawi', color: '#15803D', info: 'Mim mati bertemu ب. Dibaca samar di bibir sambil berdengung.' },
-    idghamMimi: { name: 'Idgham mimi', color: '#C2410C', info: 'Mim mati bertemu م. Dua mim dilebur sambil berdengung.' },
-    qalqalah: { name: 'Qalqalah', color: '#0E7490', info: 'Huruf ق ط ب ج د yang mati. Dibaca memantul.' },
-    mad: { name: 'Mad panjang', color: '#B91C1C', info: 'Ada tanda mad (lengkung di atas huruf). Dibaca panjang 4 sampai 6 harakat.' },
-    lamSyamsiyah: { name: 'Lam syamsiyah', color: '#7C7490', info: 'Lam pada "al" tidak dibaca, langsung masuk ke huruf berikutnya yang bertasydid.' }
+    silent: { name: 'Hamzah washal / tidak dibaca', color: '#8E8AA0', info: 'Huruf ini tidak dibaca saat bacaan disambung, misalnya alif washal dan lam syamsiyah.' },
+    ghunnah: { name: 'Ghunnah', color: '#E8590C', info: 'Nun atau mim bertasydid. Dengungkan sekitar 2 harakat.' },
+    ikhfa: { name: 'Ikhfa', color: '#9C36B5', info: 'Nun mati atau tanwin bertemu salah satu dari 15 huruf ikhfa. Dibaca samar sambil berdengung.' },
+    ikhfaSyafawi: { name: 'Ikhfa syafawi', color: '#D6336C', info: 'Mim mati bertemu ب. Dibaca samar di bibir sambil berdengung.' },
+    idgham: { name: 'Idgham bighunnah', color: '#0C8599', info: 'Nun mati atau tanwin bertemu ي ن م و. Huruf dimasukkan sambil berdengung.' },
+    idghamBila: { name: 'Idgham bilaghunnah', color: '#2B8A3E', info: 'Nun mati atau tanwin bertemu ل atau ر. Dimasukkan tanpa dengung.' },
+    idghamMimi: { name: 'Idgham mimi', color: '#5C940D', info: 'Mim mati bertemu م. Dua mim dilebur sambil berdengung.' },
+    iqlab: { name: 'Iqlab', color: '#1C7ED6', info: 'Nun mati atau tanwin bertemu ب. Bunyi nun berubah menjadi mim dan berdengung.' },
+    qalqalah: { name: 'Qalqalah', color: '#E03131', info: 'Huruf ق ط ب ج د yang mati. Dibaca memantul.' },
+    madThabii: { name: "Mad thabi'i", color: '#5C7CFA', info: 'Mad asli: alif setelah fathah, waw setelah dhammah, ya setelah kasrah. Panjang 2 harakat.' },
+    madJaiz: { name: 'Mad jaiz munfashil', color: '#3B5BDB', info: 'Tanda mad di akhir kata, lalu kata berikutnya diawali hamzah. Panjang 2, 4, atau 5 harakat.' },
+    madWajib: { name: 'Mad wajib muttashil', color: '#2F44B5', info: 'Tanda mad bertemu hamzah dalam satu kata. Panjang 4 atau 5 harakat.' },
+    madLazim: { name: 'Mad lazim', color: '#1B2A8C', info: 'Tanda mad bertemu huruf bertasydid atau sukun. Panjang 6 harakat.' }
   };
+
 
   /* Pecah teks menjadi klaster: huruf dasar + tanda-tandanya. */
   function clusters(text) {
@@ -66,8 +71,25 @@
       }
       if ((b === 'ن' || b === 'م') && k.marks.indexOf(SHADDA) >= 0) set(i, 'ghunnah');
       if ('قطبجد'.indexOf(b) >= 0 && (SUKUN.test(k.marks) || (i === lastLetter && !TANWIN.test(k.marks)))) set(i, 'qalqalah');
-      if (k.marks.indexOf(MADDAH) >= 0) set(i, 'mad');
-      if (b === 'ل' && i > 0 && cs[i - 1].base === 'ٱ' && !cs[i].marks && j >= 0 && cs[j].marks.indexOf(SHADDA) >= 0) set(i, 'lamSyamsiyah');
+      if (k.marks.indexOf(MADDAH) >= 0) {
+        var nx = cs[i + 1] && !cs[i + 1].sp ? cs[i + 1] : null;
+        var nextIsHamzaSameWord = j >= 0 && cs[j].word === k.word && 'ءأإؤئ'.indexOf(cs[j].base) >= 0;
+        var endOfWord = !cs[i + 1] || cs[i + 1].sp;
+        var nextWordHamza = endOfWord && j >= 0 && 'ءأإؤئ'.indexOf(cs[j].base) >= 0;
+        if (nextIsHamzaSameWord) set(i, 'madWajib');
+        else if (nextWordHamza) set(i, 'madJaiz');
+        else if (j >= 0 && cs[j].word === k.word && (cs[j].marks.indexOf(SHADDA) >= 0 || SUKUN.test(cs[j].marks))) set(i, 'madLazim');
+        else if (nx && (nx.marks.indexOf(SHADDA) >= 0 || SUKUN.test(nx.marks))) set(i, 'madLazim');
+        else set(i, 'madThabii');
+      }
+      if (b === 'ٱ') set(i, 'silent');
+      if (b === 'ل' && i > 0 && cs[i - 1].base === 'ٱ' && !cs[i].marks && j >= 0 && cs[j].marks.indexOf(SHADDA) >= 0) set(i, 'silent');
+      // mad thabi'i: huruf mad tanpa harakat setelah harakat yang sesuai, atau alif kecil
+      if (!k.marks && i > 0 && !cs[i - 1].sp && cs[i - 1].base) {
+        var pm = cs[i - 1].marks;
+        if ((b === 'ا' && pm.indexOf('\u064E') >= 0) || (b === 'و' && pm.indexOf('\u064F') >= 0) || ((b === 'ي' || b === 'ى') && pm.indexOf('\u0650') >= 0)) set(i, 'madThabii');
+      }
+      if (/[\u0670\u06E5\u06E6]/.test(k.marks) && k.marks.indexOf(MADDAH) < 0) set(i, 'madThabii');
     }
     return { cs: cs, mark: mark, rules: Object.keys(found).map(function (r) { return Object.assign({ id: r }, RULES[r]); }) };
   }
@@ -81,5 +103,15 @@
     });
     return { html: html, rules: r.rules };
   }
-  global.FaMaTajwid = { analyze: analyze, toHTML: toHTML, RULES: RULES };
+  /* HTML per kata (dipisah spasi), untuk mewarnai halaman mushaf */
+  function wordsHTML(text) {
+    var r = analyze(text), out = [''];
+    r.cs.forEach(function (k, i) {
+      if (k.sp) { out.push(''); return; }
+      var m = r.mark[i];
+      out[out.length - 1] += m ? '<span style="color:' + RULES[m].color + '">' + esc(k.ch) + '</span>' : esc(k.ch);
+    });
+    return { words: out, rules: r.rules };
+  }
+  global.FaMaTajwid = { analyze: analyze, toHTML: toHTML, wordsHTML: wordsHTML, RULES: RULES };
 })(typeof window !== 'undefined' ? window : globalThis);

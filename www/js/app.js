@@ -1014,7 +1014,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '1.5';
+  var APPV = '1.6';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1415,24 +1415,39 @@
     var s = Object.keys(st.ayah || {}).map(function (k) { return +k.split(':')[0]; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     return s.length >= 2 ? s : null;
   }
+  /* [id, judul, ajakan, karakter, pose, warna kartu, warna tegas] */
   var GAMES = [
-    ['lengkapi', 'Lengkapi Ayat', 'Pilih kata yang hilang dari ayat', 'puzzle', '#EFEAFB'],
-    ['sambung', 'Sambung Ayat', 'Ayat apa yang datang sesudahnya?', 'next', '#FCE9EA'],
-    ['tebak', 'Tebak Surah', 'Ayat ini dari surah apa?', 'book', '#E6EFE4']
+    ['lengkapi', 'Lengkapi Ayat', 'Cari kata yang hilang', 'ma', 'telunjuk', '#E9E2FB', '#6A55C2'],
+    ['sambung', 'Sambung Ayat', 'Ayat apa sesudahnya?', 'fa', 'mushaf', '#FBE7E8', '#B0606A'],
+    ['tebak', 'Tebak Surah', 'Ayat ini dari surah apa?', 'ma', 'berdiri', '#E1EEDF', '#3F7A4F'],
+    ['pilihkata', 'Pilih Kata', 'Susun ayat dari ingatan', 'fa', 'ingat', '#FFF1D6', '#9A6A00']
   ];
+  function gInfo(id) { return GAMES.filter(function (g) { return g[0] === id; })[0]; }
+  function gStat(id) { st.gstat = st.gstat || {}; return st.gstat[id] || (st.gstat[id] = { played: 0, best: (st.best || {})[id] || 0 }); }
+  function dailyGame() { var d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return GAMES[n % 3]; }
+  function starPill(n) { return '<span class="gpill" aria-label="' + n + ' bintang">' + ic('star', 16, '#E2B33C', true) + '<b>' + n + '</b></span>'; }
+  function gRing(pct, size, col) {
+    var sw = 5, r = (size - sw) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, pct)));
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#EEE8F7" stroke-width="' + sw + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+  }
   function gameMenu() {
-    var best = st.best || {}, mine = myScope();
-    var scope = st.gscope === 'mine' && mine ? 'mine' : (st.gscope === 'all' ? 'all' : 'j30');
-    view('<div class="screen" style="padding-bottom:110px">' + topbar('Game ayat', 'Main sambil mengulang hafalan', '#/setor') +
-      '<section class="pad"><div class="ghero"><div style="flex:1;padding-bottom:8px"><b style="font-size:17px">Main sambil belajar!</b><p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)">10 soal tiap permainan. Jawaban benar dapat bintang. Kamu punya <b>' + st.stars + '</b> bintang.</p></div>' + char('fa', 'sorak', 128, 'Fa') + '</div></section>' +
-      '<div class="pad"><div class="lbl" style="margin-top:12px">Ayat diambil dari</div><div class="seg" role="radiogroup" aria-label="Sumber ayat">' +
-      '<button role="radio" data-sc="j30" aria-selected="' + (scope === 'j30') + '">Juz 30</button>' + (mine ? '<button role="radio" data-sc="mine" aria-selected="' + (scope === 'mine') + '">Hafalanku</button>' : '') + '<button role="radio" data-sc="all" aria-selected="' + (scope === 'all') + '">Semua</button></div></div>' +
-      '<div class="pad" style="display:flex;flex-direction:column;gap:10px;margin-top:14px">' + GAMES.map(function (g) {
-        return '<a class="gitem" href="#/game/' + g[0] + '"><span class="gic" style="background:' + g[4] + '">' + ic(g[3], 24, '#54409F') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><br><span class="muted" style="font-size:12.5px">' + g[2] + (best[g[0]] != null ? ' · terbaik ' + best[g[0]] + '/10' : '') + '</span></span>' + ic('back', 18, '#A79FBF') + '</a>';
-      }).join('') +
-      '<a class="gitem" href="#/pilihkata"><span class="gic" style="background:#FFF4DA">' + ic('list', 24, '#9A6A00') + '</span><span style="flex:1;min-width:0"><b>Murojaah pilih kata</b><br><span class="muted" style="font-size:12.5px">Susun ayat kata demi kata dari ingatanmu</span></span>' + ic('back', 18, '#A79FBF') + '</a>' +
-      '</div></div>' + nav('#/setor'));
-    $app.querySelectorAll('.gitem svg:last-child').forEach(function (x) { x.style.transform = 'scaleX(-1)'; });
+    var mine = myScope(), scope = st.gscope === 'mine' && mine ? 'mine' : (st.gscope === 'all' ? 'all' : 'j30');
+    var dg = dailyGame(), dDone = st.daily && st.daily.day === today();
+    var played = GAMES.filter(function (g) { return gStat(g[0]).played; });
+    view('<div class="screen ghub" style="padding-bottom:110px">' +
+      '<header class="ghead"><a class="gback" href="#/setor" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Halo' + (st.name ? ', ' + esc(st.name) : '') + '!</div><h1>Mau main apa hari ini?</h1></div>' + starPill(st.stars) + '</header>' +
+      '<section class="pad"><a class="gdaily" href="#/game/' + dg[0] + '?harian=1"><div class="gdtxt"><span class="gtag">' + (dDone ? ic('check', 13, '#fff') + 'Selesai hari ini' : 'Tantangan hari ini') + '</span><b>' + dg[1] + '</b><span>10 soal dari ' + (scope === 'mine' ? 'hafalanmu' : scope === 'all' ? 'semua surah' : 'Juz 30') + '. Selesaikan untuk bonus 3 bintang.</span><span class="gbtn">' + (dDone ? 'Main lagi' : 'Mulai') + '</span></div><div class="gdchar">' + char('fa', 'sorak', 168, 'Fa bersorak') + '</div></a></section>' +
+      '<div class="pad"><div class="gsec">Ayat diambil dari</div><div class="seg" role="radiogroup" aria-label="Sumber ayat"><button role="radio" data-sc="j30" aria-selected="' + (scope === 'j30') + '">Juz 30</button>' + (mine ? '<button role="radio" data-sc="mine" aria-selected="' + (scope === 'mine') + '">Hafalanku</button>' : '') + '<button role="radio" data-sc="all" aria-selected="' + (scope === 'all') + '">Semua</button></div></div>' +
+      '<div class="pad"><div class="gsec">Pilih permainan</div><div class="gcards">' + GAMES.map(function (g) {
+        var s = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : '#/game/' + g[0];
+        return '<a class="gcard" href="' + href + '" style="--gc:' + g[5] + ';--gk:' + g[6] + '"><span class="gcart">' + char(g[3], g[4], 118, '') + '</span><b>' + g[1] + '</b><span class="gcs">' + g[2] + '</span>' +
+          (g[0] === 'pilihkata' ? '<span class="gcm">' + (s.played ? s.played + ' ayat disusun' : 'Belum dimainkan') + '</span>' : '<span class="gcbar"><i style="width:' + (s.best * 10) + '%"></i></span><span class="gcm">' + (s.played ? 'Terbaik ' + s.best + '/10' : 'Belum dimainkan') + '</span>') + '</a>';
+      }).join('') + '</div></div>' +
+      (played.length ? '<div class="pad"><div class="gsec">Rekor kamu</div><div class="grec">' + played.map(function (g) {
+        var s = gStat(g[0]), isPk = g[0] === 'pilihkata', pct = isPk ? Math.min(1, s.played / 50) : s.best / 10;
+        return '<a class="grow" href="' + (isPk ? '#/pilihkata' : '#/game/' + g[0]) + '"><span class="grav" style="background:' + g[5] + '">' + char(g[3], g[4], 46, '') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><span>' + s.played + (isPk ? ' ayat disusun' : 'x dimainkan') + '</span></span><span class="grr">' + gRing(pct, 46, g[6]) + '<i>' + (isPk ? s.played : s.best * 10 + '%') + '</i></span></a>';
+      }).join('') + '</div></div>' : '') +
+      '</div>' + nav('#/setor'));
     $app.querySelectorAll('[data-sc]').forEach(function (b) { b.addEventListener('click', function () { st.gscope = b.dataset.sc; save(); gameMenu(); }); });
   }
   function scopeList() { var m = myScope(); return st.gscope === 'mine' && m ? m : (st.gscope === 'all' ? (function () { var a = []; for (var i = 1; i <= 114; i++) a.push(i); return a; })() : JUZ30); }
@@ -1447,65 +1462,92 @@
         var wi = pick(cand), ans = ws[wi], seen = {}; seen[nrm(ans)] = 1;
         var pool = shuf([].concat.apply([], d.ayat.map(arWords))).filter(function (w) { var k = nrm(w); if (seen[k] || k.length < 2) return false; seen[k] = 1; return true; }).slice(0, 3);
         if (pool.length < 3) continue;
-        return { s: s, a: a, show: ws.map(function (w, i) { return i === wi ? '<span class="gap">?</span>' : esc(w); }).join(' '), opts: shuf([ans].concat(pool)), ans: ans, ar: true };
+        return { s: s, a: a, show: ws.map(function (w, i) { return i === wi ? '<span class="gap">?</span>' : esc(w); }).join(' '), opts: shuf([ans].concat(pool)), ans: ans, ar: true, prompt: 'Kata apa yang hilang?' };
       }
       if (type === 'sambung') {
         if (a >= d.count || d.count < 4) continue;
         var nxt = d.ayat[a], others = shuf(d.ayat.map(function (t, i) { return i; }).filter(function (i) { return i !== a && i !== a - 1; })).slice(0, 3);
         var cut = function (t) { var w = arWords(t); return w.slice(0, 6).join(' ') + (w.length > 6 ? ' …' : ''); };
-        return { s: s, a: a, show: esc(text), opts: shuf([cut(nxt)].concat(others.map(function (i) { return cut(d.ayat[i]); }))), ans: cut(nxt), ar: true, play: [s, a + 1] };
+        return { s: s, a: a, show: esc(text), opts: shuf([cut(nxt)].concat(others.map(function (i) { return cut(d.ayat[i]); }))), ans: cut(nxt), ar: true, play: [s, a + 1], prompt: 'Ayat sesudahnya adalah…' };
       }
       if (type === 'tebak') {
         var rest = shuf(surahs.filter(function (x) { return x !== s; })).slice(0, 3);
         if (rest.length < 3) rest = shuf(JUZ30.filter(function (x) { return x !== s; })).slice(0, 3);
         var nm = function (x) { return idx[x - 1][2]; };
-        return { s: s, a: a, show: esc(text), opts: shuf([nm(s)].concat(rest.map(nm))), ans: nm(s), ar: false, play: [s, a] };
+        return { s: s, a: a, show: esc(text), opts: shuf([nm(s)].concat(rest.map(nm))), ans: nm(s), ar: false, play: [s, a], prompt: 'Ayat ini dari surah apa?' };
       }
     }
     return null;
   }
-  function gamePlay(type) {
-    var g = GAMES.filter(function (x) { return x[0] === type; })[0]; if (!g) { gameMenu(); return; }
-    var surahs = scopeList();
+  /* kerangka layar soal, dipakai semua permainan */
+  function qShell(o) {
+    return '<div class="screen gplay"><header class="gqtop"><a class="gback" href="' + o.back + '" aria-label="Keluar">' + ic('close', 20, '#54409F') + '</a>' +
+      '<div class="gqring" aria-label="Soal ' + o.step + ' dari ' + o.total + '">' + gRing(o.total ? (o.step - 1) / o.total : 0, 58, '#6A55C2') + '<b>' + o.step + '<small>/' + o.total + '</small></b></div>' + starPill(o.stars) + '</header>' +
+      '<section class="gstage"><div class="gsthead"><div style="flex:1;min-width:0"><div class="gstep">' + esc(o.title) + (o.streak >= 2 ? ' · <span class="gstreak">' + ic('flame', 13, '#FFD58A') + o.streak + 'x beruntun</span>' : '') + '</div><h2>' + esc(o.prompt) + '</h2>' + (o.listen ? '<button class="glisten" data-act="dengar">' + ic('play', 13, '#54409F', true) + 'Dengar ayat</button>' : '') + '</div><div class="gma" id="gma">' + char(o.who || 'ma', 'berdiri', 112, 'Ma') + '</div></div>' +
+      '<div class="gayah ar' + (o.pk ? ' pkb' : '') + '">' + o.body + '</div></section>' +
+      '<div class="gopts' + (o.ar ? ' ar' : '') + '" role="group" aria-label="Pilihan jawaban">' + o.opts + '</div>' + (o.extra || '') + '</div>';
+  }
+  function optBtns(opts, attr) { return opts.map(function (t, k) { return '<button class="gopt" ' + attr + '="' + k + '"><span class="gl">' + 'ABCD'[k] + '</span><span class="gt">' + esc(t) + '</span></button>'; }).join(''); }
+  function gSheet(ok, title, sub, btn) {
+    var el = document.createElement('div'); el.className = 'gsheet ' + (ok ? 'ok' : 'no');
+    el.innerHTML = '<div class="gsi">' + ic(ok ? 'check' : 'close', 22, '#fff') + '</div><div style="flex:1;min-width:0"><b>' + title + '</b><span>' + sub + '</span></div><button class="gnext" data-act="lanjut">' + btn + '</button>';
+    $app.querySelector('.screen').appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('in'); });
+    return el.querySelector('[data-act="lanjut"]');
+  }
+  function confetti(host) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cols = ['#6A55C2', '#D9A0A4', '#E2B33C', '#A9BFA8', '#CBBDEB'], h = '';
+    for (var i = 0; i < 36; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + cols[i % 5] + ';animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.4).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
+    var c = document.createElement('div'); c.className = 'confetti'; c.innerHTML = h; host.appendChild(c);
+    setTimeout(function () { c.remove(); }, 3600);
+  }
+  function maReact(kind) { var mc = $app.querySelector('#gma .fmc'); if (mc && mc._char) mc._char.play(kind); }
+  function gResult(o) {
+    var tier = o.score === o.total ? ['Sempurna!', 'Semua jawaban benar. Masya Allah, hafalanmu kuat sekali.'] : o.score >= o.total * 0.7 ? ['Hebat!', 'Sedikit lagi sempurna. Ulangi ayat yang tadi keliru, ya.'] : o.score >= o.total * 0.4 ? ['Bagus!', 'Kamu sudah di jalan yang benar. Main lagi supaya makin hafal.'] : ['Ayo coba lagi', 'Tidak apa-apa. Ulangi hafalannya dulu, lalu main lagi.'];
+    var good = o.score >= o.total * 0.7;
+    view('<div class="screen gres"><div class="gburst" aria-hidden="true"></div><header class="gqtop"><a class="gback" href="#/game" aria-label="Tutup">' + ic('close', 20, '#54409F') + '</a><span></span>' + starPill(st.stars) + '</header>' +
+      '<div class="grchar">' + char('fa', good ? 'sorak' : 'mushaf', 230, 'Fa') + '</div>' +
+      '<section class="grcard"><h1>' + tier[0] + '</h1><p>' + tier[1] + '</p>' +
+      '<div class="grstats"><div><b>' + o.score + '/' + o.total + '</b><span>Benar</span></div><div><b>' + o.best + 'x</b><span>Beruntun</span></div><div><b class="gold">+' + o.earned + '</b><span>Bintang</span></div></div>' +
+      (o.daily ? '<div class="grbonus">' + ic('star', 15, '#E2B33C', true) + 'Bonus tantangan harian +3</div>' : '') +
+      '<button class="btn pur block" data-act="again" style="height:54px;border-radius:18px">Main lagi</button><a class="btn line block" href="#/game" style="height:50px;border-radius:18px;margin-top:10px">Pilih permainan lain</a></section></div>');
+    if (good) { setTimeout(function () { var fc = $app.querySelector('.grchar .fmc'); if (fc && fc._char) fc._char.play('hop'); }, 350); confetti($app.querySelector('.screen')); }
+    document.querySelector('[data-act="again"]').addEventListener('click', o.again);
+  }
+  function gamePlay(type, q0) {
+    var g = gInfo(type); if (!g || type === 'pilihkata') { gameMenu(); return; }
+    var daily = /harian=1/.test(q0 || '') && dailyGame()[0] === type, surahs = scopeList();
     loadingView('Menyiapkan soal…');
     var need = shuf(surahs).slice(0, type === 'tebak' ? 14 : 8);
     Promise.all([getIndex()].concat(need.map(getSurah))).then(function (res) {
       var idx = res[0], data = {}; res.slice(1).forEach(function (d) { data[d.n] = d; });
-      var qs = [], i = 0, score = 0;
-      for (var k = 0; k < 10; k++) { var q = makeQ(type, type === 'tebak' ? need : need, data, idx); if (q) qs.push(q); }
+      var qs = [], i = 0, score = 0, streak = 0, best = 0, earned = 0;
+      for (var k = 0; k < 10; k++) { var q = makeQ(type, need, data, idx); if (q) qs.push(q); }
       if (!qs.length) { errorView('Soal belum bisa dibuat. Coba pilih sumber ayat lain.'); return; }
       function show() {
         var q = qs[i];
-        view('<div class="screen" style="padding-bottom:40px">' + topbar(g[1], 'Soal ' + (i + 1) + ' dari ' + qs.length, '#/game', '<span class="gstar">' + ic('star', 16, '#B7791F', true) + score + '</span>') +
-          '<div class="pad"><div class="gprog"><i style="width:' + (i / qs.length * 100) + '%"></i></div></div>' +
-          '<section class="pad"><div class="gq"><div class="gma" id="gma">' + char('ma', 'berdiri', 112, 'Ma') + '</div><div style="flex:1;min-width:0"><div class="muted" style="font-size:12.5px;font-weight:600">' + (type === 'tebak' ? 'Ayat ini dari surah apa?' : type === 'sambung' ? 'Ayat sesudahnya adalah…' : 'Kata apa yang hilang?') + '</div>' +
-          (q.play ? '<button class="chip" data-act="dengar" style="margin-top:8px">' + ic('play', 14, '#54409F', true) + 'Dengar</button>' : '') + '</div></div>' +
-          '<div class="card ar gtext">' + q.show + '</div></section>' +
-          '<div class="pad gopts' + (q.ar ? ' ar' : '') + '">' + q.opts.map(function (o, k) { return '<button class="gopt" data-k="' + k + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
-          '<div class="pad" id="gnext" style="margin-top:14px"></div></div>');
+        view(qShell({ back: '#/game', step: i + 1, total: qs.length, stars: st.stars, streak: streak, title: g[1], prompt: q.prompt, listen: !!q.play, body: q.show, opts: optBtns(q.opts, 'data-k'), ar: q.ar }));
         var done = false;
         $app.querySelector('.screen').addEventListener('click', function (e) {
           if (e.target.closest('[data-act="dengar"]')) { if (type === 'sambung' && !done) playAyat(q.s, [q.a], 0, 1); else playAyat(q.play[0], [q.play[1]], 0, 1); return; }
           var b = e.target.closest('.gopt'); if (!b || done) return;
           done = true;
-          var ok = q.opts[+b.dataset.k] === q.ans, mc = $app.querySelector('#gma .fmc');
-          $app.querySelectorAll('.gopt').forEach(function (x) { if (q.opts[+x.dataset.k] === q.ans) x.classList.add('ok'); });
-          if (ok) { score++; st.stars++; save(); if (mc && mc._char) mc._char.play('hop'); if (navigator.vibrate) navigator.vibrate(20); }
-          else { b.classList.add('no'); if (mc && mc._char) mc._char.play('wag'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); }
-          if (type === 'lengkapi') $app.querySelector('.gap').outerHTML = '<span class="gap fill">' + esc(q.ans) + '</span>';
-          document.getElementById('gnext').innerHTML = '<div class="gfb ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Benar! +1 bintang' : 'Belum tepat. Jawabannya sudah ditandai hijau.') + ' <span class="muted">QS ' + esc(idx[q.s - 1][2]) + ' : ' + q.a + '</span></div><button class="btn ink block" data-act="lanjut" style="margin-top:10px">' + (i + 1 < qs.length ? 'Soal berikutnya' : 'Lihat hasil') + '</button>';
-          document.querySelector('[data-act="lanjut"]').addEventListener('click', function () { i++; if (i < qs.length) show(); else finish(); });
+          var ok = q.opts[+b.dataset.k] === q.ans;
+          $app.querySelectorAll('.gopt').forEach(function (x) { x.disabled = true; if (q.opts[+x.dataset.k] === q.ans) x.classList.add('ok'); });
+          if (ok) { score++; streak++; best = Math.max(best, streak); earned++; st.stars++; save(); maReact('hop'); if (navigator.vibrate) navigator.vibrate(20); var sp = $app.querySelector('.gpill b'); if (sp) sp.textContent = st.stars; }
+          else { streak = 0; b.classList.add('no'); maReact('wag'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); }
+          if (type === 'lengkapi') { var gp = $app.querySelector('.gap'); if (gp) gp.outerHTML = '<span class="gap fill">' + esc(q.ans) + '</span>'; }
+          var nb = gSheet(ok, ok ? (streak >= 3 ? streak + 'x beruntun! +1 bintang' : 'Benar! +1 bintang') : 'Belum tepat', 'QS ' + esc(idx[q.s - 1][2]) + ' : ' + q.a + (ok ? '' : ' · jawaban benar ditandai hijau'), i + 1 < qs.length ? 'Lanjut' : 'Lihat hasil');
+          nb.addEventListener('click', function () { i++; if (i < qs.length) show(); else finish(); });
         });
       }
       function finish() {
-        st.best = st.best || {}; if (st.best[type] == null || score > st.best[type]) st.best[type] = score; save();
-        view('<div class="screen" style="padding-bottom:40px">' + topbar('Hasil ' + g[1], '', '#/game') +
-          '<section class="pad" style="text-align:center"><div style="display:flex;justify-content:center;margin-top:10px">' + char('fa', score >= 7 ? 'sorak' : 'mushaf', 200, 'Fa') + '</div>' +
-          '<div style="font-size:44px;font-weight:800;margin-top:12px">' + score + '<span style="font-size:22px;color:var(--ink2)"> / ' + qs.length + '</span></div>' +
-          '<p class="muted" style="margin:6px 0 18px">' + (score >= 9 ? 'Masya Allah, hampir sempurna!' : score >= 7 ? 'Bagus sekali, terus ulangi ya.' : score >= 4 ? 'Lumayan! Coba lagi supaya makin hafal.' : 'Tidak apa-apa, yuk ulangi hafalannya lalu main lagi.') + '</p>' +
-          '<div style="display:flex;gap:10px"><a class="btn soft" style="flex:1" href="#/game">Pilih game</a><button class="btn ink" style="flex:1" data-act="again">Main lagi</button></div></section></div>');
-        if (score >= 7) setTimeout(function () { var fc = $app.querySelector('.fmc'); if (fc && fc._char) fc._char.play('hop'); }, 400);
-        document.querySelector('[data-act="again"]').addEventListener('click', function () { gamePlay(type); });
+        var s = gStat(type); s.played++; if (score > s.best) s.best = score;
+        st.best = st.best || {}; st.best[type] = s.best;
+        if (daily && !(st.daily && st.daily.day === today())) { st.daily = { day: today(), type: type }; st.stars += 3; earned += 3; } else daily = false;
+        save();
+        gResult({ score: score, total: qs.length, best: best, earned: earned, daily: daily, again: function () { gamePlay(type, q0); } });
       }
       show();
     }).catch(function () { errorView('Soal gagal dimuat.'); });
@@ -1516,7 +1558,7 @@
     if (!s) {
       getIndex().then(function (idx) {
         var mine = myScope() || [], list = mine.concat(JUZ30.filter(function (x) { return mine.indexOf(x) < 0; }));
-        view('<div class="screen" style="padding-bottom:110px">' + topbar('Murojaah pilih kata', 'Pilih surah yang mau diulang', '#/game') +
+        view('<div class="screen ghub" style="padding-bottom:110px"><header class="ghead"><a class="gback" href="#/game" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Pilih Kata</div><h1>Surah mana yang mau diulang?</h1></div>' + starPill(st.stars) + '</header>' +
           '<div class="pad"><input id="q" type="search" placeholder="Cari surah" autocomplete="off" aria-label="Cari surah"></div><div class="pad mgrid" id="lst"></div></div>' + nav('#/setor'));
         var $q = document.getElementById('q'), $l = document.getElementById('lst');
         function draw() {
@@ -1529,7 +1571,7 @@
     }
     loadingView('Menyiapkan murojaah…');
     Promise.all([getSurah(s), getIndex()]).then(function (res) {
-      var d = res[0], idx = res[1], a = Math.max(1, Math.min(d.count, from || 1)), wi = 0, wrong = 0, right = 0, ws = [];
+      var d = res[0], a = Math.max(1, Math.min(d.count, from || 1)), wi = 0, wrong = 0, right = 0, ws = [], streak = 0;
       var pool = []; d.ayat.forEach(function (t) { arWords(t).forEach(function (w) { pool.push(w); }); });
       function opts() {
         var ans = ws[wi], seen = {}; seen[nrm(ans)] = 1;
@@ -1537,24 +1579,22 @@
         var cand = shuf(near).concat(shuf(pool)).filter(function (w) { var k = nrm(w); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 3);
         return shuf([ans].concat(cand));
       }
-      function render() {
+      function render(react) {
         ws = arWords(d.ayat[a - 1]);
-        var built = ws.slice(0, wi).map(function (w) { return '<span class="pk">' + esc(w) + '</span>'; }).join(' ') + (wi < ws.length ? ' <span class="pk next">…</span>' : '');
-        var o = wi < ws.length ? opts() : [];
-        view('<div class="screen" style="padding-bottom:40px">' + topbar(esc(d.latin), 'Ayat ' + a + ' dari ' + d.count, '#/pilihkata', '<span class="gstar">' + ic('check', 15, '#2E7D4F') + right + ' · ' + ic('close', 13, '#B3263E') + wrong + '</span>') +
-          '<div class="pad"><div class="gprog"><i style="width:' + ((a - 1) / d.count * 100) + '%"></i></div></div>' +
-          '<section class="pad"><div class="gq"><div class="gma" id="gma">' + char('ma', 'berdiri', 100, 'Ma') + '</div><div class="muted" style="flex:1;font-size:13px;font-weight:600">' + (wi < ws.length ? 'Kata ke-' + (wi + 1) + ' dari ' + ws.length + '. Pilih kata yang benar.' : 'Ayat ' + a + ' selesai!') + '</div></div>' +
-          '<div class="card ar gtext pkb">' + built + '</div></section>' +
-          '<div class="pad gopts ar">' + o.map(function (w, k) { return '<button class="gopt" data-w="' + k + '">' + esc(w) + '</button>'; }).join('') + '</div>' +
-          '<div class="pad" style="margin-top:12px;display:flex;gap:10px">' + (wi < ws.length ? '<button class="btn soft" style="flex:1" data-act="intip">' + ic('bulb', 16) + 'Intip</button><button class="btn soft" style="flex:1" data-act="dengar">' + ic('play', 14, '#54409F', true) + 'Dengar</button>' : (a < d.count ? '<button class="btn ink block" data-act="next">Ayat berikutnya</button>' : '<a class="btn ink block" href="#/game">Selesai</a>')) + '</div></div>');
+        var built = ws.slice(0, wi).map(function (w) { return '<span class="pk">' + esc(w) + '</span>'; }).join(' ') + (wi < ws.length ? ' <span class="pk next">' + (wi + 1) + '</span>' : '');
+        var o = wi < ws.length ? opts() : [], fin = wi >= ws.length;
+        view(qShell({ back: '#/pilihkata', step: a, total: d.count, stars: st.stars, streak: streak, title: d.latin + ' · ayat ' + a, prompt: fin ? 'Ayat ' + a + ' tersusun!' : 'Kata ke-' + (wi + 1) + ' dari ' + ws.length, body: built, pk: true, opts: optBtns(o, 'data-w'), ar: true,
+          extra: '<div class="gtools">' + (fin ? (a < d.count ? '<button class="btn pur block" data-act="next" style="height:54px;border-radius:18px">Ayat berikutnya</button>' : '<a class="btn pur block" href="#/game" style="height:54px;border-radius:18px">Selesai, kembali ke game</a>') : '<button data-act="intip">' + ic('bulb', 17, '#54409F') + 'Intip</button><button data-act="dengar">' + ic('play', 14, '#54409F', true) + 'Dengar</button><span class="gscore">' + ic('check', 14, '#2E7D4F') + right + '<i></i>' + ic('close', 12, '#B3263E') + wrong + '</span>') + '</div>' }));
+        if (react) maReact(react);
+        if (fin) { var s2 = gStat('pilihkata'); s2.played++; st.stars++; save(); }
         $app.querySelector('.screen').addEventListener('click', function (e) {
           var b = e.target.closest('.gopt');
           if (b) {
-            if (o[+b.dataset.w] === ws[wi]) { right++; wi++; if (wi >= ws.length) { st.stars++; save(); } render(); var mc = $app.querySelector('#gma .fmc'); if (wi >= ws.length && mc && mc._char) mc._char.play('hop'); }
-            else { wrong++; b.classList.add('no'); b.disabled = true; var m2 = $app.querySelector('#gma .fmc'); if (m2 && m2._char) m2._char.play('wag'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); var gs = $app.querySelector('.gstar'); if (gs) gs.innerHTML = ic('check', 15, '#2E7D4F') + right + ' · ' + ic('close', 13, '#B3263E') + wrong; }
+            if (o[+b.dataset.w] === ws[wi]) { right++; streak++; wi++; render(wi >= ws.length ? 'hop' : null); }
+            else { wrong++; streak = 0; b.classList.add('no'); b.disabled = true; maReact('wag'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); var gs = $app.querySelector('.gscore'); if (gs) gs.innerHTML = ic('check', 14, '#2E7D4F') + right + '<i></i>' + ic('close', 12, '#B3263E') + wrong; }
             return;
           }
-          if (e.target.closest('[data-act="intip"]')) { wrong++; wi++; render(); return; }
+          if (e.target.closest('[data-act="intip"]')) { wrong++; streak = 0; wi++; render(); return; }
           if (e.target.closest('[data-act="dengar"]')) { playAyat(s, [a], 0, 1); return; }
           if (e.target.closest('[data-act="next"]')) { a++; wi = 0; render(); }
         });
@@ -1579,7 +1619,7 @@
       case 'ibadah': ibadah(); break;
       case 'dzikir': dzikir(p[1]); break;
       case 'tuhfah': tuhfah(); break;
-      case 'game': if (p[1]) gamePlay(p[1]); else gameMenu(); break;
+      case 'game': if (p[1]) gamePlay(p[1], q); else gameMenu(); break;
       case 'pilihkata': pilihKata(+p[1] || 0, +((q.match(/dari=(\d+)/) || [])[1]) || 1); break;
       case 'latih': setorScreen(); break;
       case 'hasil': hasil(); break;

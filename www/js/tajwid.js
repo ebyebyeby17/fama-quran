@@ -28,6 +28,8 @@
     madJaiz: { name: 'Mad jaiz munfashil', fam: 'oranye', info: 'Tanda mad di akhir kata, lalu kata berikutnya diawali hamzah. Panjang 2, 4, atau 5 harakat.' },
     madWajib: { name: 'Mad wajib muttashil', fam: 'merah', info: 'Tanda mad bertemu hamzah dalam satu kata. Panjang 4 atau 5 harakat.' },
     madLazim: { name: 'Mad lazim', fam: 'merahtua', info: 'Tanda mad bertemu huruf bertasydid atau sukun. Panjang 6 harakat.' },
+    idghamMutajanis: { name: 'Idgham mutajanisain', fam: 'abu', info: 'Dua huruf yang makhrajnya sama tetapi sifatnya berbeda. Huruf pertama dilebur ke huruf kedua.' },
+    idghamMutaqarib: { name: 'Idgham mutaqaribain', fam: 'abu', info: 'Dua huruf yang makhrajnya berdekatan. Huruf pertama dilebur ke huruf kedua.' },
     madThabii: { name: "Mad thabi'i", fam: null, info: '' }
   };
   Object.keys(RULES).forEach(function (k) { RULES[k].color = RULES[k].fam ? C[RULES[k].fam] : null; });
@@ -104,7 +106,20 @@
   }
 
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function toHTML(text) {
+  /* q = penandaan dari Quran.com: { spans: [[kata, awal, akhir, kode]], codes: [...] } */
+  function fromQ(text, q) {
+    var words = text.split(' '), found = {}, out = words.map(function (w, i) {
+      var sp = q.spans.filter(function (x) { return x[0] === i; }).sort(function (a, b) { return a[1] - b[1]; }), h = '', at = 0;
+      sp.forEach(function (x) {
+        var r = q.codes[x[3]], R = RULES[r]; if (!R || !R.color) return;
+        found[r] = 1; h += esc(w.slice(at, x[1])) + '<span style="color:' + R.color + '">' + esc(w.slice(x[1], x[2])) + '</span>'; at = x[2];
+      });
+      return h + esc(w.slice(at));
+    });
+    return { words: out, rules: Object.keys(found).map(function (r) { return Object.assign({ id: r }, RULES[r]); }) };
+  }
+  function toHTML(text, q) {
+    if (q) { var f = fromQ(text, q); return { html: f.words.join(' '), rules: f.rules, src: 'qc' }; }
     var r = analyze(text), html = '';
     r.cs.forEach(function (k, i) {
       var m = r.mark[i];
@@ -113,7 +128,8 @@
     return { html: html, rules: r.rules };
   }
   /* HTML per kata (dipisah spasi), untuk mewarnai halaman mushaf */
-  function wordsHTML(text) {
+  function wordsHTML(text, q) {
+    if (q) { var f = fromQ(text, q); return { words: f.words, rules: f.rules, src: 'qc' }; }
     var r = analyze(text), out = [''];
     r.cs.forEach(function (k, i) {
       if (k.sp) { out.push(''); return; }
@@ -122,5 +138,6 @@
     });
     return { words: out, rules: r.rules };
   }
-  global.FaMaTajwid = { analyze: analyze, toHTML: toHTML, wordsHTML: wordsHTML, RULES: RULES, COLORS: C, FAM: FAM };
+  function rulesOf(text, q) { return q ? fromQ(text, q).rules : analyze(text).rules; }
+  global.FaMaTajwid = { analyze: analyze, rulesOf: rulesOf, toHTML: toHTML, wordsHTML: wordsHTML, RULES: RULES, COLORS: C, FAM: FAM };
 })(typeof window !== 'undefined' ? window : globalThis);

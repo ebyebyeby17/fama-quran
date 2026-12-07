@@ -66,6 +66,10 @@ jobs:
         continue-on-error: true
         run: python3 tools/tuhfa_timing.py
 
+      - name: Ambil tajwid resmi dan Latin dari Quran.com
+        continue-on-error: true
+        run: python3 tools/qurancom.py
+
       - name: Salin aplikasi web ke dalam APK
         run: |
           rm -rf android/app/src/main/assets/www

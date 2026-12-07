@@ -39,6 +39,11 @@
   function getMeta() { return cache.meta ? Promise.resolve(cache.meta) : getJSON('data/mushaf.json').then(function (d) { cache.meta = d; return d; }); }
   function getKata(n) { return cache['k' + n] ? Promise.resolve(cache['k' + n]) : getJSON('data/kata/' + n + '.json').then(function (d) { cache['k' + n] = d; return d; }); }
   function getTafsir(n) { return cache['t' + n] ? Promise.resolve(cache['t' + n]) : getJSON('data/tafsir/' + n + '.json').then(function (d) { cache['t' + n] = d; return d; }); }
+  var qcCache = {};
+  function getQC(n) { return n in qcCache ? Promise.resolve(qcCache[n]) : getJSON('data/qc/' + n + '.json').then(function (d) { return (qcCache[n] = d); }, function () { return (qcCache[n] = null); }); }
+  function qcTJ(n, a) { var d = qcCache[n]; return d && d.tj && d.tj[a - 1] ? { spans: d.tj[a - 1], codes: d.codes } : null; }
+  function qcLatin(n, a) { var d = qcCache[n], v = d && d.lt ? d.lt[a - 1] : null; return v == null ? '' : (typeof v === 'string' ? v : v.filter(Boolean).join(' ')); }
+  function qcLatinWords(n, a) { var d = qcCache[n], v = d && d.lt ? d.lt[a - 1] : null; return v && typeof v !== 'string' ? v.filter(Boolean) : null; }
   function getSurah(n) { return cache[n] ? Promise.resolve(cache[n]) : getJSON('data/surah/' + n + '.json').then(function (d) { cache[n] = d; return d; }); }
 
   /* ---------- bantuan tampilan ---------- */
@@ -466,6 +471,33 @@
     var r = (size - sw) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.min(100, pct) / 100);
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="' + sw + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#54409F" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
   }
+  /* cari ayat berdasarkan kata di terjemahan atau teks Arab (semua 114 surah, tanpa internet) */
+  var srchTok = 0;
+  function normAr(t) { return (window.FaMaMatch ? FaMaMatch.normalize(t) : t); }
+  function ayatSearch(t, hasSurah) {
+    var tok = ++srchTok, lst = document.getElementById('lst'); if (!lst) return;
+    var box = document.getElementById('srch');
+    if (!box) { box = document.createElement('section'); box.id = 'srch'; box.className = 'pad srch'; lst.parentNode.insertBefore(box, hasSurah ? lst.nextSibling : lst); }
+    if (!hasSurah) lst.innerHTML = '';
+    box.innerHTML = '<div class="srh">Ayat yang memuat “' + esc(t) + '”</div><div class="loading" style="padding:14px"><span class="spin"></span></div>';
+    clearTimeout(window.__st);
+    window.__st = setTimeout(function () {
+      var all = []; for (var i = 1; i <= 114; i++) all.push(i);
+      Promise.all([getIndex()].concat(all.map(getSurah))).then(function (r) {
+        if (tok !== srchTok) return;
+        var idx = r[0], isAr = /[\u0600-\u06FF]/.test(t), nt = isAr ? normAr(t) : t, hits = [], total = 0;
+        r.slice(1).forEach(function (d) {
+          d.ayat.forEach(function (ar, i) {
+            var ok = isAr ? normAr(ar).indexOf(nt) >= 0 : d.id[i].toLowerCase().indexOf(nt) >= 0;
+            if (ok) { total++; if (hits.length < 60) hits.push([d.n, i + 1, d.latin, d.id[i]]); }
+          });
+        });
+        var mk = function (txt) { var lo = txt.toLowerCase(), k = lo.indexOf(t), a0 = Math.max(0, k - 50), cut = (a0 ? '…' : '') + txt.slice(a0, k + t.length + 90) + (k + t.length + 90 < txt.length ? '…' : ''); return k < 0 || isAr ? esc(txt.slice(0, 150)) + (txt.length > 150 ? '…' : '') : esc(cut).replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), function (m) { return '<mark>' + m + '</mark>'; }); };
+        box.innerHTML = '<div class="srh">' + (total ? total + ' ayat memuat “' + esc(t) + '”' + (total > hits.length ? ' (ditampilkan ' + hits.length + ')' : '') : 'Tidak ada ayat yang memuat “' + esc(t) + '”') + '</div>' +
+          hits.map(function (h) { return '<a class="srow" href="#/mushaf/' + h[0] + '?a=' + h[1] + '"><span class="srn">' + h[0] + ':' + h[1] + '</span><span style="flex:1;min-width:0"><b>' + esc(h[2]) + ' ayat ' + h[1] + '</b><span>' + mk(h[3]) + '</span></span></a>'; }).join('');
+      }).catch(function () { box.innerHTML = '<div class="srh">Pencarian gagal. Coba lagi.</div>'; });
+    }, 250);
+  }
   function mushafHome() {
     loadingView('Memuat mushaf…');
     Promise.all([getIndex(), getMeta()]).then(function (res) {
@@ -482,7 +514,7 @@
         '</section><div class="mmini" id="mmini" aria-hidden="true"><span class="mmr">' + ring(S.pct, 36, 5) + '</span><span style="flex:1;min-width:0"><b>' + S.n + '/604 hlm</b> · ' + esc(idx[lastS - 1][2]) + ' hlm ' + lp + '</span><a class="btn ink" href="#/hal/' + lp + '" style="height:36px;font-size:13px;padding:0 12px">Lanjut</a></div>';
       view('<div class="screen" style="padding-bottom:110px"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800;flex:1">Mushaf</h1></header>' +
         '<div class="pad">' + hero + '</div>' +
-        '<div class="pad" style="margin-top:14px"><label class="sr" for="q">Cari surah</label><input id="q" type="search" placeholder="Cari nama atau nomor surah" autocomplete="off"></div>' +
+        '<div class="pad" style="margin-top:14px"><label class="sr" for="q">Cari surah atau ayat</label><input id="q" type="search" placeholder="Cari surah, atau kata di ayat (mis. sabar)" autocomplete="off"></div>' +
         '<div class="pad"><div class="seg" role="tablist" aria-label="Tampilan"><button role="tab" data-tab="surah" aria-selected="' + (tab === 'surah') + '">Surah</button><button role="tab" data-tab="juz" aria-selected="' + (tab === 'juz') + '">Juz</button></div></div>' +
         '<div class="pad mgrid" id="lst"></div></div>' + nav('#/surah'));
       var $q = document.getElementById('q'), $l = document.getElementById('lst');
@@ -498,6 +530,8 @@
         }
         $l.className = 'pad mgrid';
         var rows = idx.filter(function (r) { return !t || String(r[0]) === t || r[2].toLowerCase().indexOf(t) >= 0 || r[3].toLowerCase().indexOf(t) >= 0; });
+        if (t.length >= 3 && !/^\d+$/.test(t)) { ayatSearch(t, rows.length); if (!rows.length) return; }
+        else { var sr = document.getElementById('srch'); if (sr) sr.remove(); }
         $l.innerHTML = rows.length ? rows.map(function (r) {
           var pr = pagesOf(r[0]), f = frac(pr[0], pr[1]);
           return '<a class="mcard" href="#/hal/' + meta.surahPage[r[0] - 1] + '"><span class="mtop"><span class="mnum">' + r[0] + '</span><span class="ar msar">' + esc(r[1]) + '</span></span><b>' + esc(r[2]) + '</b><span class="mmeta">' + esc(r[3]) + ' · ' + r[4] + ' ayat</span><span class="mbar"><i style="width:' + Math.round(f * 100) + '%"></i></span></a>';
@@ -522,18 +556,20 @@
 
   /* ---------- layar: mushaf per ayat ---------- */
   function ayahMark(a) { return '<span class="amk" aria-label="akhir ayat ' + a + '"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18.0 1.5 L23.1 5.8 L29.7 6.3 L30.2 12.9 L34.5 18.0 L30.2 23.1 L29.7 29.7 L23.1 30.2 L18.0 34.5 L12.9 30.2 L6.3 29.7 L5.8 23.1 L1.5 18.0 L5.8 12.9 L6.3 6.3 L12.9 5.8Z" stroke-linejoin="round"/><circle cx="18" cy="18" r="10.5"/></svg><b>' + a + '</b></span>'; }
-  function mushaf(n) {
+  function mushaf(n, q) {
     loadingView('Memuat surah…');
-    Promise.all([getSurah(n), getIndex()]).then(function (res) {
+    var goA = +((/(?:^|[?&])a=(\d+)/.exec(q || '') || [])[1] || 0);
+    Promise.all([getSurah(n), getIndex(), getQC(n)]).then(function (res) {
       var s = res[0], idx = res[1], rep = 1;
       var tabs = ''; for (var k = Math.max(1, n - 4); k <= Math.min(114, n + 4); k++) tabs += '<a href="#/mushaf/' + k + '"' + (k === n ? ' class="on" aria-current="page"' : '') + '>' + esc(idx[k - 1][2]) + '</a>';
       var bism = (n !== 1 && n !== 9) ? '<div class="aybs ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' : '';
       view('<div id="mu"><div class="screen" style="padding-bottom:130px">' + topbar(esc(s.latin), esc(s.arti) + ' · ' + s.count + ' ayat', '#/surah', '<a class="btn rose" style="height:44px;font-size:14px;padding:0 14px" href="#/setor/' + n + '">' + ic('mic', 18, '#2A2240') + 'Setor</a>') +
         '<nav class="stabs" aria-label="Surah lain">' + tabs + '</nav>' +
-        '<div class="aytools"><a class="chip" href="#" data-act="topage">' + ic('pages', 16) + 'Halaman</a><button class="chip" data-act="tr" aria-pressed="' + st.showTr + '">Terjemah</button><button class="chip" data-act="rep" aria-pressed="false">Ulang 3x</button><button class="chip" data-act="font" aria-label="Ganti ukuran huruf Arab">Aa</button></div>' +
+        '<div class="aytools"><a class="chip" href="#" data-act="topage">' + ic('pages', 16) + 'Halaman</a><button class="chip" data-act="lt" aria-pressed="' + (st.showLt !== false) + '">Latin</button><button class="chip" data-act="tr" aria-pressed="' + st.showTr + '">Terjemah</button><button class="chip" data-act="tj" aria-pressed="' + !!st.ayTj + '">Tajwid</button><button class="chip" data-act="night" aria-pressed="' + !!st.night + '" aria-label="Mode malam">' + ic('moon', 16) + '</button><button class="chip" data-act="rep" aria-pressed="false">Ulang 3x</button><button class="chip" data-act="font" aria-label="Ganti ukuran huruf Arab">Aa</button></div>' +
         '<div class="pad" id="ayat">' + bism + s.ayat.map(function (t, i) {
           var a = i + 1, r = rec(n, a), stt = r ? (r.st === 'lancar' ? '<span class="aystat ok">' + ic('check', 13, '#3F5F45') + 'Lancar</span>' : '<span class="aystat">Sedang dihafal</span>') : '';
-          return '<article class="ayc" id="a' + a + '"><p class="ar">' + esc(t) + ' ' + ayahMark(a) + '</p><div class="aytr"' + (st.showTr ? '' : ' hidden') + '>' + esc(s.id[i]) + '</div>' +
+          var lat = qcLatin(n, a);
+          return '<article class="ayc" id="a' + a + '"><p class="ar" data-raw="' + a + '">' + (st.ayTj ? TJ.toHTML(t, qcTJ(n, a)).html : esc(t)) + ' ' + ayahMark(a) + '</p>' + (lat ? '<p class="aylt"' + (st.showLt === false ? ' hidden' : '') + '>' + esc(lat) + '</p>' : '') + '<div class="aytr"' + (st.showTr ? '' : ' hidden') + '>' + esc(s.id[i]) + '</div>' +
             '<div class="ayft">' + stt + '<span style="flex:1"></span><button class="aybtn" data-play="' + a + '" aria-label="Putar ayat ' + a + '">' + ic('play', 16, '#54409F', true) + '</button><button class="aybtn" data-more="' + a + '" aria-label="Pilihan ayat ' + a + '">' + ic('more', 20, '#54409F') + '</button></div></article>';
         }).join('') + '</div></div>' +
         '<section class="player pl2" id="pl" aria-label="Pemutar murottal"><div style="flex:1;min-width:0;line-height:1.35"><b id="plT">Murottal ' + esc(s.latin) + '</b><span id="plS">' + esc(qariName()) + '</span></div>' +
@@ -541,6 +577,8 @@
         '<button class="iconbtn ppb2" data-act="pp" id="ppB" aria-label="Putar">' + ic('play', 20, '#fff', true) + '</button>' +
         '<button class="iconbtn" data-act="next" aria-label="Ayat berikutnya">' + ic('next', 18, '#54409F', true) + '</button></section></div>');
       var on0 = $app.querySelector('.stabs .on'); if (on0) on0.scrollIntoView({ inline: 'center', block: 'nearest' });
+      if (st.night) document.getElementById('mu').classList.add('night');
+      if (goA) setTimeout(function () { var el = document.getElementById('a' + goA); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('found'); setTimeout(function () { el.classList.remove('found'); }, 2400); } }, 80);
       var cur = 1, all = s.ayat.map(function (_, i) { return i + 1; });
       function onAyah(a, on) {
         $app.querySelectorAll('.ayc.playing').forEach(function (x) { x.classList.remove('playing'); });
@@ -565,6 +603,9 @@
         else if (k === 'next') from(Math.min(s.count, cur + 1));
         else if (k === 'rep') { rep = rep === 1 ? 3 : 1; act.setAttribute('aria-pressed', rep > 1); if (play) play.rep = play.left = rep; }
         else if (k === 'tr') { st.showTr = !st.showTr; save(); act.setAttribute('aria-pressed', st.showTr); $app.querySelectorAll('.aytr').forEach(function (x) { x.hidden = !st.showTr; }); }
+        else if (k === 'lt') { st.showLt = st.showLt === false; save(); act.setAttribute('aria-pressed', st.showLt); $app.querySelectorAll('.aylt').forEach(function (x) { x.hidden = !st.showLt; }); }
+        else if (k === 'tj') { st.ayTj = !st.ayTj; save(); act.setAttribute('aria-pressed', st.ayTj); $app.querySelectorAll('#ayat p.ar[data-raw]').forEach(function (x) { var a2 = +x.dataset.raw, t2 = s.ayat[a2 - 1]; x.innerHTML = (st.ayTj ? TJ.toHTML(t2, qcTJ(n, a2)).html : esc(t2)) + ' ' + ayahMark(a2); }); if (st.ayTj) toast('Warna tajwid menyala'); }
+        else if (k === 'night') { st.night = !st.night; save(); act.setAttribute('aria-pressed', st.night); document.getElementById('mu').classList.toggle('night', st.night); }
         else if (k === 'font') { st.arSize = st.arSize >= 36 ? 24 : st.arSize + 4; save(); document.documentElement.style.setProperty('--ar-size', st.arSize + 'px'); toast('Ukuran huruf Arab: ' + st.arSize); }
       });
     }).catch(function () { errorView('Surah gagal dimuat.'); });
@@ -1353,7 +1394,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.3';
+  var APPV = '2.4';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1508,7 +1549,7 @@
     if (!TURN) loadingView('Membuka halaman ' + p + '…');
     getPage(p).then(function (pg) {
       var ss = pageSurahs(pg);
-      return Promise.all([getIndex(), Promise.all(ss.map(getSurah))]).then(function (r) { return [pg, r[0], r[1]]; });
+      return Promise.all([getIndex(), Promise.all(ss.map(getSurah)), st.tajwidPage ? Promise.all(ss.map(getQC)) : null]).then(function (r) { return [pg, r[0], r[1]]; });
     }).then(function (res) {
       var pg = res[0], idx = res[1], sur = {}, tj = !!st.tajwidPage;
       res[2].forEach(function (s) { sur[s.n] = s; });
@@ -1518,12 +1559,12 @@
       function wordsOf(s, a) {
         var k = s + ':' + a; if (words[k]) return words[k];
         var t = sur[s].ayat[a - 1];
-        return (words[k] = tj ? TJ.wordsHTML(t).words : t.split(' ').map(esc));
+        return (words[k] = tj ? TJ.wordsHTML(t, qcTJ(s, a)).words : t.split(' ').map(esc));
       }
       var names = [], ayList = [], rulesSeen = {};
       pg.l.forEach(function (ln) { if (ln[0] !== 'h' && ln[0] !== 'b') ln.forEach(function (sg) { var nm = idx[sg[0] - 1][2]; if (names.indexOf(nm) < 0) names.push(nm); if (sg[3] > sg[2] && !ayList.some(function (x) { return x[0] === sg[0] && x[1] === sg[1]; })) ayList.push([sg[0], sg[1]]); }); });
       if (!names.length) names = ss.map(function (s) { return idx[s - 1][2]; });
-      if (tj) ayList.forEach(function (x) { TJ.analyze(sur[x[0]].ayat[x[1] - 1]).rules.forEach(function (r) { rulesSeen[r.id] = r; }); });
+      if (tj) ayList.forEach(function (x) { TJ.rulesOf(sur[x[0]].ayat[x[1] - 1], qcTJ(x[0], x[1])).forEach(function (r) { rulesSeen[r.id] = r; }); });
       var center = p <= 2;
       var lines = pg.l.map(function (ln) {
         if (ln[0] === 'h') return '<div class="msh">' + mshSVG() + '<span class="ar">سُورَةُ ' + esc(idx[ln[1] - 1][1]) + '</span></div>';
@@ -1550,10 +1591,10 @@
       view('<div class="screen" style="padding-bottom:100px">' +
         '<header class="topbar"><button class="iconbtn" style="background:var(--tint)" data-hback="#/surah" aria-label="Keluar dari mushaf">' + ic('back', 22) + '</button><div style="flex:1;min-width:0"><h1>' + esc(names.join(' · ')) + '</h1><div class="muted" style="font-size:12px">Halaman ' + p + ' · Juz ' + pg.j + '</div></div>' +
         '<a class="btn soft" style="height:44px;font-size:13px;padding:0 12px" href="#/mushaf/' + (ayList[0] ? ayList[0][0] : ss[0]) + '" data-rep="1">' + ic('list', 18) + 'Per ayat</a></header>' +
-        '<div class="mtools"><button class="chip" data-act="tj" aria-pressed="' + tj + '">' + '<i class="tjdot" aria-hidden="true"></i>Tajwid</button>' +
+        '<div class="mtools"><button class="chip" data-act="tj" aria-pressed="' + tj + '">' + '<i class="tjdot" aria-hidden="true"></i>Tajwid</button<button class="chip" data-act="night" aria-pressed="' + !!st.night + '" aria-label="Mode malam">' + ic('moon', 16) + '</button>' +
         '<label class="pgsel"><span class="sr">Ke halaman</span><select id="pgsel">' + (function () { var o = ''; for (var i = 1; i <= 604; i++) o += '<option value="' + i + '"' + (i === p ? ' selected' : '') + '>Hal ' + i + '</option>'; return o; })() + '</select></label>' +
         '<div class="zoom"><button data-zoom="-1" aria-label="Perkecil huruf"' + (st.pz <= 1.001 ? ' disabled' : '') + '>A−</button><span id="zl">' + (flow ? Math.round(st.pz * 100) + '%' : '15 baris') + '</span><button data-zoom="1" aria-label="Perbesar huruf"' + (st.pz >= 1.999 ? ' disabled' : '') + '>A+</button></div></div>' +
-        '<article class="mpage plain' + (flow ? ' flow' : '') + '" id="mp" aria-label="Mushaf halaman ' + p + '"><div class="mpt" aria-hidden="true"><span>' + esc(idx[(ayList[0] ? ayList[0][0] : ss[0]) - 1][2]) + '</span><span>Juz ' + pg.j + '</span></div><div class="mtext ar" id="mt">' + (useGlyph ? glyphLines() : lines) + '</div><div class="mpb">' + p + '</div></article>' +
+        '<article class="mpage plain' + (flow ? ' flow' : '') + (st.night ? ' night' : '') + '" id="mp" aria-label="Mushaf halaman ' + p + '"><div class="mpt" aria-hidden="true"><span>' + esc(idx[(ayList[0] ? ayList[0][0] : ss[0]) - 1][2]) + '</span><span>Juz ' + pg.j + '</span></div><div class="mtext ar" id="mt">' + (useGlyph ? glyphLines() : lines) + '</div><div class="mpb">' + p + '</div></article>' +
         legend +
         '<p class="muted" style="text-align:center;font-size:12px;margin:10px 20px">Ketuk ayat untuk pilihan lainnya. Geser untuk pindah halaman.</p></div>' +
         '<nav class="pager" aria-label="Pemutar murottal dan pindah halaman"><button class="iconbtn" data-pg="' + (p + 1) + '" aria-label="Halaman berikutnya"' + (p >= 604 ? ' disabled' : '') + '>' + ic('back', 22, '#F7F2EC') + '</button>' +
@@ -1615,6 +1656,7 @@
         var zb = e.target.closest('[data-zoom]');
         if (zb) { var Z = [1, 1.25, 1.4, 1.6, 1.8, 2], zi = Z.indexOf(st.pz); if (zi < 0) zi = 2; zi = Math.max(0, Math.min(Z.length - 1, zi + (+zb.dataset.zoom))); st.pz = Z[zi]; save(); halaman(p); return; }
         if (e.target.closest('[data-act="tj"]')) { st.tajwidPage = !st.tajwidPage; save(); halaman(p); return; }
+        var nb = e.target.closest('[data-act="night"]'); if (nb) { st.night = !st.night; save(); nb.setAttribute('aria-pressed', st.night); var mp0 = document.getElementById('mp'); if (mp0) mp0.classList.toggle('night', st.night); return; }
         var a = e.target.closest('.wd,.en');
         if (a) { mark(a.dataset.s, a.dataset.a); ayahMenu(+a.dataset.s, +a.dataset.a, function () { mark(0, 0); }); }
       });
@@ -1685,8 +1727,8 @@
   }
   function openAyah(n, a, tab, onClose) {
     closeSheet(); sheetClose = onClose || null;
-    getSurah(n).then(function (s) {
-      var text = s.ayat[a - 1];
+    Promise.all([getSurah(n), getQC(n)]).then(function (rr) {
+      var s = rr[0], text = s.ayat[a - 1];
       sheetEl = document.createElement('div'); sheetEl.className = 'overlay';
       sheetEl.innerHTML = '<div class="sheet big" role="dialog" aria-modal="true" aria-labelledby="ayT"><div class="row" style="margin-bottom:8px"><h2 id="ayT" style="font-size:18px;flex:1">QS. ' + esc(s.latin) + ' : ' + a + '</h2><button class="iconbtn" style="background:var(--tint)" data-x="close" aria-label="Tutup">' + ic('close', 20) + '</button></div>' +
         '<p class="ar" id="ayTx" style="font-size:calc(var(--ar-size) + 2px);line-height:2.1;margin:0 0 10px;text-align:right">' + esc(text) + '</p>' +
@@ -1703,15 +1745,19 @@
           tc.innerHTML = '<div class="loading" style="padding:16px"><span class="spin"></span></div>';
           getKata(n).then(function (k) {
             var w = k[a - 1] || [];
-            tc.innerHTML = w.length ? '<div class="kata">' + w.map(function (x) { return '<div class="kw"><span class="ar">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div><p class="muted" style="font-size:12px">Terjemah per kata dari quran.com. Dibaca dari kanan ke kiri.</p>' : '<p class="muted">Arti per kata belum tersedia untuk ayat ini.</p>';
+            var lw = qcLatinWords(n, a); if (lw && lw.length !== w.length) lw = null;
+            tc.innerHTML = w.length ? '<div class="kpk" role="list">' + w.map(function (x, i) { return '<button class="kc' + (i ? '' : ' on') + '" role="listitem" data-kw="' + i + '"><span class="ar">' + esc(x[0]) + '</span>' + (lw ? '<span class="lt">' + esc(lw[i]) + '</span>' : '') + '<span class="id">' + esc(x[1]) + '</span></button>'; }).join('') + '</div><div class="kd" id="kd"></div><p class="muted" style="font-size:12px">Terjemah per kata dari quran.com. Dibaca dari kanan ke kiri.</p>' : '<p class="muted">Arti per kata belum tersedia untuk ayat ini.</p>';
+          var kd = function (i) { var x = w[i], el = tc.querySelector('#kd'); if (!el || !x) return; tc.querySelectorAll('.kc').forEach(function (c) { c.classList.toggle('on', +c.dataset.kw === i); }); el.innerHTML = '<div class="ar">' + esc(x[0]) + '</div>' + (lw ? '<div class="lt">' + esc(lw[i]) + '</div>' : '') + '<div class="id">' + esc(x[1]) + '</div>'; };
+            kd(0); tc.querySelectorAll('.kc').forEach(function (c) { c.addEventListener('click', function () { kd(+c.dataset.kw); }); });
           }).catch(function () { tc.innerHTML = '<p class="muted">Arti per kata gagal dimuat.</p>'; });
+          return;
         } else if (t === 'tajwid') {
-          var r = TJ.toHTML(text);
+          var r = TJ.toHTML(text, qcTJ(n, a));
           sheetEl.querySelector('#ayTx').innerHTML = r.html;
           var seen = {}; r.rules.forEach(function (x) { seen[x.id] = 1; });
           tc.innerHTML = (r.rules.length ? '<ul class="tjlist">' + r.rules.map(function (x) { return '<li><i style="background:' + x.color + '"></i><span><b style="color:' + x.color + '">' + x.name + '</b><br>' + x.info + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Tidak ada hukum bacaan yang ditandai di ayat ini.</p>') +
             '<details class="tjall"><summary>Arti setiap warna</summary><div class="tjleg" style="padding:10px 0 0">' + Object.keys(TJ.FAM).map(function (f) { return '<span><i style="background:' + TJ.COLORS[f] + '"></i>' + TJ.FAM[f] + '</span>'; }).join('') + '</div></details>' +
-            '<p class="muted" style="font-size:12px;margin-top:10px">Warna ditandai otomatis. Tetap cek bacaan ke ustadz atau ustadzah.</p>';
+            '<p class="muted" style="font-size:12px;margin-top:10px">' + (r.src === 'qc' ? 'Penandaan hukum dari Quran.com.' : 'Warna ditandai otomatis.') + ' Tetap cek bacaan ke ustadz atau ustadzah.</p>';
         } else {
           var ik = 'https://daaralatsarindonesia.com/tafsir-' + ('00' + n).slice(-3) + '-' + ('00' + a).slice(-3);
           tc.innerHTML = '<button class="tafbtn" data-ik="' + ik + '"><span class="tafic">' + ic('book', 22, '#F7F2EC') + '</span><span style="flex:1;text-align:left"><b>Tafsir Ibnu Katsir</b><br><span style="font-size:12.5px;color:var(--ink2)">Bahasa Indonesia, QS. ' + esc(s.latin) + ' : ' + a + ' · perlu internet</span></span>' + ic('back', 18, '#54409F') + '</button>' +
@@ -2175,7 +2221,7 @@
     switch (p[0]) {
       case '': home(); break;
       case 'surah': if (/setor=1/.test(q || '')) surahList(q); else mushafHome(); break;
-      case 'mushaf': mushaf(+p[1] || 1); break;
+      case 'mushaf': mushaf(+p[1] || 1, q); break;
       case 'hal': halaman(+p[1] || 1); break;
       case 'setor': if (p[1]) setorSetup(+p[1], q); else setorHub(); break;
       case 'ibadah': ibadah(); break;

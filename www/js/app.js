@@ -237,22 +237,68 @@
     }
     return '<ul class="week" aria-label="Setoran minggu ini">' + out + '</ul>';
   }
+  /* ayat pendek pilihan hari ini, diambil bergiliran dari Juz 30 */
+  function dayNo() { var d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 400; }
+  function homeAyah() {
+    var box = document.getElementById('ayh'); if (!box) return;
+    var list = JUZ30.slice(1), n = dayNo(), sn = list[n % list.length];
+    Promise.all([getSurah(sn), getIndex()]).then(function (r) {
+      var d = r[0], cand = [];
+      d.ayat.forEach(function (t, i) { var w = t.split(/\s+/).length; if (w >= 3 && w <= 9) cand.push(i + 1); });
+      if (!cand.length) cand = [1];
+      var a = cand[n % cand.length], dn = st.ayh && st.ayh.day === today();
+      box = document.getElementById('ayh'); if (!box) return;
+      box.innerHTML = '<div class="hhl">Ayat hari ini · QS ' + esc(d.latin) + ' : ' + a + '</div><p class="ar hhar">' + esc(d.ayat[a - 1]) + '</p><p class="hhtr">' + esc(d.id[a - 1]) + '</p>' +
+        '<div class="hhbtns"><button class="hpill" data-act="ayh">' + ic('play', 14, '#54409F', true) + '<span>Dengar</span></button><span class="hpill ghost' + (dn ? ' got' : '') + '" id="ayhs">' + (dn ? ic('check', 14, '#3F5F45') + 'Didapat' : ic('star', 14, '#E2B33C', true) + '+1') + '</span></div>';
+      box.querySelector('[data-act="ayh"]').addEventListener('click', function () {
+        var bt = this; bt.lastChild.textContent = 'Memutar…';
+        playAyat(sn, [a], 0, 1, function (x, on) {
+          if (on) return;
+          bt.lastChild.textContent = 'Dengar';
+          if (audio.ended && !(st.ayh && st.ayh.day === today())) {
+            st.ayh = { day: today() }; st.stars++; save(); FX.play('star');
+            var sp = document.getElementById('ayhs'); if (sp) { sp.className = 'hpill ghost got'; sp.innerHTML = ic('check', 14, '#3F5F45') + 'Didapat'; }
+            var hs = document.querySelector('.hstars b'); if (hs) hs.textContent = st.stars;
+            toast('Masya Allah, +1 bintang. Coba hafalkan ayat ini, ya.');
+          }
+        });
+      });
+    }).catch(function () { var b2 = document.getElementById('ayh'); if (b2) b2.innerHTML = '<div class="hhl">Ayat hari ini</div><p class="hhtr">Ayat belum bisa dimuat. Coba lagi nanti.</p>'; });
+  }
+  function moreSheet() {
+    var items = [
+      ['#/setor', 'Setor suara', 'mic', 'var(--roseT)'], ['#/hal/' + (st.lastPage || 1), 'Mushaf', 'book', 'var(--tint)'], ['#/surah', 'Daftar surah', 'list', '#EEE8FA'],
+      ['#/game', 'Game', 'puzzle', 'var(--sageT)'], ['#/pilihkata', 'Pilih kata', 'grid', '#FFF1D6'], ['#/tuhfah', 'Tuhfah', 'scroll', '#FFF4DA'],
+      ['#/dzikir/pagi', 'Dzikir pagi', 'sun', '#FFF1D6'], ['#/dzikir/petang', 'Dzikir petang', 'moon', 'var(--tint)'], ['#/ibadah', 'Sholat & kiblat', 'compass', 'var(--sageT)'],
+      ['#/koleksi', 'Koleksi', 'star', '#FFF4DA'], ['#/atur', 'Pengaturan', 'pin', 'var(--roseT)']
+    ];
+    openSheet('<div class="hmore"><div class="hmgrid">' + items.map(function (x) { return '<a class="hmi" href="' + x[0] + '"><span style="background:' + x[3] + '">' + ic(x[2], 28, '#2A2240') + '</span>' + x[1] + '</a>'; }).join('') + '</div><button class="hclose" data-close>Tutup ' + ic('close', 16, '#fff') + '</button></div>');
+    document.querySelectorAll('.hmi').forEach(function (l) { l.addEventListener('click', function () { closeSheet(); }); });
+  }
   function home() {
     var done = st.days[today()] || 0, due = dueList(), dueN = Object.keys(due).reduce(function (n, s) { return n + due[s].length; }, 0);
-    var hi = st.name ? 'Assalamu\'alaikum, ' + esc(st.name) + '!' : 'Assalamu\'alaikum!';
+    var hr = new Date().getHours(), salam = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
+    var nm = st.name || 'Sahabat FaMa', ini = esc((st.name || 'F').trim().charAt(0).toUpperCase());
+    var dg = dailyGame(), dDone = st.daily && st.daily.day === today(), pct = Math.min(1, done / (st.target || 5));
     var cont = st.last
-      ? '<a class="card rise d2 row" href="#/setor/' + st.last.s + '" style="margin:16px 20px 0;color:var(--ink)"><span class="num ar" style="width:58px;height:58px;border-radius:18px;font-size:20px;font-weight:400">' + esc(st.last.name) + '</span><span style="flex:1"><span class="muted" style="font-size:12px;font-weight:600">Lanjutkan setoran</span><br><b style="font-size:17px">' + esc(st.last.latin) + ' ' + st.last.from + ' sampai ' + st.last.to + '</b></span>' + ic('mic', 22, '#6A55C2') + '</a>'
-      : '<div class="card rise d2" style="margin:16px 20px 0"><b>Belum ada setoran</b><p class="muted" style="margin:4px 0 12px;font-size:14px">Pilih surah yang sedang kamu hafal, lalu setor dengan suaramu.</p><a class="btn pur block" href="#/surah?setor=1">Pilih surah</a></div>';
-    var dueCard = dueN ? '<a class="card rise d3 row" href="#/koleksi" style="margin:10px 20px 0;color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
-    view('<div class="screen">' +
-      '<section class="hero"><header class="row"><span style="width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + logo(38) + '</span>' + '<div style="flex:1"><div style="font-size:13px;color:var(--ink2)">' + hi + '</div><h1 style="font-size:20px;font-weight:700">Yuk setor hari ini</h1></div></header>' +
-      '<div style="position:relative;width:280px;height:160px;margin-top:14px">' + gauge(done, st.target) +
-      '<div style="position:absolute;left:0;right:0;bottom:4px;text-align:center"><div style="font-size:12px;font-weight:600;color:var(--ink2)">Target hari ini</div><div style="font-size:38px;font-weight:800;line-height:1.1">' + done + '<span style="font-size:20px;font-weight:600;color:var(--ink2)"> / ' + st.target + ' ayat</span></div></div></div>' +
-      '<div class="hduo" style="position:absolute;right:6px;top:52px">' + char('fa', 'mushaf', 176, 'Fa memegang mushaf') + char('ma', 'telunjuk', 168, 'Ma') + '</div>' + week() + '</section>' +
-      cont + dueCard + prayerCard() + dzikirCards() +
-      '<nav class="tiles rise d4" aria-label="Pilihan" style="margin:18px 20px 0">' +
-      tile('#/setor', 'Setor suara', 'mic', 'var(--roseT)') + tile('#/hal/' + (st.lastPage || 1), 'Mushaf', 'book', 'var(--tint)') + tile('#/game', 'Game', 'puzzle', 'var(--sageT)') + tile('#/tuhfah', 'Tuhfah', 'scroll', '#FFF4DA') +
-      '</nav></div>' + nav('#/'));
+      ? '<a class="card row" href="#/setor/' + st.last.s + '" style="color:var(--ink)"><span class="num ar" style="width:56px;height:56px;border-radius:18px;font-size:20px;font-weight:400">' + esc(st.last.name) + '</span><span style="flex:1"><span class="muted" style="font-size:12px;font-weight:600">Lanjutkan setoran</span><br><b style="font-size:16px">' + esc(st.last.latin) + ' ' + st.last.from + ' sampai ' + st.last.to + '</b></span>' + ic('mic', 22, '#6A55C2') + '</a>'
+      : '<div class="card"><b>Belum ada setoran</b><p class="muted" style="margin:4px 0 12px;font-size:14px">Pilih surah yang sedang kamu hafal, lalu setor dengan suaramu.</p><a class="btn pur block" href="#/surah?setor=1">Pilih surah</a></div>';
+    var dueCard = dueN ? '<a class="card row" href="#/koleksi" style="color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
+    view('<div class="screen hhome">' +
+      '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
+      '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + char('fa', 'mushaf', 150, 'Fa memegang mushaf') + '</div></div></section>' +
+      '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
+        '<a class="hcat" href="#/setor" style="--hc:#F6E3E2;--hb:#EBC5C7"><span class="hcc">' + char('ma', 'telunjuk', 104, '') + '</span><b>Setor suara</b></a>' +
+        '<a class="hcat" href="#/hal/' + (st.lastPage || 1) + '" style="--hc:#EEE8FA;--hb:#D9CFF2"><span class="hcc">' + char('fa', 'mushaf', 104, '') + '</span><b>Mushaf</b></a>' +
+        '<button class="hcat" data-act="more" style="--hc:#E3ECE1;--hb:#C9D9C6"><span class="hcc hmi3">' + ['puzzle', 'scroll', 'compass', 'sun'].map(function (x) { return '<i>' + ic(x, 22, '#3F5F45') + '</i>'; }).join('') + '</span><b>Lainnya</b></button>' +
+      '</nav>' +
+      '<section class="pad rise d3"><a class="hgame" href="#/game/' + dg[0] + '?harian=1"><div style="flex:1;min-width:0"><div class="hgt">' + (dDone ? 'Tantangan selesai hari ini' : 'Tantangan hari ini') + '</div><b>' + dg[1] + '</b><span>10 soal · bonus 3 bintang</span></div><span class="hplay">' + (dDone ? 'Main lagi' : 'Main') + ic('play', 14, '#fff', true) + '</span></a></section>' +
+      '<section class="pad rise d3"><div class="htarget"><div class="row" style="align-items:baseline"><b style="flex:1;font-size:15px">Target hari ini</b><span style="font-size:22px;font-weight:800">' + done + '<small style="font-size:13px;color:var(--mute);font-weight:600"> / ' + st.target + ' ayat</small></span></div><div class="hbar"><i style="width:' + Math.round(pct * 100) + '%"></i></div>' + week() + '</div></section>' +
+      '<div class="pad hsec rise d4"><h2>Untuk kamu hari ini</h2></div>' +
+      '<div class="pad hlist rise d4">' + cont + dueCard + prayerCard() + dzikirCards() + '</div>' +
+      '</div>' + nav('#/'));
+    $app.querySelector('[data-act="more"]').addEventListener('click', moreSheet);
+    homeAyah();
   }
   function tile(href, label, icon, bg) {
     return '<a class="tile" href="' + href + '"><span class="ic" style="background:' + bg + (bg === '#fff' ? ';border:1.5px solid var(--line)' : '') + '">' + ic(icon, 26, '#2A2240') + '</span>' + label + '</a>';
@@ -1086,7 +1132,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '1.8';
+  var APPV = '1.9';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1543,7 +1589,9 @@
     ['lengkapi', 'Lengkapi Ayat', 'Cari kata yang hilang', 'ma', 'telunjuk', '#E9E2FB', '#6A55C2'],
     ['sambung', 'Sambung Ayat', 'Ayat apa sesudahnya?', 'fa', 'mushaf', '#FBE7E8', '#B0606A'],
     ['tebak', 'Tebak Surah', 'Ayat ini dari surah apa?', 'ma', 'berdiri', '#E1EEDF', '#3F7A4F'],
-    ['pilihkata', 'Pilih Kata', 'Susun ayat dari ingatan', 'fa', 'ingat', '#FFF1D6', '#9A6A00']
+    ['pilihkata', 'Pilih Kata', 'Susun ayat dari ingatan', 'fa', 'ingat', '#FFF1D6', '#9A6A00'],
+    ['suaraayat', 'Sambung Ayat Suara', 'Dengar, lalu baca ayat sesudahnya', 'ma', 'telunjuk', '#DCD3F3', '#54409F'],
+    ['suarakata', 'Sambung Kata Suara', 'Lanjutkan ayat dengan suaramu', 'fa', 'sorak', '#F6E3E2', '#8C4A52']
   ];
   function gInfo(id) { return GAMES.filter(function (g) { return g[0] === id; })[0]; }
   function gStat(id) { st.gstat = st.gstat || {}; return st.gstat[id] || (st.gstat[id] = { played: 0, best: (st.best || {})[id] || 0 }); }
@@ -1643,7 +1691,107 @@
     }
     document.querySelector('[data-act="again"]').addEventListener('click', o.again);
   }
+  /* ---------- game suara: anak menyambung ayat atau kata dengan membaca ---------- */
+  function voiceGame(type, q0) {
+    var g = gInfo(type), isAyat = type === 'suaraayat', surahs = scopeList(), ROUNDS = 6;
+    if (!S.available()) {
+      view('<div class="screen ghub"><header class="ghead"><a class="gback" href="#/game" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1"><div class="ghi">' + g[1] + '</div><h1>Butuh pengenal suara</h1></div></header><div class="pad"><div class="card" role="alert" style="background:var(--roseT);border-color:#EBC5C7;line-height:1.55">Pengenal suara tidak tersedia di sini. Mainkan game ini di aplikasi FaMa (APK) di HP Android. Sementara itu, coba game pilihan ganda.</div><a class="btn pur block" href="#/game" style="margin-top:14px;height:52px;border-radius:18px">Pilih game lain</a></div></div>');
+      return;
+    }
+    loadingView('Menyiapkan soal…');
+    var need = shuf(surahs).slice(0, 8);
+    Promise.all([getIndex()].concat(need.map(getSurah))).then(function (res) {
+      var idx = res[0], data = {}; res.slice(1).forEach(function (d) { data[d.n] = d; });
+      var qs = [], used = {};
+      for (var t = 0; t < 80 && qs.length < ROUNDS; t++) {
+        var sn = pick(need), d = data[sn]; if (!d) continue;
+        var a = 1 + Math.floor(Math.random() * d.count), key = sn + ':' + a; if (used[key]) continue;
+        if (isAyat) {
+          if (a >= d.count) continue;
+          var tw = M.splitAyah(d.ayat[a]); if (tw.length < 2 || tw.length > 14) continue;
+          used[key] = 1; qs.push({ s: sn, a: a, ta: a + 1, show: esc(d.ayat[a - 1]), words: tw, prompt: 'Baca ayat sesudahnya' });
+        } else {
+          var all = M.splitAyah(d.ayat[a - 1]); if (all.length < 4 || all.length > 16) continue;
+          var cut = Math.max(1, Math.min(all.length - 2, Math.floor(all.length / 2)));
+          used[key] = 1; qs.push({ s: sn, a: a, ta: a, show: all.slice(0, cut).map(function (w) { return esc(w.text || w.raw || w.w || ''); }).join(' ') + ' <span class="gap">…</span>', words: all.slice(cut), prompt: 'Lanjutkan ayat ini' });
+        }
+      }
+      if (!qs.length) { errorView('Soal belum bisa dibuat. Coba pilih sumber ayat lain.'); return; }
+      var i = 0, score = 0, streak = 0, best = 0, earned = 0, daily = /harian=1/.test(q0 || '') && dailyGame()[0] === type;
+      function wordTxt(w) { return w.text || w.raw || w.w || ''; }
+      function show() {
+        var q = qs[i], E = q.words.map(function (w) { return w.norm; });
+        var heard = { fin: '', part: '' }, done = false, listening = false, hint = 0, silence = null, res = null;
+        var slots = q.words.map(function (w, k) { return '<span class="vs" data-k="' + k + '"><i>' + (k + 1) + '</i><b class="ar">' + esc(wordTxt(w)) + '</b></span>'; }).join(' ');
+        view(qShell({ back: '#/game', step: i + 1, total: qs.length, stars: st.stars, streak: streak, title: g[1] + ' · QS ' + idx[q.s - 1][2], prompt: q.prompt, listen: isAyat, body: q.show, opts: '', ar: true,
+          extra: '<section class="vcard"><div class="vlbl">' + (isAyat ? 'Ayat ' + q.ta + ' · ' + q.words.length + ' kata' : 'Sisa ' + q.words.length + ' kata') + '</div><div class="vslots ar" id="vsl">' + slots + '</div><div class="vheard" id="vhd" aria-live="polite">Ketuk mikrofon, lalu baca dengan jelas.</div></section>' +
+            '<div class="vmicrow"><button class="vtool" data-act="bantu">' + ic('bulb', 18, '#54409F') + 'Bantu</button><button class="vmic" id="vmic" data-act="mic" aria-label="Mulai membaca"><span class="vlvl" id="vlvl"></span>' + ic('mic', 34, '#fff') + '</button><button class="vtool" data-act="cek">' + ic('check', 18, '#54409F') + 'Selesai</button></div>' }));
+        var $mic = document.getElementById('vmic'), $hd = document.getElementById('vhd');
+        if (isAyat) setTimeout(function () { if (!done && !listening && qs[i] === q) playAyat(q.s, [q.a], 0, 1); }, 450);
+        function align() { return M.align(E, M.tokens((heard.fin + ' ' + heard.part).trim()), true); }
+        function paint() {
+          res = align();
+          $app.querySelectorAll('.vs').forEach(function (el) {
+            var k = +el.dataset.k, stt = res.status[k], on = k < hint || stt === 'ok' || stt === 'khafi';
+            el.classList.toggle('on', on); el.classList.toggle('hint', k < hint && !(stt === 'ok' || stt === 'khafi'));
+          });
+          var okN = res.status.filter(function (x) { return x === 'ok' || x === 'khafi'; }).length;
+          if (heard.fin || heard.part) $hd.textContent = okN + ' dari ' + E.length + ' kata cocok';
+          if (okN >= E.length) judge();
+        }
+        function bestAlt(alts, base) {
+          var b = alts[0] || '', bc = Infinity;
+          alts.forEach(function (t) { var r = M.align(E, M.tokens(base + ' ' + t), true), c = r.cost - r.reached * 0.2; if (c < bc) { bc = c; b = t; } });
+          return b;
+        }
+        function arm() { clearTimeout(silence); silence = setTimeout(function () { if (listening && !done) judge(); }, 6500); }
+        function startMic() {
+          stopAudio(); listening = true; $mic.classList.add('on'); $mic.setAttribute('aria-label', 'Berhenti'); $hd.textContent = 'Ma mendengarkan…'; FX.play('pop'); arm();
+          S.start({
+            partial: function (alts) { if (done) return; heard.part = bestAlt(alts, heard.fin); arm(); paint(); },
+            final: function (alts) { if (done) return; heard.fin = (heard.fin + ' ' + bestAlt(alts, heard.fin)).trim(); heard.part = ''; arm(); paint(); },
+            rms: function (v) { var l = document.getElementById('vlvl'); if (l) l.style.transform = 'scale(' + (1 + Math.max(0, Math.min(10, v)) * 0.06).toFixed(2) + ')'; },
+            error: function (kind) {
+              var m = { izin: 'FaMa belum diizinkan memakai mikrofon. Izinkan di pengaturan HP.', internet: 'Pengenal suara butuh internet. Sambungkan HP ke internet.', bahasa: 'Tambahkan bahasa Arab untuk input suara di aplikasi Google.' }[kind] || 'Pengenal suara bermasalah. Ketuk mikrofon lagi.';
+              stopMic(); $hd.textContent = m;
+            },
+            end: function () { if (listening && !done) stopMic(); }
+          });
+        }
+        function stopMic() { listening = false; clearTimeout(silence); if (S.isActive()) S.stop(); if ($mic) { $mic.classList.remove('on'); $mic.setAttribute('aria-label', 'Mulai membaca'); } }
+        function judge() {
+          if (done) return; done = true; stopMic();
+          res = align();
+          var okN = res.status.filter(function (x) { return x === 'ok'; }).length, kh = res.status.filter(function (x) { return x === 'khafi'; }).length;
+          var pts = (okN + kh * 0.6) / E.length - hint * 0.15 / E.length * 2, ok = pts >= 0.6 && (heard.fin || heard.part);
+          $app.querySelectorAll('.vs').forEach(function (el) { el.classList.add('on'); var k = +el.dataset.k; el.classList.toggle('bad', !(res.status[k] === 'ok' || res.status[k] === 'khafi')); });
+          if (ok) { score++; streak++; best = Math.max(best, streak); earned++; st.stars++; save(); maReact('hop'); FX.ok(streak); starFly($mic); streakPop(streak); }
+          else { streak = 0; maReact('wag'); FX.no(); }
+          var nb = gSheet(ok, ok ? (streak >= 3 ? streak + 'x beruntun! +1 bintang' : 'Benar! +1 bintang') : 'Belum tepat', ok ? 'Bacaanmu cocok ' + Math.round(Math.min(1, pts) * 100) + '%' : 'Kata yang merah belum terdengar. Dengar dulu jawabannya.', i + 1 < qs.length ? 'Lanjut' : 'Lihat hasil');
+          var sh = nb.parentNode, lb = document.createElement('button'); lb.className = 'gans'; lb.setAttribute('aria-label', 'Dengar jawaban'); lb.innerHTML = ic('play', 18, ok ? '#1E6B3A' : '#8C2638', true);
+          sh.insertBefore(lb, nb); lb.addEventListener('click', function () { playAyat(q.s, [q.ta], 0, 1); });
+          nb.addEventListener('click', function () { stopAudio(); i++; if (i < qs.length) show(); else finish(); });
+        }
+        $app.querySelector('.screen').addEventListener('click', function (e) {
+          var b = e.target.closest('[data-act]'); if (!b || done) return;
+          var k = b.dataset.act;
+          if (k === 'mic') { if (listening) { stopMic(); if (heard.fin || heard.part) judge(); else $hd.textContent = 'Ketuk mikrofon, lalu baca dengan jelas.'; } else startMic(); }
+          else if (k === 'cek') judge();
+          else if (k === 'bantu') { if (hint < E.length - 1) { hint++; FX.play('tap'); paint(); $hd.textContent = 'Kata ke-' + hint + ' dibuka. Baca dari awal, ya.'; } }
+          else if (k === 'dengar') { if (listening) stopMic(); playAyat(q.s, [q.a], 0, 1); }
+        });
+      }
+      function finish() {
+        var s2 = gStat(type), norm10 = Math.round(score / qs.length * 10); s2.played++; if (norm10 > s2.best) s2.best = norm10;
+        if (daily && !(st.daily && st.daily.day === today())) { st.daily = { day: today(), type: type }; st.stars += 3; earned += 3; } else daily = false;
+        save();
+        gResult({ score: score, total: qs.length, best: best, earned: earned, daily: daily, again: function () { voiceGame(type, q0); } });
+      }
+      show();
+    }).catch(function () { errorView('Soal gagal dimuat.'); });
+  }
   function gamePlay(type, q0) {
+    if (type === 'suaraayat' || type === 'suarakata') { voiceGame(type, q0); return; }
     var g = gInfo(type); if (!g || type === 'pilihkata') { gameMenu(); return; }
     var daily = /harian=1/.test(q0 || '') && dailyGame()[0] === type, surahs = scopeList();
     loadingView('Menyiapkan soal…');

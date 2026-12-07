@@ -15,6 +15,8 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.MediaPlayer;
 import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.Handler;
 import android.os.Looper;
 import android.net.Uri;
@@ -139,6 +141,25 @@ public class MainActivity extends Activity {
                 it.putExtra("url", url); it.putExtra("title", title);
                 startActivity(it);
             });
+        }
+
+        /** Getar singkat untuk umpan balik game. pola: "20" atau "30,40,30" (ms getar, jeda, getar). */
+        @JavascriptInterface
+        public void haptic(final String pattern) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                String[] parts = pattern.split(",");
+                long[] t = new long[parts.length + 1];
+                t[0] = 0;
+                for (int i = 0; i < parts.length; i++) t[i + 1] = Math.max(1, Math.min(400, Long.parseLong(parts[i].trim())));
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (t.length == 2) v.vibrate(VibrationEffect.createOneShot(t[1], VibrationEffect.DEFAULT_AMPLITUDE));
+                    else v.vibrate(VibrationEffect.createWaveform(t, -1));
+                } else {
+                    v.vibrate(t, -1);
+                }
+            } catch (Exception ignored) { }
         }
 
         @JavascriptInterface

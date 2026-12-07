@@ -67,27 +67,30 @@ public class FamaWidget extends AppWidgetProvider {
     }
 
     static void render(Context ctx, AppWidgetManager m, int id, boolean lt) {
-        RemoteViews full = build(ctx, lt ? R.layout.widget_fama_light : R.layout.widget_fama, true, lt, true),
-                five = build(ctx, lt ? R.layout.widget_fama_light_5 : R.layout.widget_fama_5, true, lt, false),
-                small = build(ctx, lt ? R.layout.widget_fama_light_small : R.layout.widget_fama_small, false, lt, false);
+        RemoteViews full = build(ctx, lt ? R.layout.widget_fama_light : R.layout.widget_fama, true, lt),
+                mid = build(ctx, lt ? R.layout.widget_fama_light_mid : R.layout.widget_fama_mid, true, lt),
+                small = build(ctx, lt ? R.layout.widget_fama_light_small : R.layout.widget_fama_small, false, lt);
         if (Build.VERSION.SDK_INT >= 31) {
             Map<SizeF, RemoteViews> map = new HashMap<>();
             map.put(new SizeF(110f, 100f), small);
-            map.put(new SizeF(230f, 100f), five);
-            map.put(new SizeF(230f, 168f), full);
+            map.put(new SizeF(230f, 100f), mid);
+            map.put(new SizeF(230f, 205f), full);
             m.updateAppWidget(id, new RemoteViews(map));
         } else {
             Bundle o = m.getAppWidgetOptions(id);
-            int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
-            m.updateAppWidget(id, w < 230 ? small : h >= 168 ? full : five);
+            int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 220);
+            m.updateAppWidget(id, w < 230 ? small : h >= 205 ? full : mid);
         }
     }
 
     static final int[] ROW_IDS = {R.id.w_r1, R.id.w_r2, R.id.w_r3, R.id.w_r4, R.id.w_r5, R.id.w_r6, R.id.w_r7};
-    static final int[] ICON_IDS = {R.id.w_i1, R.id.w_i2, R.id.w_i3, R.id.w_i4, R.id.w_i5, R.id.w_i6, R.id.w_i7};
     static final String[] DAYS = {"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"};
+    static final String[] MONTHS = {"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"};
+    /* warna dasar tiap baris (nama dan jam): Syuruk dan Dhuha diberi warna khusus seperti contoh */
+    static final int[] ROW_DARK = {0xFFF2F4F8, 0xFFF5A33B, 0xFF4FB3E8, 0xFFF2F4F8, 0xFFF2F4F8, 0xFFF2F4F8, 0xFFF2F4F8};
+    static final int[] ROW_LIGHT = {0xFF2A2240, 0xFFB86E14, 0xFF2A78AD, 0xFF2A2240, 0xFF2A2240, 0xFF2A2240, 0xFF2A2240};
 
-    static RemoteViews build(Context ctx, int layout, boolean isWide, boolean lt, boolean all) {
+    static RemoteViews build(Context ctx, int layout, boolean isWide, boolean lt) {
         SharedPreferences p = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis(), next = 0;
         String nextName = null, loc = "";
@@ -102,47 +105,41 @@ public class FamaWidget extends AppWidgetProvider {
                 for (int i = 0; i < days.length(); i++) {
                     JSONObject day = days.getJSONObject(i);
                     if (isWide && !shown && isToday(day.optLong("fajr"))) {
-                        for (int k = 0; k < KEYS.length; k++) { if (!all && !PRAY[k]) continue; long t = day.optLong(KEYS[k]); v.setTextViewText(TIME_IDS[k], t > 0 ? hm.format(t) : "--:--"); }
+                        for (int k = 0; k < KEYS.length; k++) { long t = day.optLong(KEYS[k]); v.setTextViewText(TIME_IDS[k], t > 0 ? hm.format(t) : "--:--"); }
                         shown = true;
                     }
                     if (next == 0) for (int k = 0; k < KEYS.length; k++) { if (!PRAY[k]) continue; long t = day.optLong(KEYS[k]); if (t > now) { next = t; nextName = NAMES[k]; break; } }
                 }
             }
-            if (isWide) for (int k = 0; k < KEYS.length; k++) {
-                if (!all && !PRAY[k]) continue;
-                boolean on = NAMES[k].equals(nextName);
-                v.setInt(ROW_IDS[k], "setBackgroundResource", on ? (lt ? R.drawable.widget_row_light : R.drawable.widget_row_dark) : R.drawable.widget_row_none);
-                if (lt) {
-                    v.setTextColor(NAME_IDS[k], on ? 0xFFFFFFFF : 0xFF6F93B8);
-                    v.setTextColor(TIME_IDS[k], on ? 0xFFFBE3CC : 0xFFD9A174);
-                    v.setInt(ICON_IDS[k], "setColorFilter", on ? 0xFFFFFFFF : 0xFF6F93B8);
-                } else {
-                    v.setTextColor(NAME_IDS[k], on ? 0xFFF6C177 : 0xFFF2F4F8);
-                    v.setTextColor(TIME_IDS[k], on ? 0xFFF6C177 : 0xFFF2F4F8);
-                }
-            }
         } catch (Exception ignored) { }
 
+        if (isWide) for (int k = 0; k < KEYS.length; k++) {
+            boolean on = NAMES[k].equals(nextName);
+            v.setInt(ROW_IDS[k], "setBackgroundResource", on ? (lt ? R.drawable.widget_row_light : R.drawable.widget_row_dark) : R.drawable.widget_row_none);
+            int c = on ? (lt ? 0xFF54409F : 0xFFFFFFFF) : (lt ? ROW_LIGHT[k] : ROW_DARK[k]);
+            v.setTextColor(NAME_IDS[k], c);
+            v.setTextColor(TIME_IDS[k], c);
+        }
         v.setTextViewText(R.id.w_loc, loc);
         if (next > 0) {
-            if (!(isWide && lt)) v.setTextViewText(R.id.w_next, nextName);
-            if (!isWide) v.setTextViewText(R.id.w_time, hm.format(next));
-            else if (lt) v.setTextViewText(R.id.w_time, "Menuju " + nextName);
+            v.setTextViewText(R.id.w_next, nextName.toUpperCase(new Locale("id")));
+            if (isWide) v.setTextViewText(R.id.w_sub, "Menuju " + nextName + " · " + hm.format(next));
+            else v.setTextViewText(R.id.w_time, "Menuju " + nextName + " " + hm.format(next));
             v.setChronometer(R.id.w_cd, SystemClock.elapsedRealtime() + (next - now), null, true);
             v.setChronometerCountDown(R.id.w_cd, true);
             v.setViewVisibility(R.id.w_cd, View.VISIBLE);
             schedule(ctx, next + 1500);
         } else {
-            if (!(isWide && lt)) v.setTextViewText(R.id.w_next, "Jadwal sholat");
-            if (isWide && lt) v.setTextViewText(R.id.w_time, "Buka FaMa, atur lokasi di Ibadah");
-            else if (!isWide) v.setTextViewText(R.id.w_time, "--:--");
-            else v.setTextViewText(R.id.w_hijri, "Buka FaMa, atur lokasi");
+            v.setTextViewText(R.id.w_next, "JADWAL");
+            if (isWide) v.setTextViewText(R.id.w_sub, "Buka FaMa, atur lokasi di Ibadah");
+            else v.setTextViewText(R.id.w_time, "Buka FaMa");
             v.setViewVisibility(R.id.w_cd, View.GONE);
         }
-        if (isWide && (next > 0 || lt)) {
+        if (isWide) {
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            String masehi = DAYS[c.get(java.util.Calendar.DAY_OF_WEEK) - 1] + ", " + c.get(java.util.Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(java.util.Calendar.MONTH)] + " " + c.get(java.util.Calendar.YEAR) + " M";
             String h = hijri();
-            if (lt) h = DAYS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1] + ",\n" + h;
-            v.setTextViewText(R.id.w_hijri, h);
+            v.setTextViewText(R.id.w_hijri, h.isEmpty() ? masehi : masehi + " •\n" + h);
         }
         Intent open = new Intent(ctx, MainActivity.class).putExtra("route", "#/ibadah").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(ctx, 41, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

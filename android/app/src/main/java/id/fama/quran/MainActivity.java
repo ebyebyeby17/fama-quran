@@ -143,6 +143,58 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Versi terpasang untuk pengecekan pembaruan. */
+        @JavascriptInterface
+        public String appInfo() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                JSONObject o = new JSONObject();
+                o.put("name", pi.versionName);
+                o.put("code", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        /** Mengunduh APK pembaruan ke cache, lalu membuka pemasang Android. Kemajuan dikirim lewat acara "update". */
+        @JavascriptInterface
+        public void downloadUpdate(final String url, final String name) {
+            new Thread(() -> {
+                java.io.File dir = new java.io.File(getCacheDir(), "update");
+                try {
+                    dir.mkdirs();
+                    java.io.File[] old = dir.listFiles();
+                    if (old != null) for (java.io.File x : old) x.delete();
+                    java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "") );
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                    int code = c.getResponseCode();
+                    for (int hop = 0; hop < 5 && code >= 300 && code < 400; hop++) {
+                        String loc = c.getHeaderField("Location"); c.disconnect();
+                        c = (java.net.HttpURLConnection) new java.net.URL(loc).openConnection();
+                        c.setConnectTimeout(20000); c.setReadTimeout(30000); code = c.getResponseCode();
+                    }
+                    if (code != 200) throw new java.io.IOException("http " + code);
+                    long total = c.getContentLengthLong(), got = 0; int last = -1;
+                    java.io.InputStream in = c.getInputStream();
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); got += n;
+                        int pct = total > 0 ? (int) (got * 100 / total) : -1;
+                        if (pct != last) { last = pct; final String pl = "{\"state\":\"progress\",\"pct\":" + pct + ",\"got\":" + got + "}"; runOnUiThread(() -> sendEvent("update", pl)); }
+                    }
+                    out.close(); in.close(); c.disconnect();
+                    runOnUiThread(() -> { sendEvent("update", "{\"state\":\"done\"}"); installUpdate(f.getName()); });
+                } catch (Exception e) {
+                    runOnUiThread(() -> sendEvent("update", "{\"state\":\"error\"}"));
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void installDownloaded(final String name) { runOnUiThread(() -> installUpdate(name)); }
+
         /** Keluar dari aplikasi (dipanggil setelah anak menekan kembali dua kali di beranda). */
         @JavascriptInterface
         public void exitApp() { runOnUiThread(MainActivity.this::finish); }
@@ -162,7 +214,7 @@ public class MainActivity extends Activity {
                     java.io.File f = new java.io.File(dir, "fama-ayat.png");
                     java.io.FileOutputStream o = new java.io.FileOutputStream(f);
                     o.write(data); o.close();
-                    Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/" + f.getName() + "?t=" + System.currentTimeMillis());
+                    Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/share/" + f.getName() + "?t=" + System.currentTimeMillis());
                     Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
                             .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -344,6 +396,22 @@ public class MainActivity extends Activity {
         boolean was = preview != null;
         preview = null; previewId = null;
         if (was) sendEvent("preview", "end");
+    }
+
+    private void installUpdate(String name) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                sendEvent("update", "{\"state\":\"perm\",\"name\":" + JSONObject.quote(name) + "}");
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                return;
+            }
+            Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/update/" + name);
+            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            sendEvent("update", "{\"state\":\"error\"}");
+        }
     }
 
     private void sendEvent(String type, String payload) {

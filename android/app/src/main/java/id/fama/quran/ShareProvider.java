@@ -10,20 +10,25 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Membagikan gambar dari folder cache/share ke aplikasi lain (mis. WhatsApp) tanpa izin penyimpanan. */
+/** Membagikan berkas dari folder cache/share dan cache/update ke aplikasi lain (mis. WhatsApp) tanpa izin penyimpanan. */
 public class ShareProvider extends ContentProvider {
     public static final String AUTH = "id.fama.quran.share";
 
     private File fileFor(Uri uri) throws FileNotFoundException {
-        String name = uri.getLastPathSegment();
-        if (name == null || name.contains("/") || name.contains("..")) throw new FileNotFoundException();
-        File f = new File(new File(getContext().getCacheDir(), "share"), name);
+        java.util.List<String> seg = uri.getPathSegments();
+        if (seg.size() != 2) throw new FileNotFoundException();
+        String dir = seg.get(0), name = seg.get(1);
+        if (!("share".equals(dir) || "update".equals(dir)) || name.contains("..")) throw new FileNotFoundException();
+        File f = new File(new File(getContext().getCacheDir(), dir), name);
         if (!f.exists()) throw new FileNotFoundException();
         return f;
     }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) {
+        String n = uri.getLastPathSegment();
+        return n != null && n.endsWith(".apk") ? "application/vnd.android.package-archive" : "image/png";
+    }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {

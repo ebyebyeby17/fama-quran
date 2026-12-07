@@ -50,6 +50,7 @@
     grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
     scroll: '<path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8"/><path d="M8 4a2 2 0 0 0-2 2v12a2 2 0 0 1-2 2h12"/><path d="M11 9h6M11 13h6"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>',
     vol: '<path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     mute: '<path d="M4 10v4h4l5 4V6L8 10Z"/><path d="m17 9 5 6M22 9l-5 6"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -884,6 +885,42 @@
   }
 
   /* ---------- layar: pengaturan ---------- */
+  /* ---------- pembaruan aplikasi dari rilis GitHub ---------- */
+  var UPD = { rel: null, perm: null };
+  function appInfo() { try { return JSON.parse(window.FaMaNative.appInfo()); } catch (e) { return null; } }
+  function updVer() { var a = window.FaMaNative && window.FaMaNative.appInfo ? appInfo() : null; return a && a.name ? 'Terpasang versi ' + a.name + ' (FaMa ' + APPV + ')' : 'FaMa ' + APPV; }
+  function updUI(msg, btn, kind) {
+    var m = document.getElementById('updm'), b = document.getElementById('updbtn'); if (!m) return;
+    m.hidden = !msg; m.textContent = msg || ''; m.className = 'updmsg' + (kind ? ' ' + kind : '');
+    if (btn === null) b.style.display = 'none'; else { b.style.display = ''; b.textContent = btn; b.disabled = false; }
+  }
+  function updEvent(p) {
+    var o = {}; try { o = JSON.parse(p); } catch (e) { /* abaikan */ }
+    var bar = document.getElementById('updb');
+    if (o.state === 'progress') { if (bar) { bar.hidden = false; bar.firstChild.style.width = Math.max(3, o.pct) + '%'; } updUI('Mengunduh… ' + (o.pct >= 0 ? o.pct + '%' : Math.round(o.got / 1048576) + ' MB'), null); }
+    else if (o.state === 'done') { if (bar) bar.firstChild.style.width = '100%'; updUI('Unduhan selesai. Ikuti layar pemasangan Android, lalu ketuk Perbarui.', 'Pasang sekarang', 'ok'); UPD.stage = 'install'; }
+    else if (o.state === 'perm') { UPD.perm = o.name; UPD.stage = 'install'; updUI('Izinkan FaMa memasang pembaruan: nyalakan "Izinkan dari sumber ini", lalu kembali ke FaMa.', 'Pasang sekarang', 'warn'); }
+    else if (o.state === 'error') { if (bar) bar.hidden = true; UPD.stage = 'dl'; updUI('Unduhan gagal. Pastikan internet menyala, lalu coba lagi.', 'Coba lagi', 'warn'); }
+
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && UPD.perm && window.FaMaNative && window.FaMaNative.installDownloaded) { var n = UPD.perm; UPD.perm = null; window.FaMaNative.installDownloaded(n); }
+  });
+  function updClick() {
+    var nat = window.FaMaNative && window.FaMaNative.downloadUpdate;
+    if (UPD.stage === 'install' && UPD.rel) { window.FaMaNative.installDownloaded(UPD.rel.file); return; }
+    if (UPD.stage === 'dl' && UPD.rel && nat) { UPD.stage = 'busy'; window.FaMaNative.downloadUpdate(UPD.rel.url, UPD.rel.file); updUI('Mulai mengunduh…', null); return; }
+    var b = document.getElementById('updbtn'); b.disabled = true; b.textContent = 'Memeriksa…';
+    fetch('https://api.github.com/repos/ebyebyeby17/fama-quran/releases/latest', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var asset = (j.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0], n = +(String(j.tag_name).split('.').pop()) || 0;
+      var mine = appInfo(), cur = mine ? +mine.code || +(String(mine.name).split('.').pop()) : 0;
+      if (!asset) throw 0;
+      if (!nat) { updUI('Pembaruan otomatis hanya berjalan di aplikasi FaMa untuk Android. Versi terbaru: ' + j.tag_name + '.', null); return; }
+      if (n <= cur) { updUI('Alhamdulillah, FaMa sudah versi terbaru (' + j.tag_name + ').', 'Cek lagi', 'ok'); UPD.stage = null; return; }
+      UPD.rel = { url: asset.browser_download_url, file: asset.name, tag: j.tag_name }; UPD.stage = 'dl';
+      updUI('Versi baru ' + j.tag_name + ' tersedia (' + (asset.size / 1048576).toFixed(1) + ' MB). Data hafalan tidak akan hilang.', 'Unduh dan pasang');
+    }).catch(function () { updUI('Belum bisa memeriksa. Pastikan HP tersambung ke internet.', 'Coba lagi', 'warn'); UPD.stage = null; });
+  }
   function atur() {
     view('<div class="screen"><div class="onbv sm"><video id="aturv" src="img/fama-intro.mp4" poster="img/fama-intro.jpg" muted playsinline preload="auto" width="1280" height="720" aria-label="Fa dan Ma membaca Al-Qur\'an"></video></div>' +
       '<div class="atit"><h1>Pengaturan</h1><p>Atur FaMa sesuai kebutuhanmu</p></div><div class="pad" style="display:flex;flex-direction:column;gap:16px">' +
@@ -891,10 +928,12 @@
       '<div><label class="lbl" for="tg">Target ayat lancar per hari</label><select id="tg">' + [3, 5, 7, 10, 15].map(function (v) { return '<option value="' + v + '"' + (v === st.target ? ' selected' : '') + '>' + v + ' ayat</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="qr">Suara murottal</label><select id="qr">' + QARI.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === st.qari ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="card"><b>Tes mikrofon</b><p class="muted" style="font-size:13px;margin:4px 0 10px">Ketuk, lalu baca "بِسْمِ اللّٰهِ". Teks yang terdengar muncul di bawah.</p><button class="btn soft block" data-act="test">' + ic('mic', 18) + '<span>Mulai tes</span></button><p class="ar" id="heard" style="min-height:36px;font-size:22px;margin:10px 0 0" aria-live="polite"></p></div>' +
+      '<div class="card upd" id="upd"><div class="row"><span class="updic">' + ic('download', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b>Pembaruan aplikasi</b><br><span class="muted" style="font-size:12.5px" id="updv">' + updVer() + '</span></span></div><p class="updmsg" id="updm" aria-live="polite" hidden></p><div class="updbar" id="updb" hidden><i></i></div><button class="btn pur block" data-act="upd" id="updbtn" style="margin-top:12px;height:50px;border-radius:16px">Cek pembaruan</button></div>' +
       '<div class="card"><b>Game</b><div class="row" style="margin-top:10px"><span style="flex:1;font-size:14px">Suara benar dan salah</span><button class="sw2" role="switch" data-gset="gsound" aria-checked="' + (st.gsound !== false) + '" aria-label="Suara game"><i></i></button></div><div class="row" style="margin-top:12px"><span style="flex:1;font-size:14px">Getar saat menjawab</span><button class="sw2" role="switch" data-gset="ghaptic" aria-checked="' + (st.ghaptic !== false) + '" aria-label="Getar game"><i></i></button></div></div>' +
       pengingatCard() +
       '<button class="btn line" style="border-color:var(--red);color:var(--red)" data-act="reset">Hapus semua progres</button>' +
       '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
+    bridgeOn.update = updEvent;
     document.getElementById('nm').addEventListener('change', function (e) { st.name = e.target.value.trim(); save(); toast('Nama disimpan'); });
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
     document.getElementById('qr').addEventListener('change', function (e) { st.qari = e.target.value; save(); playAyat(1, [1], 0, 1); toast('Contoh suara: ' + qariName()); });
@@ -904,6 +943,7 @@
     $app.querySelector('.screen').addEventListener('click', function (e) {
       var rm = e.target.closest('[data-rem]');
       if (rm) { var rk = rm.dataset.rem; st.remind[rk] = !st.remind[rk]; save(); syncAdzan(); rm.setAttribute('aria-checked', st.remind[rk]); toast(st.remind[rk] ? 'Pengingat dinyalakan' : 'Pengingat dimatikan'); return; }
+      if (e.target.closest('[data-act="upd"]')) { updClick(); return; }
       var gs = e.target.closest('[data-gset]');
       if (gs) { var gk = gs.dataset.gset; st[gk] = st[gk] === false; save(); gs.setAttribute('aria-checked', st[gk]); if (gk === 'gsound' && st[gk]) FX.play('ok'); if (gk === 'ghaptic' && st[gk]) FX.buzz('30'); return; }
       var pv = e.target.closest('[data-pv]'); if (pv) previewSound(pv.dataset.pv);
@@ -994,7 +1034,7 @@
     if (!window.FaMaNative || !window.FaMaNative.updateWidget) return;
     var days = [];
     if (st.loc) for (var i = 0; i < 2; i++) { var d = new Date(); d.setDate(d.getDate() + i); var o = {}; todayTimes(d).forEach(function (t) { o[t.key] = t.at.getTime(); }); days.push(o); }
-    try { window.FaMaNative.updateWidget(JSON.stringify({ loc: st.loc ? st.loc.name : '', days: days, done: st.days[today()] || 0, goal: st.target || 5 })); } catch (e) { /* abaikan */ }
+    try { window.FaMaNative.updateWidget(JSON.stringify({ loc: st.loc ? st.loc.name : '', city: st.loc ? ((st.loc.area || '').split(',')[0].trim() || st.loc.name) : '', days: days, done: st.days[today()] || 0, goal: st.target || 5 })); } catch (e) { /* abaikan */ }
   }
   function syncAdzan() {
     pushWidget();
@@ -1300,7 +1340,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.0';
+  var APPV = '2.1';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

@@ -534,3 +534,10 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .8s linear infinite;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.exitp{transition:none}.exitp.in i{animation:none}}
+
+/* ---------- v2.1: pembaruan ---------- */
+.updic{width:44px;height:44px;border-radius:14px;background:var(--tint);display:flex;align-items:center;justify-content:center;flex:none}
+.updmsg{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink2);background:var(--tint);border-radius:14px;padding:10px 12px}
+.updmsg.ok{background:var(--sageT);color:var(--sageD)}.updmsg.warn{background:var(--roseT);color:var(--roseD)}
+.updbar{height:8px;border-radius:4px;background:var(--tint);margin-top:10px;overflow:hidden}.updbar i{display:block;height:100%;width:3%;background:var(--pur);border-radius:4px;transition:width .2s}
+.updbar[hidden],.updmsg[hidden]{display:none}

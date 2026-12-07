@@ -24,10 +24,12 @@ import java.util.Map;
 /** Widget layar utama ukuran 4x2 (bisa dikecilkan ke 2x2): sholat berikutnya, hitung mundur, tanggal Hijriah, dan jadwal hari ini. */
 public class FamaWidget extends AppWidgetProvider {
     static final String PREF = "fama_widget";
-    static final String[] KEYS = {"fajr", "dhuhr", "asr", "maghrib", "isha"};
-    static final String[] NAMES = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
-    static final int[] TIME_IDS = {R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5};
-    static final int[] NAME_IDS = {R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4, R.id.w_n5};
+    /* urutan baris: Subuh, Syuruk, Dhuha, Dzuhur, Ashar, Maghrib, Isya. PRAY = baris yang dihitung mundur */
+    static final String[] KEYS = {"fajr", "sunrise", "dhuha", "dhuhr", "asr", "maghrib", "isha"};
+    static final String[] NAMES = {"Subuh", "Syuruk", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+    static final boolean[] PRAY = {true, false, false, true, true, true, true};
+    static final int[] TIME_IDS = {R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5, R.id.w_t6, R.id.w_t7};
+    static final int[] NAME_IDS = {R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4, R.id.w_n5, R.id.w_n6, R.id.w_n7};
     static final String[] HMONTH = {"Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Sya'ban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah"};
 
     public static void save(Context ctx, String json) {
@@ -65,24 +67,27 @@ public class FamaWidget extends AppWidgetProvider {
     }
 
     static void render(Context ctx, AppWidgetManager m, int id, boolean lt) {
-        RemoteViews wide = build(ctx, lt ? R.layout.widget_fama_light : R.layout.widget_fama, true, lt),
-                small = build(ctx, lt ? R.layout.widget_fama_light_small : R.layout.widget_fama_small, false, lt);
+        RemoteViews full = build(ctx, lt ? R.layout.widget_fama_light : R.layout.widget_fama, true, lt, true),
+                five = build(ctx, lt ? R.layout.widget_fama_light_5 : R.layout.widget_fama_5, true, lt, false),
+                small = build(ctx, lt ? R.layout.widget_fama_light_small : R.layout.widget_fama_small, false, lt, false);
         if (Build.VERSION.SDK_INT >= 31) {
             Map<SizeF, RemoteViews> map = new HashMap<>();
             map.put(new SizeF(110f, 100f), small);
-            map.put(new SizeF(230f, 100f), wide);
+            map.put(new SizeF(230f, 100f), five);
+            map.put(new SizeF(230f, 168f), full);
             m.updateAppWidget(id, new RemoteViews(map));
         } else {
-            int w = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-            m.updateAppWidget(id, w >= 230 ? wide : small);
+            Bundle o = m.getAppWidgetOptions(id);
+            int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+            m.updateAppWidget(id, w < 230 ? small : h >= 168 ? full : five);
         }
     }
 
-    static final int[] ROW_IDS = {R.id.w_r1, R.id.w_r2, R.id.w_r3, R.id.w_r4, R.id.w_r5};
-    static final int[] ICON_IDS = {R.id.w_i1, R.id.w_i2, R.id.w_i3, R.id.w_i4, R.id.w_i5};
+    static final int[] ROW_IDS = {R.id.w_r1, R.id.w_r2, R.id.w_r3, R.id.w_r4, R.id.w_r5, R.id.w_r6, R.id.w_r7};
+    static final int[] ICON_IDS = {R.id.w_i1, R.id.w_i2, R.id.w_i3, R.id.w_i4, R.id.w_i5, R.id.w_i6, R.id.w_i7};
     static final String[] DAYS = {"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"};
 
-    static RemoteViews build(Context ctx, int layout, boolean isWide, boolean lt) {
+    static RemoteViews build(Context ctx, int layout, boolean isWide, boolean lt, boolean all) {
         SharedPreferences p = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis(), next = 0;
         String nextName = null, loc = "";
@@ -97,22 +102,23 @@ public class FamaWidget extends AppWidgetProvider {
                 for (int i = 0; i < days.length(); i++) {
                     JSONObject day = days.getJSONObject(i);
                     if (isWide && !shown && isToday(day.optLong("fajr"))) {
-                        for (int k = 0; k < KEYS.length; k++) { long t = day.optLong(KEYS[k]); v.setTextViewText(TIME_IDS[k], t > 0 ? hm.format(t) : "--:--"); }
+                        for (int k = 0; k < KEYS.length; k++) { if (!all && !PRAY[k]) continue; long t = day.optLong(KEYS[k]); v.setTextViewText(TIME_IDS[k], t > 0 ? hm.format(t) : "--:--"); }
                         shown = true;
                     }
-                    if (next == 0) for (int k = 0; k < KEYS.length; k++) { long t = day.optLong(KEYS[k]); if (t > now) { next = t; nextName = NAMES[k]; break; } }
+                    if (next == 0) for (int k = 0; k < KEYS.length; k++) { if (!PRAY[k]) continue; long t = day.optLong(KEYS[k]); if (t > now) { next = t; nextName = NAMES[k]; break; } }
                 }
             }
             if (isWide) for (int k = 0; k < KEYS.length; k++) {
+                if (!all && !PRAY[k]) continue;
                 boolean on = NAMES[k].equals(nextName);
                 v.setInt(ROW_IDS[k], "setBackgroundResource", on ? (lt ? R.drawable.widget_row_light : R.drawable.widget_row_dark) : R.drawable.widget_row_none);
                 if (lt) {
-                    v.setTextColor(NAME_IDS[k], on ? 0xFFFFFFFF : 0xFF54409F);
-                    v.setTextColor(TIME_IDS[k], on ? 0xFFFFFFFF : 0xFF2A2240);
-                    v.setInt(ICON_IDS[k], "setColorFilter", on ? 0xFFFFFFFF : 0xFF8A7BB8);
+                    v.setTextColor(NAME_IDS[k], on ? 0xFFFFFFFF : 0xFF6F93B8);
+                    v.setTextColor(TIME_IDS[k], on ? 0xFFFBE3CC : 0xFFD9A174);
+                    v.setInt(ICON_IDS[k], "setColorFilter", on ? 0xFFFFFFFF : 0xFF6F93B8);
                 } else {
-                    v.setTextColor(NAME_IDS[k], on ? 0xFFE8C77E : 0xFFEEE8FA);
-                    v.setTextColor(TIME_IDS[k], on ? 0xFFE8C77E : 0xFFEEE8FA);
+                    v.setTextColor(NAME_IDS[k], on ? 0xFFF6C177 : 0xFFF2F4F8);
+                    v.setTextColor(TIME_IDS[k], on ? 0xFFF6C177 : 0xFFF2F4F8);
                 }
             }
         } catch (Exception ignored) { }
@@ -121,7 +127,7 @@ public class FamaWidget extends AppWidgetProvider {
         if (next > 0) {
             if (!(isWide && lt)) v.setTextViewText(R.id.w_next, nextName);
             if (!isWide) v.setTextViewText(R.id.w_time, hm.format(next));
-            else if (lt) v.setTextViewText(R.id.w_time, "Menuju " + nextName + " · " + hm.format(next));
+            else if (lt) v.setTextViewText(R.id.w_time, "Menuju " + nextName);
             v.setChronometer(R.id.w_cd, SystemClock.elapsedRealtime() + (next - now), null, true);
             v.setChronometerCountDown(R.id.w_cd, true);
             v.setViewVisibility(R.id.w_cd, View.VISIBLE);
@@ -135,7 +141,7 @@ public class FamaWidget extends AppWidgetProvider {
         }
         if (isWide && (next > 0 || lt)) {
             String h = hijri();
-            if (lt) h = DAYS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1] + ", " + h;
+            if (lt) h = DAYS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1] + ",\n" + h;
             v.setTextViewText(R.id.w_hijri, h);
         }
         Intent open = new Intent(ctx, MainActivity.class).putExtra("route", "#/ibadah").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

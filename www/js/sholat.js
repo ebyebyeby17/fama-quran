@@ -37,6 +37,7 @@
     for (var k = 0; k < 2; k++) {
       r.fajr = angleTime(20, base.fajr, true);
       r.sunrise = angleTime(0.833, base.sunrise, true);
+      r.dhuha = angleTime(-4.5, base.sunrise, true);
       r.dhuhr = mid(base.dhuhr);
       r.asr = asrTime(base.asr);
       r.maghrib = angleTime(0.833, base.maghrib, false);
@@ -45,7 +46,7 @@
     }
     var adj = tz - lng / 15, out = {};
     Object.keys(r).forEach(function (n) { out[n] = r[n] + adj; });
-    out.fajr += 2 / 60; out.dhuhr += 3 / 60; out.asr += 2 / 60; out.maghrib += 2 / 60; out.isha += 2 / 60; out.sunrise -= 2 / 60;
+    out.fajr += 2 / 60; out.dhuhr += 3 / 60; out.asr += 2 / 60; out.maghrib += 2 / 60; out.isha += 2 / 60; out.sunrise -= 2 / 60; out.dhuha += 2 / 60;
     out.imsak = out.fajr - 10 / 60;
     return out;
   }
@@ -55,10 +56,10 @@
   }
   function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
-  var NAMES = [['imsak', 'Imsak', false], ['fajr', 'Subuh', true], ['sunrise', 'Terbit', false], ['dhuhr', 'Dzuhur', true], ['asr', 'Ashar', true], ['maghrib', 'Maghrib', true], ['isha', 'Isya', true]];
+  var NAMES = [['imsak', 'Imsak', false], ['fajr', 'Subuh', true], ['sunrise', 'Syuruk', false], ['dhuha', 'Dhuha', false], ['dhuhr', 'Dzuhur', true], ['asr', 'Ashar', true], ['maghrib', 'Maghrib', true], ['isha', 'Isya', true]];
   function forDay(day, lat, lng) {
     var tz = -day.getTimezoneOffset() / 60, t = times(day, lat, lng, tz);
-    if (day.getDay() === 5) NAMES[3][1] = 'Jumat'; else NAMES[3][1] = 'Dzuhur';
+    if (day.getDay() === 5) NAMES[4][1] = 'Jumat'; else NAMES[4][1] = 'Dzuhur';
     return NAMES.map(function (n) { var d = toDate(day, t[n[0]]); return { key: n[0], name: n[1], adzan: n[2], at: d, label: hhmm(d) }; });
   }
   function qibla(lat, lng) {

@@ -541,3 +541,9 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .updmsg.ok{background:var(--sageT);color:var(--sageD)}.updmsg.warn{background:var(--roseT);color:var(--roseD)}
 .updbar{height:8px;border-radius:4px;background:var(--tint);margin-top:10px;overflow:hidden}.updbar i{display:block;height:100%;width:3%;background:var(--pur);border-radius:4px;transition:width .2s}
 .updbar[hidden],.updmsg[hidden]{display:none}
+
+/* ---------- v2.2: menu Lainnya bergambar ---------- */
+.hmgrid{gap:12px}
+.hmi{background:#fff;border-radius:26px;padding:18px 6px 14px;gap:10px;box-shadow:inset 0 0 0 1.5px rgba(42,34,64,.05),0 3px 0 rgba(42,34,64,.05);font-size:13.5px;font-weight:700;min-height:124px;justify-content:center}
+.hmi svg{display:block}.hmi:active{transform:scale(.96)}
+.hmi3 i{width:44px;height:44px}

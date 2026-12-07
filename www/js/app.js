@@ -202,7 +202,7 @@
   });
   audio.addEventListener('error', function () { if (MP.st === 'play' && !play) { toast('Murottal butuh internet. Coba lagi saat tersambung.'); mpStop(); } });
   var tick = null, bridgeOn = {};
-  function stopAll() { if (location.hash.indexOf('#/tuhfah') !== 0 && TH.st !== 'idle') thStop(); if (MP.keep) MP.keep = false; else mpStop(); stopAudio(); if (S.isActive()) S.stop(); clearInterval(tick); stopCompass(); bridgeOn = {}; closeSheet(); if (window.FaMaNative && window.FaMaNative.stopPreview) window.FaMaNative.stopPreview(); }
+  function stopAll() { if (location.hash.indexOf('#/dzikir') !== 0 && !dzA.paused) dzA.pause(); if (location.hash.indexOf('#/tuhfah') !== 0 && TH.st !== 'idle') thStop(); if (MP.keep) MP.keep = false; else mpStop(); stopAudio(); if (S.isActive()) S.stop(); clearInterval(tick); stopCompass(); bridgeOn = {}; closeSheet(); if (window.FaMaNative && window.FaMaNative.stopPreview) window.FaMaNative.stopPreview(); }
 
   /* ---------- layar: pengenalan ---------- */
   function onboarding() {
@@ -239,17 +239,43 @@
   }
   /* ayat pendek pilihan hari ini, diambil bergiliran dari Juz 30 */
   function dayNo() { var d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 400; }
+  var AYAT_PILIH = [[1, 5], [2, 45], [2, 152], [2, 153], [2, 186], [2, 201], [3, 8], [3, 139], [4, 86], [7, 23], [13, 28], [14, 7], [14, 40], [16, 128], [17, 24], [17, 37], [18, 10], [20, 25], [20, 114], [21, 87], [21, 89], [21, 107], [23, 118], [25, 74], [26, 80], [28, 24], [29, 69], [31, 18], [33, 41], [35, 34], [39, 53], [40, 60], [49, 10], [49, 13], [55, 13], [59, 18], [67, 2], [93, 5], [94, 5], [94, 6], [96, 1], [97, 3], [103, 2], [108, 1], [112, 1], [112, 4]];
+  function hijri(d) {
+    try {
+      var f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d), o = {};
+      f.forEach(function (x) { o[x.type] = +x.value; }); return o.month ? { d: o.day, m: o.month } : null;
+    } catch (e) { return null; }
+  }
+  /* [ayat, keterangan] untuk hari ini */
+  function ayatHariIni() {
+    var d = new Date(), dd = d.getDate(), mm = d.getMonth() + 1, h = hijri(d), n = dayNo();
+    var G = { '1-1': [[59, 18], 'Tahun baru'], '2-5': [[96, 1], 'Hari Pendidikan Nasional'], '23-7': [[25, 74], 'Hari Anak Nasional'], '17-8': [[34, 15], 'Hari Kemerdekaan RI'], '25-11': [[96, 4], 'Hari Guru'], '22-12': [[17, 24], 'Hari Ibu'] };
+    if (h) {
+      if (h.m === 9) return [[[97, 1], [97, 3], [2, 183], [2, 185], [97, 5]][h.d % 5], 'Ramadhan ' + h.d];
+      if (h.m === 12 && h.d === 9) return [[22, 27], 'Hari Arafah'];
+      if (h.m === 12 && h.d === 10) return [[108, 2], 'Idul Adha'];
+      if (h.m === 12 && h.d < 9) return [[89, 2], h.d + ' Dzulhijjah'];
+      if (h.m === 10 && h.d === 1) return [[2, 185], 'Idul Fitri'];
+      if (h.m === 1 && h.d === 1) return [[59, 18], 'Tahun baru Hijriah'];
+      if (h.m === 3 && h.d === 12) return [[21, 107], 'Maulid Nabi'];
+      if (h.m === 7 && h.d === 27) return [[17, 1], 'Isra Mi\'raj'];
+    }
+    if (G[dd + '-' + mm]) return G[dd + '-' + mm];
+    if (d.getDay() === 5) return [[18, [10, 1, 2, 46, 109][Math.floor(n / 7) % 5]], 'Hari Jumat'];
+    var x = (n * 2654435761) % 4294967296; return [AYAT_PILIH[x % AYAT_PILIH.length], ''];
+  }
+  var AYH = null;
   function homeAyah() {
     var box = document.getElementById('ayh'); if (!box) return;
-    var list = JUZ30.slice(1), n = dayNo(), sn = list[n % list.length];
-    Promise.all([getSurah(sn), getIndex()]).then(function (r) {
-      var d = r[0], cand = [];
-      d.ayat.forEach(function (t, i) { var w = t.split(/\s+/).length; if (w >= 3 && w <= 9) cand.push(i + 1); });
-      if (!cand.length) cand = [1];
-      var a = cand[n % cand.length], dn = st.ayh && st.ayh.day === today();
+    var pk = ayatHariIni(), sn = pk[0][0], a = pk[0][1];
+    getSurah(sn).then(function (d) {
+      if (a > d.count) a = 1;
+      var dn = st.ayh && st.ayh.day === today();
+      AYH = { s: sn, a: a, latin: d.latin, ar: d.ayat[a - 1], tr: d.id[a - 1], tag: pk[1] };
       box = document.getElementById('ayh'); if (!box) return;
-      box.innerHTML = '<div class="hhl">Ayat hari ini · QS ' + esc(d.latin) + ' : ' + a + '</div><p class="ar hhar">' + esc(d.ayat[a - 1]) + '</p><p class="hhtr">' + esc(d.id[a - 1]) + '</p>' +
-        '<div class="hhbtns"><button class="hpill" data-act="ayh">' + ic('play', 14, '#54409F', true) + '<span>Dengar</span></button><span class="hpill ghost' + (dn ? ' got' : '') + '" id="ayhs">' + (dn ? ic('check', 14, '#3F5F45') + 'Didapat' : ic('star', 14, '#E2B33C', true) + '+1') + '</span></div>';
+      box.innerHTML = '<div class="hhl">' + (pk[1] ? '<span class="hhtag">' + esc(pk[1]) + '</span>' : 'Ayat hari ini · ') + 'QS ' + esc(d.latin) + ' : ' + a + '</div><p class="ar hhar">' + esc(d.ayat[a - 1]) + '</p><p class="hhtr">' + esc(d.id[a - 1]) + '</p>' +
+        '<div class="hhbtns"><button class="hpill" data-act="ayh">' + ic('play', 14, '#54409F', true) + '<span>Dengar</span></button><button class="hpill" data-act="ayshare" aria-label="Bagikan ke status WhatsApp">' + ic('share', 15, '#54409F') + '<span>Bagikan</span></button><span class="hpill ghost' + (dn ? ' got' : '') + '" id="ayhs" aria-label="' + (dn ? 'Bintang sudah didapat' : 'Dengar sampai selesai untuk 1 bintang') + '">' + (dn ? ic('check', 14, '#3F5F45') : ic('star', 14, '#E2B33C', true) + '+1') + '</span></div>';
+      box.querySelector('[data-act="ayshare"]').addEventListener('click', shareAyah);
       box.querySelector('[data-act="ayh"]').addEventListener('click', function () {
         var bt = this; bt.lastChild.textContent = 'Memutar…';
         playAyat(sn, [a], 0, 1, function (x, on) {
@@ -257,13 +283,89 @@
           bt.lastChild.textContent = 'Dengar';
           if (audio.ended && !(st.ayh && st.ayh.day === today())) {
             st.ayh = { day: today() }; st.stars++; save(); FX.play('star');
-            var sp = document.getElementById('ayhs'); if (sp) { sp.className = 'hpill ghost got'; sp.innerHTML = ic('check', 14, '#3F5F45') + 'Didapat'; }
+            var sp = document.getElementById('ayhs'); if (sp) { sp.className = 'hpill ghost got'; sp.innerHTML = ic('check', 14, '#3F5F45'); }
             var hs = document.querySelector('.hstars b'); if (hs) hs.textContent = st.stars;
             toast('Masya Allah, +1 bintang. Coba hafalkan ayat ini, ya.');
           }
         });
       });
     }).catch(function () { var b2 = document.getElementById('ayh'); if (b2) b2.innerHTML = '<div class="hhl">Ayat hari ini</div><p class="hhtr">Ayat belum bisa dimuat. Coba lagi nanti.</p>'; });
+  }
+  /* gambar 1080x1920 untuk status WhatsApp */
+  function loadImg(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+  function wrapText(ctx, text, maxW, rtl) {
+    var words = text.split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function makeStatus(A) {
+    var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    return Promise.all([document.fonts.load('60px "KFGQPC Hafs"'), document.fonts.load('800 40px Lexend'), document.fonts.load('500 40px Lexend'), loadImg('img/fa-mushaf.webp'), loadImg('img/ma-telunjuk.webp'), loadImg('img/logo-fama.png')]).then(function (r) {
+      var fa = r[3], ma = r[4], lg = r[5];
+      var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#7C66D6'); g.addColorStop(0.55, '#6A55C2'); g.addColorStop(1, '#54409F');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      /* motif bintang segi delapan, sama dengan penanda ayat di aplikasi */
+      ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 3;
+      [[150, 230, 120], [960, 380, 90], [900, 1700, 150], [120, 1500, 80]].forEach(function (c) {
+        for (var q = 0; q < 2; q++) { ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(q * Math.PI / 4); ctx.strokeRect(-c[2] / 2, -c[2] / 2, c[2], c[2]); ctx.restore(); }
+      });
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+      ctx.font = '500 34px Lexend'; ctx.globalAlpha = 0.85;
+      var dt = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      ctx.fillText(dt, 90, 270); ctx.globalAlpha = 1;
+      ctx.font = '800 76px Lexend'; ctx.fillText('Ayat hari ini', 90, 360);
+      if (A.tag) { ctx.font = '700 32px Lexend'; var tw = ctx.measureText(A.tag).width; ctx.fillStyle = 'rgba(255,255,255,.2)'; rr(ctx, 90, 392, tw + 48, 58, 29); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(A.tag, 114, 432); }
+      /* kartu ayat */
+      var cx = 70, cy = A.tag ? 500 : 450, cw = W - 140;
+      ctx.font = '64px "KFGQPC Hafs"'; ctx.direction = 'rtl';
+      var arL = wrapText(ctx, A.ar, cw - 120, true), arSize = 64;
+      if (arL.length > 5) { arSize = 52; ctx.font = '52px "KFGQPC Hafs"'; arL = wrapText(ctx, A.ar, cw - 120, true); }
+      ctx.direction = 'ltr'; ctx.font = '500 38px Lexend';
+      var trL = wrapText(ctx, A.tr, cw - 120), trSize = 38;
+      if (trL.length > 7) { trSize = 32; ctx.font = '500 32px Lexend'; trL = wrapText(ctx, A.tr, cw - 120); }
+      var arLH = arSize * 1.95, trLH = trSize * 1.45, ch = 90 + arL.length * arLH + 50 + trL.length * trLH + 120;
+      ctx.fillStyle = 'rgba(42,34,64,.25)'; rr(ctx, cx, cy + 16, cw, ch, 56); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(ctx, cx, cy, cw, ch, 56); ctx.fill();
+      var y = cy + 80 + arSize * 0.9;
+      ctx.fillStyle = '#2A2240'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.font = arSize + 'px "KFGQPC Hafs"';
+      arL.forEach(function (l) { ctx.fillText(l, W / 2, y); y += arLH; });
+      y += 10; ctx.fillStyle = '#EEE8FA'; rr(ctx, cx + 60, y - 30, cw - 120, 4, 2); ctx.fill(); y += 40;
+      ctx.direction = 'ltr'; ctx.fillStyle = '#4A3F6B'; ctx.font = '500 ' + trSize + 'px Lexend';
+      trL.forEach(function (l) { ctx.fillText(l, W / 2, y); y += trLH; });
+      ctx.font = '800 34px Lexend'; ctx.fillStyle = '#6A55C2'; ctx.fillText('QS ' + A.latin + ' : ' + A.a, W / 2, y + 40);
+      /* Fa dan Ma di bawah kartu */
+      var by = Math.min(H - 420, cy + ch + 40);
+      if (fa) { var fh = Math.min(560, H - 360 - by); ctx.drawImage(fa, W - 120 - fh * 241 / 612 - 150, H - 370 - fh, fh * 241 / 612, fh); }
+      if (ma) { var mh = Math.min(540, H - 360 - by); ctx.drawImage(ma, W - 110 - mh * 236 / 609, H - 370 - mh, mh * 236 / 609, mh); }
+      ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '800 38px Lexend';
+      var ty = H - 520;
+      ctx.fillText('Yuk hafalkan', 90, ty); ctx.fillText('bersama Fa & Ma', 90, ty + 52);
+      /* identitas aplikasi */
+      ctx.fillStyle = 'rgba(255,255,255,.96)'; rr(ctx, 70, H - 330, W - 140, 120, 60); ctx.fill();
+      if (lg) ctx.drawImage(lg, 100, H - 312, 88, 83);
+      ctx.fillStyle = '#2A2240'; ctx.font = '800 40px Lexend'; ctx.fillText('FaMa Qur\'an', 210, H - 265);
+      ctx.fillStyle = '#6B6480'; ctx.font = '500 28px Lexend'; ctx.fillText('Aplikasi hafalan Qur\'an untuk anak', 210, H - 226);
+      return cv.toDataURL('image/png');
+    });
+  }
+  function shareAyah() {
+    if (!AYH) return;
+    openSheet('<h2 style="font-size:20px;margin:0 0 12px">Bagikan ke status</h2><div class="shprev" id="shp"><span class="muted">Menyiapkan gambar…</span></div><button class="btn pur block" id="shgo" style="margin-top:14px;height:54px;border-radius:18px" disabled>' + ic('share', 18, '#fff') + ' Bagikan ke WhatsApp</button><p class="muted" style="font-size:12px;text-align:center;margin:10px 0 0">Di WhatsApp, pilih <b>Status saya</b> untuk memasang di status.</p>');
+    makeStatus(AYH).then(function (url) {
+      var pv = document.getElementById('shp'), go = document.getElementById('shgo'); if (!pv) return;
+      pv.innerHTML = '<img src="' + url + '" alt="Pratinjau gambar ayat hari ini untuk status">'; go.disabled = false;
+      var text = 'Ayat hari ini: QS ' + AYH.latin + ' : ' + AYH.a + '\n' + AYH.tr + '\n\nDibagikan dari aplikasi FaMa Qur\'an';
+      go.addEventListener('click', function () {
+        if (window.FaMaNative && window.FaMaNative.shareImage) { window.FaMaNative.shareImage(url, text); return; }
+        fetch(url).then(function (r) { return r.blob(); }).then(function (bl) {
+          var f = new File([bl], 'fama-ayat.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: text }).catch(function () {});
+          else { var aEl = document.createElement('a'); aEl.href = url; aEl.download = 'fama-ayat.png'; aEl.click(); }
+        });
+      });
+    });
   }
   function moreSheet() {
     var items = [
@@ -298,7 +400,7 @@
       '<div class="pad hlist rise d4">' + cont + dueCard + prayerCard() + dzikirCards() + '</div>' +
       '</div>' + nav('#/'));
     $app.querySelector('[data-act="more"]').addEventListener('click', moreSheet);
-    homeAyah();
+    homeAyah(); pushWidget();
   }
   function tile(href, label, icon, bg) {
     return '<a class="tile" href="' + href + '"><span class="ic" style="background:' + bg + (bg === '#fff' ? ';border:1.5px solid var(--line)' : '') + '">' + ic(icon, 26, '#2A2240') + '</span>' + label + '</a>';
@@ -735,14 +837,17 @@
       return '<section class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:13px">Ayat ' + it.a + '</b><span style="font-size:12px;font-weight:700;color:' + (it.lancar ? 'var(--sageD)' : 'var(--roseD)') + '">' + (it.lancar ? 'Lancar' : 'Perlu diulang') + (j.jali || j.khafi ? ' · ' + (j.jali ? j.jali + ' jali' : '') + (j.jali && j.khafi ? ', ' : '') + (j.khafi ? j.khafi + ' khafi' : '') : '') + '</span></div><div class="words ar" style="font-size:calc(var(--ar-size) - 4px);gap:8px 6px">' + words + '</div></section>';
     }).join('');
     view('<div class="screen full">' + topbar('Hasil setoran', esc(sess.s.latin), '#/setor') +
-      '<section style="position:relative;height:230px"><div class="glow" aria-hidden="true"></div><div style="position:absolute;left:0;right:0;top:60px;text-align:center"><div class="pop d2" style="font-size:64px;font-weight:800;line-height:1;color:var(--pur2)">+' + ok + '</div><div style="font-size:14px;font-weight:600;margin-top:4px">bintang baru</div></div>' +
-      '<div style="position:absolute;right:20px;top:40px">' + char('fa', ok ? 'senang' : 'mushaf', 200, ok ? 'Fa merayakan' : 'Fa menyemangati', ok ? STARS : '') + '</div></section>' +
+      '<section class="hres"><div class="glow" aria-hidden="true"></div><div class="hresn"><div class="pop d2" style="font-size:64px;font-weight:800;line-height:1;color:var(--pur2)">+' + ok + '</div><div style="font-size:14px;font-weight:600;margin-top:4px">bintang baru</div></div>' +
+      '<div class="hresc">' + char('fa', ok ? 'senang' : 'mushaf', 170, ok ? 'Fa merayakan' : 'Fa menyemangati', ok ? STARS : '') + '</div></section>' +
       '<div class="pad" style="text-align:center"><h2 style="font-size:22px;font-weight:800">' + title + '</h2><p class="muted" style="margin:6px 0 0;font-size:14px">' + (weak.length ? 'Ayat ' + weak.join(', ') + ' kita ulang lagi, ya.' : 'Hafalanmu kuat. Fa ikut senang!') + '</p></div>' +
       '<section class="pad" style="margin-top:14px"><div class="row" style="gap:8px"><div class="stat" style="flex:1;background:var(--redT)"><b style="color:#8F1F33">' + tj + '</b><span>Lahn jali<br>kata salah atau terlewat</span></div><div class="stat" style="flex:1;background:#FFF1D6"><b style="color:#7A5300">' + tk + '</b><span>Lahn khafi<br>salah kecil, tetap lancar</span></div></div></section>' +
       '<div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--sageT)"></i>Benar</span><span><i class="sw" style="background:#FFF1D6;box-shadow:inset 0 -3px 0 #B7791F"></i>Khafi</span><span><i class="sw" style="background:var(--redT);box-shadow:inset 0 -3px 0 var(--red)"></i>Jali</span><span><i class="sw" style="border:2px dashed var(--red)"></i>Terlewat</span><span><i class="sw" style="background:var(--tint);box-shadow:inset 0 -3px 0 var(--lav2)"></i>Dibantu</span></div>' +
       '<div class="pad">' + cards + '<p class="muted" style="font-size:11px;line-height:1.5;text-align:center;margin:12px 4px">Ayat dianggap lancar bila tidak ada lahn jali. Penilaian otomatis per kata; tajwid dan makhraj tetap disetor ke ustadz atau ustadzah.</p></div>' +
       '<div class="pad" style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:8px 0 24px"><a class="btn line" href="#/setor">Selesai</a>' + (weak.length ? '<button class="btn ink" data-act="redo">Ulangi yang belum</button>' : '<a class="btn ink" href="#/koleksi">Lihat koleksi</a>') + '</div></div>');
-    if (ok) setTimeout(function () { var fc = $app.querySelector('.fmc'); if (fc && fc._char) fc._char.play('hop'); }, 500);
+    setTimeout(function () {
+      if (ok) { FX.play('tring'); FX.buzz('20,60,20,60,40'); confetti(document.body); var fc = $app.querySelector('.hresc .fmc'); if (fc && fc._char) fc._char.anim('hop', 950); }
+      else FX.play('soft');
+    }, 450);
     $app.querySelector('.screen').addEventListener('click', function (e) {
       var w = e.target.closest('[data-w]');
       if (w) {
@@ -875,12 +980,24 @@
     var m = Math.max(0, Math.round((t.at - new Date()) / 60000)), h = Math.floor(m / 60);
     return h ? h + ' jam ' + (m % 60) + ' menit lagi' : m + ' menit lagi';
   }
+  function cdParts(t) {
+    var sec = Math.max(0, Math.floor((t.at - new Date()) / 1000)), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    return [p2(Math.floor(sec / 3600)), p2(Math.floor(sec / 60) % 60), p2(sec % 60)];
+  }
+  function cdHTML(t) { var c = cdParts(t); return '<span class="cdb"><b>' + c[0] + '</b><i>jam</i></span><span class="cdb"><b>' + c[1] + '</b><i>menit</i></span><span class="cdb"><b>' + c[2] + '</b><i>detik</i></span>'; }
   function prayerCard() {
     var n = nextPrayer();
     if (!n) return '<a class="card rise d3 row" href="#/ibadah" style="margin:10px 20px 0;color:var(--ink)">' + ic('mosque', 22, '#54409F') + '<span style="flex:1"><b>Jadwal sholat dan kiblat</b><br><span class="muted" style="font-size:12px">Ketuk untuk mengatur lokasi</span></span></a>';
     return '<a class="card rise d3 row" href="#/ibadah" style="margin:10px 20px 0;color:var(--ink)">' + ic('mosque', 22, '#54409F') + '<span style="flex:1"><b>' + n.name + ' ' + n.label + '</b> <span class="muted" style="font-size:13px">' + esc(st.loc.name) + '</span><br><span class="muted" style="font-size:12px">' + countdown(n) + '</span></span></a>';
   }
+  function pushWidget() {
+    if (!window.FaMaNative || !window.FaMaNative.updateWidget) return;
+    var days = [];
+    if (st.loc) for (var i = 0; i < 2; i++) { var d = new Date(); d.setDate(d.getDate() + i); var o = {}; todayTimes(d).forEach(function (t) { o[t.key] = t.at.getTime(); }); days.push(o); }
+    try { window.FaMaNative.updateWidget(JSON.stringify({ loc: st.loc ? st.loc.name : '', days: days, done: st.days[today()] || 0, goal: st.target || 5 })); } catch (e) { /* abaikan */ }
+  }
   function syncAdzan() {
+    pushWidget();
     if (!st.loc || !window.FaMaNative || !window.FaMaNative.scheduleAdzan) return;
     var out = [], now = Date.now();
     var add = function (o) { if (o.t > now) out.push(o); };
@@ -950,6 +1067,55 @@
     if (w.kahfi) out += '<a class="card rise d3 row" href="#/hal/293" style="margin:10px 20px 0;color:var(--ink);background:var(--sageT);border-color:#C9D9C6">' + ic('book', 22, '#3F5F45') + '<span style="flex:1"><b>Malam dan hari Jumat</b><br><span class="muted" style="font-size:12px">Yuk baca Surah Al-Kahfi</span></span></a>';
     return out;
   }
+  /* audio dzikir: diunduh sekali dari CDN, lalu disimpan agar bisa diputar tanpa internet */
+  var DZA = { pagi: { f: 'dzikir-pagi.ogg', dur: 2644, t: 'Dzikir pagi' }, petang: { f: 'dzikir-petang.ogg', dur: 1822, t: 'Dzikir petang (irama kurdi)' } };
+  var DZ_SRC = ['https://cdn.jsdelivr.net/gh/ebyebyeby17/fama-quran@main/media/', 'https://raw.githubusercontent.com/ebyebyeby17/fama-quran/main/media/'];
+  var dzA = new Audio(); dzA.preload = 'none'; var dzKind = null, dzUrl = null;
+  function fmtT(x) { x = Math.max(0, Math.floor(x || 0)); var m = Math.floor(x / 60), s2 = x % 60; return m + ':' + (s2 < 10 ? '0' : '') + s2; }
+  function dzAudioCard(kind) {
+    var a = DZA[kind];
+    return '<section class="pad"><div class="dza" id="dza"><button class="dzpp" data-act="dzpp" aria-label="Putar audio dzikir">' + ic('play', 24, '#fff', true) + '</button>' +
+      '<div style="flex:1;min-width:0"><b>Dengarkan ' + a.t.toLowerCase() + '</b><span class="dzsub" id="dzs">Muzammil Hasballah · ' + Math.round(a.dur / 60) + ' menit</span>' +
+      '<input type="range" id="dzr" min="0" max="' + a.dur + '" value="0" step="1" aria-label="Posisi audio"><div class="dzt"><span id="dzc">0:00</span><span>' + fmtT(a.dur) + '</span></div></div>' +
+      '<div class="dzsk"><button data-act="dzb" aria-label="Mundur 15 detik">-15</button><button data-act="dzf" aria-label="Maju 15 detik">+15</button></div></div></section>';
+  }
+  function dzGetUrl(kind) {
+    var f = DZA[kind].f;
+    if (!('caches' in window)) return Promise.resolve(DZ_SRC[0] + f);
+    return caches.open('fama-audio').then(function (c) {
+      return c.match(f).then(function (hit) {
+        if (hit) return hit.blob().then(function (b) { return URL.createObjectURL(b); });
+        /* putar langsung dari internet, sambil disimpan di belakang layar */
+        var tryF = function (i) { return fetch(DZ_SRC[i] + f).then(function (r) { if (!r.ok) throw 0; return r; }).catch(function () { if (i + 1 < DZ_SRC.length) return tryF(i + 1); throw 0; }); };
+        tryF(0).then(function (r) { return c.put(f, r); }).then(function () { var s3 = document.getElementById('dzs'); if (s3 && dzKind === kind) s3.textContent = 'Muzammil Hasballah · tersimpan, bisa tanpa internet'; }).catch(function () {});
+        return DZ_SRC[0] + f;
+      });
+    });
+  }
+  function dzBind(kind) {
+    var box = document.getElementById('dza'); if (!box) return;
+    var pp = box.querySelector('[data-act="dzpp"]'), rg = document.getElementById('dzr'), cur = document.getElementById('dzc'), drag = false;
+    function ui() { var on = !dzA.paused && dzKind === kind; pp.innerHTML = ic(on ? 'pause' : 'play', 24, '#fff', true); pp.setAttribute('aria-label', on ? 'Jeda audio dzikir' : 'Putar audio dzikir'); box.classList.toggle('on', on); }
+    if ('caches' in window) caches.open('fama-audio').then(function (c) { return c.match(DZA[kind].f); }).then(function (h) { var s3 = document.getElementById('dzs'); if (h && s3) s3.textContent = 'Muzammil Hasballah · tersimpan, bisa tanpa internet'; }).catch(function () {});
+    dzA.ontimeupdate = function () { if (dzKind !== kind || drag) return; rg.value = Math.floor(dzA.currentTime); cur.textContent = fmtT(dzA.currentTime); };
+    dzA.onplay = dzA.onpause = dzA.onended = ui;
+    dzA.onerror = function () { if (dzKind === kind) { toast('Audio dzikir butuh internet untuk pertama kali. Sambungkan HP, lalu coba lagi.'); ui(); } };
+    rg.addEventListener('input', function () { drag = true; cur.textContent = fmtT(rg.value); });
+    rg.addEventListener('change', function () { drag = false; if (dzKind === kind) dzA.currentTime = +rg.value; });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var k = b.dataset.act;
+      if (k === 'dzpp') {
+        stopAudio();
+        if (dzKind === kind && dzUrl) { if (dzA.paused) dzA.play().catch(function () {}); else dzA.pause(); return; }
+        dzKind = kind; pp.innerHTML = '<span class="spin" aria-hidden="true"></span>';
+        dzGetUrl(kind).then(function (u) { dzUrl = u; dzA.src = u; dzA.currentTime = +rg.value || 0; return dzA.play(); }).catch(function () { dzA.onerror(); });
+      }
+      else if (k === 'dzb' && dzKind === kind) dzA.currentTime = Math.max(0, dzA.currentTime - 15);
+      else if (k === 'dzf' && dzKind === kind) dzA.currentTime = Math.min(DZA[kind].dur, dzA.currentTime + 15);
+    });
+    ui();
+  }
   function dzikir(kind) {
     kind = kind === 'petang' ? 'petang' : 'pagi';
     loadingView('Memuat dzikir…');
@@ -968,9 +1134,11 @@
       }).join('');
       view('<div class="screen" style="padding-bottom:40px">' + topbar(kind === 'pagi' ? 'Dzikir pagi' : 'Dzikir petang', kind === 'pagi' ? 'Setelah Subuh sampai sebelum Dzuhur' : 'Setelah Ashar sampai sebelum Isya', '#/ibadah', '<button class="chip" data-act="latin" aria-pressed="' + showLatin + '">Latin</button>') +
         '<section class="pad"><div style="background:' + (kind === 'pagi' ? '#FFF1D6' : 'var(--lav)') + ';border-radius:26px;padding:16px 18px;display:flex;align-items:flex-end;gap:10px;overflow:hidden"><div style="flex:1;padding-bottom:6px"><div style="font-size:13px;color:var(--ink2)">Selesai</div><div style="font-size:34px;font-weight:800;line-height:1.1"><span id="dzN">' + total() + '</span><span style="font-size:18px;color:var(--ink2)"> / ' + list.length + '</span></div><div class="bar" style="margin-top:8px;background:rgba(42,34,64,.12)"><i id="dzBar" style="width:' + Math.round(total() / list.length * 100) + '%"></i></div><div class="muted" style="font-size:12px;margin-top:8px">' + dzStreak() + ' hari rutin berdzikir</div></div>' + char(kind === 'pagi' ? 'fa' : 'ma', 'peluk', 150, kind === 'pagi' ? 'Fa berdzikir' : 'Ma berdzikir') + '</div></section>' +
+        dzAudioCard(kind) +
         '<div class="pad" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">' + cards + '</div>' +
         '<div class="pad" style="margin-top:16px"><button class="btn line block" data-act="reset">Mulai hitungan dari awal</button></div></div>');
       var root = document.querySelector('.screen');
+      dzBind(kind);
       root.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dz]');
         if (b) {
@@ -1132,7 +1300,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '1.9';
+  var APPV = '2.0';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1155,7 +1323,7 @@
     var sub = [st.loc.area, st.loc.acc ? 'akurasi ±' + st.loc.acc + ' m' : ''].filter(Boolean).join(' · ');
     view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800;flex:1">Ibadah</h1><button class="locpill" data-act="loc" aria-label="Perbarui lokasi">' + ic('pin', 15, '#54409F') + '<span>' + esc(st.loc.name) + '</span></button></header>' +
       '<div class="pad" style="display:flex;flex-direction:column;gap:12px">' +
-      (n ? '<section class="ihero rise"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--ink2)">Menuju ' + n.name + '</div><div style="font-size:44px;font-weight:800;line-height:1.1">' + n.label + '</div><div id="cd" style="font-size:14px;color:var(--ink2)">' + countdown(n) + '</div>' + (sub ? '<div class="isub">' + esc(sub) + '</div>' : '') + '</div><div class="lively" style="line-height:0;align-self:flex-end">' + char('ma', 'berdiri', 150, 'Ma') + '</div></section>' : '') +
+      (n ? '<section class="ihero rise"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--ink2)">Menuju ' + n.name + '</div><div style="font-size:44px;font-weight:800;line-height:1.1">' + n.label + '</div><div class="cdrow" id="cd" role="timer" aria-label="' + countdown(n) + '">' + cdHTML(n) + '</div>' + (sub ? '<div class="isub">' + esc(sub) + '</div>' : '') + '</div><div class="lively" style="line-height:0;align-self:flex-end">' + char('ma', 'berdiri', 150, 'Ma') + '</div></section>' : '') +
       '<section class="card ptimes"><ul>' + rows + '</ul></section>' +
       '<p class="kemenag">Metode Kemenag RI (Subuh 20°, Isya 18°). Bisa berbeda 1–2 menit dengan jadwal masjid setempat.' + (native ? '' : ' Notifikasi adzan hanya ada di aplikasi FaMa (APK).') + '</p>' +
       '<section class="row" style="gap:10px"><a class="card" href="#/dzikir/pagi" style="flex:1;color:var(--ink);background:#FFF7E6;border-color:#F1DFB5">' + ic('sun', 24, '#9A6A00') + '<b style="display:block;margin-top:6px">Dzikir pagi</b><span class="muted" style="font-size:12px">' + (dzDay().pagiOk ? 'Sudah dibaca' : 'Belum dibaca') + '</span></a><a class="card" href="#/dzikir/petang" style="flex:1;color:var(--ink);background:var(--tint)">' + ic('moon', 24, '#54409F') + '<b style="display:block;margin-top:6px">Dzikir petang</b><span class="muted" style="font-size:12px">' + (dzDay().petangOk ? 'Sudah dibaca' : 'Belum dibaca') + '</span></a></section>' +
@@ -1167,7 +1335,14 @@
       '<p class="muted" style="font-size:12px;text-align:center;margin:0">Pengingat dzikir dan Al-Kahfi ada di menu Atur.</p>' +
       '</div></div>' + nav('#/ibadah'));
     bindLoc();
-    tick = setInterval(function () { var el = document.getElementById('cd'), nn = nextPrayer(); if (el && nn) el.textContent = countdown(nn); }, 30000);
+    var lastNext = n && n.key;
+    tick = setInterval(function () {
+      var el = document.getElementById('cd'), nn = nextPrayer(); if (!el || !nn) return;
+      if (nn.key !== lastNext) { ibadah(); return; }
+      var c = cdParts(nn), bs = el.querySelectorAll('.cdb b');
+      for (var k = 0; k < 3; k++) if (bs[k].textContent !== c[k]) { bs[k].textContent = c[k]; if (k === 2 && !REDUCE) { bs[k].classList.remove('tk'); void bs[k].offsetWidth; bs[k].classList.add('tk'); } }
+      if (c[2] === '00') el.setAttribute('aria-label', countdown(nn));
+    }, 1000);
     $app.querySelector('.screen').addEventListener('click', function (e) {
       var b = e.target.closest('[data-adzan]');
       if (b) { var k = b.dataset.adzan; st.adzan[k] = !st.adzan[k]; save(); syncAdzan(); b.setAttribute('aria-checked', st.adzan[k]); toast('Adzan ' + b.getAttribute('aria-label').replace('Adzan ', '') + (st.adzan[k] ? ' dinyalakan' : ' dimatikan')); return; }
@@ -1558,6 +1733,7 @@
       tick: function (i) { tone(N(i % 12), 0, 0.07, 'triangle', 0.1); },
       win: function () { [0, 4, 7, 12].forEach(function (x, i) { bell(N(x), i * 0.12, 0.3, 0.2); }); [0, 4, 7].forEach(function (x) { bell(N(x + 12), 0.5, 0.9, 0.12); }); },
       done: function () { [0, 7, 12].forEach(function (x, i) { bell(N(x), i * 0.1, 0.3, 0.18); }); },
+      tring: function () { [24, 28, 31, 36].forEach(function (x, i) { bell(N(x), i * 0.055, 0.9, 0.13); }); tone(N(43), 0.24, 1.1, 'sine', 0.04); [0, 7, 12].forEach(function (x) { bell(N(x + 12), 0.3, 1.2, 0.07); }); },
       soft: function () { [7, 4, 0].forEach(function (x, i) { bell(N(x), i * 0.16, 0.34, 0.14); }); }
     };
     function haptic(pat) {
@@ -1670,7 +1846,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var cols = ['#6A55C2', '#D9A0A4', '#E2B33C', '#A9BFA8', '#CBBDEB'], h = '';
     for (var i = 0; i < 36; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + cols[i % 5] + ';animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.4).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
-    var c = document.createElement('div'); c.className = 'confetti'; c.innerHTML = h; host.appendChild(c);
+    var c = document.createElement('div'); c.className = 'confetti' + (host === document.body ? ' fixed' : ''); c.innerHTML = h; host.appendChild(c);
     setTimeout(function () { c.remove(); }, 3600);
   }
   function maReact(kind) { var mc = $app.querySelector('#gma .fmc'); if (!mc || !mc._char) return; var c = mc._char; if (c.useVid && kind !== 'nod') c.react(kind === 'hop' ? 'senang' : 'sedih', kind === 'hop' && $app.querySelector('.pkb') ? 2600 : 0); else c.play(kind); }
@@ -1917,9 +2093,22 @@
     var hb = e.target.closest('[data-hback]'); if (hb) { e.preventDefault(); goBack(hb.dataset.hback); return; }
     var rp = e.target.closest('a[data-rep]'); if (rp) { e.preventDefault(); location.replace(rp.getAttribute('href')); }
   });
+  var exitAt = 0;
+  function exitHint() {
+    var el = document.getElementById('exitp');
+    if (!el) { el = document.createElement('div'); el.id = 'exitp'; el.className = 'exitp'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.innerHTML = '<img src="img/logo-fama.png" alt="" width="30" height="28"><span><b>Mau keluar dari FaMa?</b><br>Tekan kembali sekali lagi</span><i></i>';
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('in'); }, 2000);
+  }
   window.FaMaBack = function () {
     if (sheetEl) { closeSheet(); return true; }
     var ov = document.querySelector('.overlay'); if (ov) { ov.remove(); return true; }
+    var h = location.hash;
+    if (h === '' || h === '#' || h === '#/') {
+      if (Date.now() - exitAt < 2000) { if (window.FaMaNative && window.FaMaNative.exitApp) window.FaMaNative.exitApp(); return true; }
+      exitAt = Date.now(); exitHint(); if (typeof FX !== 'undefined') FX.buzz('15'); return true;
+    }
     return false;
   };
   window.FaMaBridge = { event: function (type, payload) { if (bridgeOn[type]) bridgeOn[type](payload); } };

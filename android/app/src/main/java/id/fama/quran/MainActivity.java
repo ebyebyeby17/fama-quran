@@ -143,6 +143,41 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Keluar dari aplikasi (dipanggil setelah anak menekan kembali dua kali di beranda). */
+        @JavascriptInterface
+        public void exitApp() { runOnUiThread(MainActivity.this::finish); }
+
+        /** Data jadwal sholat dan target untuk widget layar utama. */
+        @JavascriptInterface
+        public void updateWidget(final String json) { FamaWidget.save(getApplicationContext(), json); }
+
+        /** Membagikan gambar PNG (base64) ke WhatsApp; bila WhatsApp tidak ada, ke pilihan aplikasi lain. */
+        @JavascriptInterface
+        public void shareImage(final String b64, final String text) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] data = android.util.Base64.decode(b64.substring(b64.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                    java.io.File dir = new java.io.File(getCacheDir(), "share");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, "fama-ayat.png");
+                    java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                    o.write(data); o.close();
+                    Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/" + f.getName() + "?t=" + System.currentTimeMillis());
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    send.setClipData(android.content.ClipData.newRawUri("fama", uri));
+                    String[] pk = {"com.whatsapp", "com.whatsapp.w4b"};
+                    for (String k : pk) {
+                        try { getPackageManager().getPackageInfo(k, 0); startActivity(new Intent(send).setPackage(k)); return; } catch (Exception ignored) { }
+                    }
+                    startActivity(Intent.createChooser(send, "Bagikan ayat"));
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(MainActivity.this, "Gagal membagikan gambar", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         /** Getar singkat untuk umpan balik game. pola: "20" atau "30,40,30" (ms getar, jeda, getar). */
         @JavascriptInterface
         public void haptic(final String pattern) {
@@ -395,7 +430,8 @@ public class MainActivity extends Activity {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("(window.FaMaBack && window.FaMaBack()) ? 1 : 0", v -> {
             if ("1".equals(v)) return;
-            if (web.canGoBack()) web.goBack(); else finish();
+            if (web.canGoBack()) web.goBack();
+            else web.evaluateJavascript("(function(){var h=location.hash;if(h===''||h==='#/'||h==='#'){return 0}location.hash='#/';return 1})()", r -> { if (!"1".equals(r)) finish(); });
         });
     }
 

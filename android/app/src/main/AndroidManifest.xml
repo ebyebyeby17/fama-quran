@@ -18,6 +18,8 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
     </queries>
 
     <application
@@ -39,6 +41,13 @@
             </intent-filter>
         </activity>
         <activity android:name=".ReaderActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:configChanges="orientation|screenSize" />
+        <receiver android:name=".FamaWidget" android:exported="false" android:label="FaMa: Jadwal sholat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fama_info" />
+        </receiver>
+        <provider android:name=".ShareProvider" android:authorities="id.fama.quran.share" android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".AdzanReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

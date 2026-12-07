@@ -36,8 +36,8 @@ Setiap ada perubahan di folder ini, GitHub otomatis merakit APK baru (tab **Acti
 - Terjemah per kata: quran.com
 - Murottal: [everyayah.com](https://everyayah.com)
 - Dzikir pagi dan petang: [dua-dhikr](https://github.com/fitrahive/dua-dhikr) (MIT)
-- Rekaman adzan: [Kiwifu/adhan-mp3](https://github.com/Kiwifu/adhan-mp3) dan [achaudhry/adhan](https://github.com/achaudhry/adhan) (untuk pemakaian pribadi)
-- Tata letak mushaf 15 baris: [zonetecde/mushaf-layout](https://github.com/zonetecde/mushaf-layout) (data quran.com)
+- Rekaman adzan: milik FaMa Universe
+- Huruf mushaf Madinah cetakan 1405 H (font per halaman KFGQPC, diunduh saat dibuka) dan tata letak 15 baris: [zonetecde/mushaf-layout](https://github.com/zonetecde/mushaf-layout) (data quran.com)
 - Tafsir Ibnu Katsir: dibuka langsung dari [daaralatsarindonesia.com](https://daaralatsarindonesia.com)
 - Huruf Latin: Lexend (SIL Open Font License)
 

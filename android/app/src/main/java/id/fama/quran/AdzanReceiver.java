@@ -36,12 +36,12 @@ public class AdzanReceiver extends BroadcastReceiver {
 
     /** Satu kanal notifikasi per suara, karena suara kanal tidak bisa diubah setelah dibuat. */
     static String ensureChannel(Context ctx, String kind, String sound) {
-        String id = "adzan".equals(kind) ? "adzan3_" + sound : "pengingat";
+        String id = "adzan".equals(kind) ? "adzan4_" + sound : "pengingat";
         if (Build.VERSION.SDK_INT < 26) return id;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(id) != null) return id;
         // bersihkan kanal versi lama yang suaranya sudah tidak dipakai
-        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || "adzan".equals(oid)) nm.deleteNotificationChannel(oid); }
+        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || oid.startsWith("adzan3_") || "adzan".equals(oid)) nm.deleteNotificationChannel(oid); }
         String name = "adzan".equals(kind) ? "Adzan (" + sound + ")" : "Pengingat dzikir dan Al-Kahfi";
         NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();

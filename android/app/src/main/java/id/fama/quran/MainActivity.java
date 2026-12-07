@@ -193,11 +193,16 @@ public class MainActivity extends Activity {
                 if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
             }
         } catch (SecurityException ignored) { }
-        if (best != null && System.currentTimeMillis() - best.getTime() < 30 * 60 * 1000L) { sendLocation(best); return; }
-        final Location fallback = best;
+        // pakai lokasi terakhir hanya kalau masih baru dan cukup akurat
+        if (best != null && System.currentTimeMillis() - best.getTime() < 5 * 60 * 1000L && best.hasAccuracy() && best.getAccuracy() <= 150) { sendLocation(best); return; }
+        final Location[] keep = {best};
         final boolean[] done = {false};
         final LocationListener ll = new LocationListener() {
-            @Override public void onLocationChanged(Location l) { if (done[0]) return; done[0] = true; lm.removeUpdates(this); sendLocation(l); }
+            @Override public void onLocationChanged(Location l) {
+                if (done[0]) return;
+                if (keep[0] == null || !keep[0].hasAccuracy() || (l.hasAccuracy() && l.getAccuracy() < keep[0].getAccuracy()) || l.getTime() - keep[0].getTime() > 60000) keep[0] = l;
+                if (l.hasAccuracy() && l.getAccuracy() <= 60) { done[0] = true; lm.removeUpdates(this); sendLocation(l); }
+            }
             @Override public void onStatusChanged(String p, int s, Bundle b) { }
             @Override public void onProviderEnabled(String p) { }
             @Override public void onProviderDisabled(String p) { }
@@ -209,16 +214,34 @@ public class MainActivity extends Activity {
         ui.postDelayed(() -> {
             if (done[0]) return;
             done[0] = true; lm.removeUpdates(ll);
-            if (fallback != null) sendLocation(fallback); else sendEvent("location-error", "gps");
-        }, 20000);
+            if (keep[0] != null) sendLocation(keep[0]); else sendEvent("location-error", "gps");
+        }, 15000);
     }
 
-    private void sendLocation(Location l) {
+    /** Kirim koordinat, lalu nama kelurahan/kecamatan dari Geocoder bawaan Android. */
+    private void sendLocation(final Location l) {
         lastLoc = l;
-        sendEvent("location", "{\"lat\":" + l.getLatitude() + ",\"lng\":" + l.getLongitude() + "}");
+        new Thread(() -> {
+            org.json.JSONObject o = new org.json.JSONObject();
+            try {
+                o.put("lat", l.getLatitude()); o.put("lng", l.getLongitude());
+                if (l.hasAccuracy()) o.put("acc", Math.round(l.getAccuracy()));
+                if (android.location.Geocoder.isPresent()) {
+                    java.util.List<android.location.Address> as = new android.location.Geocoder(this, new java.util.Locale("id", "ID")).getFromLocation(l.getLatitude(), l.getLongitude(), 1);
+                    if (as != null && !as.isEmpty()) {
+                        android.location.Address ad = as.get(0);
+                        o.put("kel", ad.getSubLocality() == null ? "" : ad.getSubLocality());
+                        o.put("kec", ad.getLocality() == null ? "" : ad.getLocality());
+                        o.put("kota", ad.getSubAdminArea() == null ? "" : ad.getSubAdminArea());
+                        o.put("prov", ad.getAdminArea() == null ? "" : ad.getAdminArea());
+                    }
+                }
+            } catch (Exception ignored) { }
+            final String js = o.toString();
+            ui.post(() -> sendEvent("location", js));
+        }).start();
     }
 
-    /* ---------- kompas ---------- */
     private void compassOn() {
         if (sensors == null) sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         Sensor rv = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);

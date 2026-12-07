@@ -1353,7 +1353,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.2';
+  var APPV = '2.3';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1831,13 +1831,14 @@
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#EEE8F7" stroke-width="' + sw + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
   }
   function gameMenu() {
-    var mine = myScope(), scope = st.gscope === 'mine' && mine ? 'mine' : (st.gscope === 'all' ? 'all' : 'j30');
+    if (st.gscope === 'all') { st.gscope = 'juz'; st.gjuz = JUZ_START.map(function (x, i) { return i + 1; }); save(); }
+    var mine = myScope(), scope = st.gscope === 'mine' && mine ? 'mine' : 'juz';
     var dg = dailyGame(), dDone = st.daily && st.daily.day === today();
     var played = GAMES.filter(function (g) { return gStat(g[0]).played; });
     view('<div class="screen ghub" style="padding-bottom:110px">' +
       '<header class="ghead"><a class="gback" href="#/setor" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Halo' + (st.name ? ', ' + esc(st.name) : '') + '!</div><h1>Mau main apa hari ini?</h1></div>' + starPill(st.stars) + '</header>' +
-      '<section class="pad"><a class="gdaily" href="#/game/' + dg[0] + '?harian=1"><div class="gdtxt"><span class="gtag">' + (dDone ? ic('check', 13, '#fff') + 'Selesai hari ini' : 'Tantangan hari ini') + '</span><b>' + dg[1] + '</b><span>10 soal dari ' + (scope === 'mine' ? 'hafalanmu' : scope === 'all' ? 'semua surah' : 'Juz 30') + '. Selesaikan untuk bonus 3 bintang.</span><span class="gbtn">' + (dDone ? 'Main lagi' : 'Mulai') + '</span></div><div class="gdchar">' + char('fa', 'sorak', 168, 'Fa bersorak') + '</div></a></section>' +
-      '<div class="pad"><div class="gsec">Ayat diambil dari</div><div class="seg" role="radiogroup" aria-label="Sumber ayat"><button role="radio" data-sc="j30" aria-selected="' + (scope === 'j30') + '">Juz 30</button>' + (mine ? '<button role="radio" data-sc="mine" aria-selected="' + (scope === 'mine') + '">Hafalanku</button>' : '') + '<button role="radio" data-sc="all" aria-selected="' + (scope === 'all') + '">Semua</button></div></div>' +
+      '<section class="pad"><a class="gdaily" href="#/game/' + dg[0] + '?harian=1"><div class="gdtxt"><span class="gtag">' + (dDone ? ic('check', 13, '#fff') + 'Selesai hari ini' : 'Tantangan hari ini') + '</span><b>' + dg[1] + '</b><span>10 soal dari ' + (scope === 'mine' ? 'hafalanmu' : juzLabel()) + '. Selesaikan untuk bonus 3 bintang.</span><span class="gbtn">' + (dDone ? 'Main lagi' : 'Mulai') + '</span></div><div class="gdchar">' + char('fa', 'sorak', 168, 'Fa bersorak') + '</div></a></section>' +
+      '<div class="pad"><div class="gsec">Ayat diambil dari</div><button class="jzpick" data-act="juz" aria-haspopup="dialog"><span class="jzic">' + pic('list', '#B9A8E3', '', 34) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + juzLabel() + '</b><span>Ketuk untuk memilih juz</span></span><span style="display:flex;transform:rotate(180deg)">' + ic('back', 20, '#54409F') + '</span></button></div>' +
       '<div class="pad"><div class="gsec">Pilih permainan</div><div class="gcards">' + GAMES.map(function (g) {
         var s = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : '#/game/' + g[0];
         return '<a class="gcard" href="' + href + '" style="--gc:' + g[5] + ';--gk:' + g[6] + '"><span class="gcart">' + char(g[3], g[4], 118, '') + '</span><b>' + g[1] + '</b><span class="gcs">' + g[2] + '</span>' +
@@ -1848,13 +1849,69 @@
         return '<a class="grow" href="' + (isPk ? '#/pilihkata' : '#/game/' + g[0]) + '"><span class="grav" style="background:' + g[5] + '">' + char(g[3], g[4], 46, '') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><span>' + s.played + (isPk ? ' ayat disusun' : 'x dimainkan') + '</span></span><span class="grr">' + gRing(pct, 46, g[6]) + '<i>' + (isPk ? s.played : s.best * 10 + '%') + '</i></span></a>';
       }).join('') + '</div></div>' : '') +
       '</div>' + nav('#/setor'));
-    $app.querySelectorAll('[data-sc]').forEach(function (b) { b.addEventListener('click', function () { st.gscope = b.dataset.sc; save(); gameMenu(); }); });
+    $app.querySelector('[data-act="juz"]').addEventListener('click', juzSheet);
   }
-  function scopeList() { var m = myScope(); return st.gscope === 'mine' && m ? m : (st.gscope === 'all' ? (function () { var a = []; for (var i = 1; i <= 114; i++) a.push(i); return a; })() : JUZ30); }
+  /* awal tiap juz: [surah, ayat] (mushaf Madinah) */
+  var JUZ_START = [[1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41], [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1]];
+  var AYC = null; /* jumlah ayat per surah, dari indeks */
+  function gJuz() { var j = (st.gjuz || [30]).filter(function (x) { return x >= 1 && x <= 30; }); return j.length ? j.sort(function (a, b) { return a - b; }) : [30]; }
+  function juzLabel() {
+    if (st.gscope === 'mine' && myScope()) return 'Hafalanku';
+    var j = gJuz(); if (j.length === 30) return 'Semua juz (1 sampai 30)';
+    var parts = [], i = 0;
+    while (i < j.length) { var k = i; while (k + 1 < j.length && j[k + 1] === j[k] + 1) k++; parts.push(k > i + 1 ? j[i] + ' sampai ' + j[k] : k === i + 1 ? j[i] + ', ' + j[k] : '' + j[i]); i = k + 1; }
+    return 'Juz ' + parts.join(', ');
+  }
+  /* rentang ayat yang boleh dipakai: {surah: [dari, sampai]} */
+  var RNG = {};
+  function scopeList() {
+    RNG = {};
+    var m = myScope(); if (st.gscope === 'mine' && m) return m;
+    var out = [];
+    gJuz().forEach(function (j) {
+      var a = JUZ_START[j - 1], b = j < 30 ? JUZ_START[j] : [115, 1];
+      for (var sn = a[0]; sn <= Math.min(114, b[0]); sn++) {
+        var lo = sn === a[0] ? a[1] : 1, hi = sn === b[0] ? b[1] - 1 : (AYC ? AYC[sn - 1] : 999);
+        if (hi < lo) continue;
+        if (RNG[sn]) { RNG[sn][0] = Math.min(RNG[sn][0], lo); RNG[sn][1] = Math.max(RNG[sn][1], hi); } else { RNG[sn] = [lo, hi]; out.push(sn); }
+      }
+    });
+    return out;
+  }
+  function pickA(sn, count) { var r = RNG[sn] || [1, count], lo = Math.max(1, r[0]), hi = Math.min(count, r[1]); return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  function juzSheet() {
+    var sel = {}, mine = myScope(), useMine = st.gscope === 'mine' && !!mine;
+    gJuz().forEach(function (j) { sel[j] = 1; });
+    openSheet('<h2 style="font-size:20px;margin:0 0 4px">Pilih juz</h2><p class="muted" style="font-size:13px;margin:0 0 14px">Boleh pilih lebih dari satu. Soal diambil dari juz yang dipilih.</p>' +
+      (mine ? '<button class="jzmine" data-mine aria-pressed="' + useMine + '">' + ic('star', 18, '#E2B33C', true) + '<span style="flex:1;text-align:left"><b>Hafalanku</b><br><span class="muted" style="font-size:12px">Hanya dari ayat yang pernah kamu setor</span></span><i class="jzck"></i></button>' : '') +
+      '<div class="jzgrid" role="group" aria-label="Daftar juz">' + JUZ_START.map(function (x, i) { return '<button data-jz="' + (i + 1) + '" aria-pressed="' + (!useMine && !!sel[i + 1]) + '"><b>' + (i + 1) + '</b></button>'; }).join('') + '</div>' +
+      '<div class="row" style="gap:10px;margin-top:14px"><button class="btn line" data-jall style="flex:1;height:48px">Pilih semua</button><button class="btn line" data-jclr style="flex:1;height:48px">Kosongkan</button></div>' +
+      '<button class="btn pur block" data-jok style="margin-top:12px;height:54px;border-radius:18px">Simpan</button>');
+    var sh = sheetEl;
+    function paint() {
+      sh.querySelectorAll('[data-jz]').forEach(function (b) { b.setAttribute('aria-pressed', !useMine && !!sel[b.dataset.jz]); });
+      var mb = sh.querySelector('[data-mine]'); if (mb) mb.setAttribute('aria-pressed', useMine);
+      var n = Object.keys(sel).length, ok = sh.querySelector('[data-jok]');
+      ok.disabled = !useMine && !n; ok.textContent = useMine ? 'Simpan: Hafalanku' : n ? 'Simpan: ' + n + ' juz' : 'Pilih minimal 1 juz';
+    }
+    sh.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.jz) { useMine = false; var j = +b.dataset.jz; if (sel[j]) delete sel[j]; else sel[j] = 1; FX.play('tap'); }
+      else if (b.hasAttribute('data-mine')) { useMine = !useMine; FX.play('tap'); }
+      else if (b.hasAttribute('data-jall')) { useMine = false; for (var i = 1; i <= 30; i++) sel[i] = 1; }
+      else if (b.hasAttribute('data-jclr')) { useMine = false; sel = {}; }
+      else if (b.hasAttribute('data-jok')) {
+        st.gscope = useMine ? 'mine' : 'juz'; if (!useMine) st.gjuz = Object.keys(sel).map(Number);
+        save(); closeSheet(); gameMenu(); return;
+      } else return;
+      paint();
+    });
+    paint();
+  }
   function makeQ(type, surahs, data, idx) {
     for (var tries = 0; tries < 40; tries++) {
       var s = pick(surahs), d = data[s]; if (!d) continue;
-      var a = 1 + Math.floor(Math.random() * d.count), text = d.ayat[a - 1], ws = arWords(text);
+      var a = pickA(s, d.count), text = d.ayat[a - 1], ws = arWords(text);
       if (type === 'lengkapi') {
         if (ws.length < 3) continue;
         var cand = ws.map(function (w, i) { return i; }).filter(function (i) { return nrm(ws[i]).length >= 3; });
@@ -1934,7 +1991,7 @@
       var qs = [], used = {};
       for (var t = 0; t < 80 && qs.length < ROUNDS; t++) {
         var sn = pick(need), d = data[sn]; if (!d) continue;
-        var a = 1 + Math.floor(Math.random() * d.count), key = sn + ':' + a; if (used[key]) continue;
+        var a = pickA(sn, d.count), key = sn + ':' + a; if (used[key]) continue;
         if (isAyat) {
           if (a >= d.count) continue;
           var tw = M.splitAyah(d.ayat[a]); if (tw.length < 2 || tw.length > 14) continue;

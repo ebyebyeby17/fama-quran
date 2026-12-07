@@ -248,7 +248,7 @@
       '<section class="hero"><header class="row"><span style="width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + logo(38) + '</span>' + '<div style="flex:1"><div style="font-size:13px;color:var(--ink2)">' + hi + '</div><h1 style="font-size:20px;font-weight:700">Yuk setor hari ini</h1></div></header>' +
       '<div style="position:relative;width:280px;height:160px;margin-top:14px">' + gauge(done, st.target) +
       '<div style="position:absolute;left:0;right:0;bottom:4px;text-align:center"><div style="font-size:12px;font-weight:600;color:var(--ink2)">Target hari ini</div><div style="font-size:38px;font-weight:800;line-height:1.1">' + done + '<span style="font-size:20px;font-weight:600;color:var(--ink2)"> / ' + st.target + ' ayat</span></div></div></div>' +
-      '<div style="position:absolute;right:18px;top:56px">' + char('fa', 'mushaf', 178, 'Fa memegang mushaf') + '</div>' + week() + '</section>' +
+      '<div class="hduo" style="position:absolute;right:6px;top:52px">' + char('fa', 'mushaf', 176, 'Fa memegang mushaf') + char('ma', 'telunjuk', 168, 'Ma') + '</div>' + week() + '</section>' +
       cont + dueCard + prayerCard() + dzikirCards() +
       '<nav class="tiles rise d4" aria-label="Pilihan" style="margin:18px 20px 0">' +
       tile('#/setor', 'Setor suara', 'mic', 'var(--roseT)') + tile('#/hal/' + (st.lastPage || 1), 'Mushaf', 'book', 'var(--tint)') + tile('#/game', 'Game', 'puzzle', 'var(--sageT)') + tile('#/tuhfah', 'Tuhfah', 'scroll', '#FFF4DA') +
@@ -690,7 +690,7 @@
     }).join('');
     view('<div class="screen full">' + topbar('Hasil setoran', esc(sess.s.latin), '#/setor') +
       '<section style="position:relative;height:230px"><div class="glow" aria-hidden="true"></div><div style="position:absolute;left:0;right:0;top:60px;text-align:center"><div class="pop d2" style="font-size:64px;font-weight:800;line-height:1;color:var(--pur2)">+' + ok + '</div><div style="font-size:14px;font-weight:600;margin-top:4px">bintang baru</div></div>' +
-      '<div style="position:absolute;right:20px;top:40px">' + char('fa', ok ? 'sorak' : 'mushaf', 200, ok ? 'Fa merayakan' : 'Fa menyemangati', ok ? STARS : '') + '</div></section>' +
+      '<div style="position:absolute;right:20px;top:40px">' + char('fa', ok ? 'senang' : 'mushaf', 200, ok ? 'Fa merayakan' : 'Fa menyemangati', ok ? STARS : '') + '</div></section>' +
       '<div class="pad" style="text-align:center"><h2 style="font-size:22px;font-weight:800">' + title + '</h2><p class="muted" style="margin:6px 0 0;font-size:14px">' + (weak.length ? 'Ayat ' + weak.join(', ') + ' kita ulang lagi, ya.' : 'Hafalanmu kuat. Fa ikut senang!') + '</p></div>' +
       '<section class="pad" style="margin-top:14px"><div class="row" style="gap:8px"><div class="stat" style="flex:1;background:var(--redT)"><b style="color:#8F1F33">' + tj + '</b><span>Lahn jali<br>kata salah atau terlewat</span></div><div class="stat" style="flex:1;background:#FFF1D6"><b style="color:#7A5300">' + tk + '</b><span>Lahn khafi<br>salah kecil, tetap lancar</span></div></div></section>' +
       '<div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--sageT)"></i>Benar</span><span><i class="sw" style="background:#FFF1D6;box-shadow:inset 0 -3px 0 #B7791F"></i>Khafi</span><span><i class="sw" style="background:var(--redT);box-shadow:inset 0 -3px 0 var(--red)"></i>Jali</span><span><i class="sw" style="border:2px dashed var(--red)"></i>Terlewat</span><span><i class="sw" style="background:var(--tint);box-shadow:inset 0 -3px 0 var(--lav2)"></i>Dibantu</span></div>' +
@@ -1086,7 +1086,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '1.7';
+  var APPV = '1.8';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1625,12 +1625,12 @@
     var c = document.createElement('div'); c.className = 'confetti'; c.innerHTML = h; host.appendChild(c);
     setTimeout(function () { c.remove(); }, 3600);
   }
-  function maReact(kind) { var mc = $app.querySelector('#gma .fmc'); if (mc && mc._char) mc._char.play(kind); }
+  function maReact(kind) { var mc = $app.querySelector('#gma .fmc'); if (!mc || !mc._char) return; var c = mc._char; if (c.useVid && kind !== 'nod') c.react(kind === 'hop' ? 'senang' : 'sedih', kind === 'hop' && $app.querySelector('.pkb') ? 2600 : 0); else c.play(kind); }
   function gResult(o) {
     var tier = o.score === o.total ? ['Sempurna!', 'Semua jawaban benar. Masya Allah, hafalanmu kuat sekali.'] : o.score >= o.total * 0.7 ? ['Hebat!', 'Sedikit lagi sempurna. Ulangi ayat yang tadi keliru, ya.'] : o.score >= o.total * 0.4 ? ['Bagus!', 'Kamu sudah di jalan yang benar. Main lagi supaya makin hafal.'] : ['Ayo coba lagi', 'Tidak apa-apa. Ulangi hafalannya dulu, lalu main lagi.'];
     var good = o.score >= o.total * 0.7;
     view('<div class="screen gres"><div class="gburst" aria-hidden="true"></div><header class="gqtop"><a class="gback" href="#/game" aria-label="Tutup">' + ic('close', 20, '#54409F') + '</a><span></span>' + starPill(st.stars) + '</header>' +
-      '<div class="grchar">' + char('fa', good ? 'sorak' : 'mushaf', 230, 'Fa') + '</div>' +
+      '<div class="grchar">' + char('fa', good ? 'senang' : (o.score < o.total * 0.4 ? 'sedih' : 'mushaf'), 230, good ? 'Fa senang' : 'Fa') + '</div>' +
       '<section class="grcard"><h1>' + tier[0] + '</h1><p>' + tier[1] + '</p>' +
       '<div class="grstats"><div><b>' + o.score + '/' + o.total + '</b><span>Benar</span></div><div><b>' + o.best + 'x</b><span>Beruntun</span></div><div><b class="gold">+' + o.earned + '</b><span>Bintang</span></div></div>' +
       (o.daily ? '<div class="grbonus">' + ic('star', 15, '#E2B33C', true) + 'Bonus tantangan harian +3</div>' : '') +
@@ -1639,7 +1639,7 @@
     if (sb && !REDUCE && o.score > 0) { sb.textContent = '0/' + o.total; var iv = setInterval(function () { k++; sb.textContent = k + '/' + o.total; FX.play('tick', k + 2); if (k >= o.score) { clearInterval(iv); fin(); } }, 110); } else fin();
     function fin() {
       FX.play(good ? 'win' : 'soft'); FX.buzz(good ? '20,60,20,60,40' : '20');
-      if (good) { var fc = $app.querySelector('.grchar .fmc'); if (fc && fc._char) fc._char.play('hop'); confetti($app.querySelector('.screen')); }
+      if (good) { var fc = $app.querySelector('.grchar .fmc'); if (fc && fc._char) fc._char.anim('hop', 950); confetti($app.querySelector('.screen')); }
     }
     document.querySelector('[data-act="again"]').addEventListener('click', o.again);
   }

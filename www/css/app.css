@@ -585,3 +585,12 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .mpage.plain.night .mtext{color:#EEE8FA}.mpage.plain.night .mpt,.mpage.plain.night .mpb{color:#B9A8E3}
 .mpage.plain.night .mshb rect,.mpage.plain.night .mshb path{stroke:#CBBDEB}.mpage.plain.night .mshb rect[fill="#FFFEFB"]{fill:#221C36}
 .mpage.plain.night .msh .ar,.mpage.plain.night .mbs{color:#EEE8FA}
+
+/* ---------- v2.5: menu Lainnya ringkas (4 kolom, tanpa gulir) ---------- */
+.hmore .hmgrid{grid-template-columns:repeat(4,1fr);gap:8px}
+.hmore .hmi{min-height:0;padding:12px 4px 10px;gap:6px;border-radius:20px;font-size:11.5px;line-height:1.25}
+.hmore .hclose{margin-top:14px;height:44px}
+@media (max-width:340px){.hmore .hmgrid{grid-template-columns:repeat(3,1fr)}}
+.hmore .hmgrid{align-content:start;grid-auto-rows:auto}.hmore .hmi{height:auto;justify-content:flex-start;align-self:start;aspect-ratio:auto}
+.hmore .hmi span{width:auto;height:auto;background:none;border-radius:0;display:block;text-align:center}
+.hmore .hmi{align-self:stretch}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_bg_light" android:padding="12dp">
+    <ImageView android:layout_width="wrap_content" android:layout_height="18dp" android:adjustViewBounds="true" android:src="@drawable/fama_wordmark" android:contentDescription="FaMa Qur\'an" />
+    <TextView android:id="@+id/w_loc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="" android:textSize="10sp" android:textColor="#4A3F6B" android:fontFamily="@font/lexend" android:maxLines="1" android:ellipsize="end" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/w_next" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Jadwal sholat" android:textSize="15sp" android:textStyle="bold" android:textColor="#2A2240" android:fontFamily="@font/lexend" android:maxLines="1" />
+    <TextView android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--:--" android:textSize="12sp" android:textColor="#4A3F6B" android:fontFamily="@font/lexend" />
+    <Chronometer android:id="@+id/w_cd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold" android:textColor="#54409F" android:fontFamily="@font/lexend" />
+</LinearLayout>

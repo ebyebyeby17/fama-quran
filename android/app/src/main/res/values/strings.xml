@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FaMa Qur\'an</string>
-    <string name="widget_desc">Sholat berikutnya, hitung mundur, dan target hafalan</string>
+    <string name="widget_desc">Gaya gelap: sholat berikutnya, hitung mundur, tanggal Hijriah, jadwal hari ini</string>
+    <string name="widget_desc_light">Gaya terang: tanggal Hijriah, hitung mundur besar, jadwal dengan ikon waktu</string>
 </resources>

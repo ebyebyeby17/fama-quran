@@ -393,7 +393,7 @@
     ];
   }
   function moreSheet() {
-    openSheet('<div class="hmore"><div class="hmgrid">' + moreItems().map(function (x) { return '<a class="hmi" href="' + x[0] + '" style="background:' + x[3] + ';color:' + x[6] + '">' + pic(x[2], x[4], x[5] || x[4], 58) + '<span>' + x[1] + '</span></a>'; }).join('') + '</div><button class="hclose" data-close>Tutup ' + ic('close', 16, '#fff') + '</button></div>');
+    openSheet('<div class="hmore"><div class="hmgrid">' + moreItems().map(function (x) { return '<a class="hmi" href="' + x[0] + '" style="background:' + x[3] + ';color:' + x[6] + '">' + pic(x[2], x[4], x[5] || x[4], 40) + '<span>' + x[1] + '</span></a>'; }).join('') + '</div><button class="hclose" data-close>Tutup ' + ic('close', 16, '#fff') + '</button></div>');
     document.querySelectorAll('.hmi').forEach(function (l) { l.addEventListener('click', function () { closeSheet(); }); });
   }
   function home() {
@@ -1394,7 +1394,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.4.1';
+  var APPV = '2.5';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

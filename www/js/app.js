@@ -94,7 +94,7 @@
   function topbar(title, sub, backHref, right) {
     return '<header class="topbar"><a class="iconbtn" style="background:var(--tint)" href="' + (backHref || '#/') + '" aria-label="Kembali">' + ic('back', 22) + '</a><div style="flex:1;min-width:0"><h1>' + title + '</h1>' + (sub ? '<div class="muted" style="font-size:12px">' + sub + '</div>' : '') + '</div>' + (right || '') + '</header>';
   }
-  function view(html) { stopAll(); document.querySelectorAll('.vidov').forEach(function (o) { o.remove(); }); $app.innerHTML = html; window.scrollTo(0, 0); hydrate(); }
+  function view(html) { stopAll(); document.querySelectorAll('.vidov,#mmini').forEach(function (o) { o.remove(); }); $app.innerHTML = html; window.scrollTo(0, 0); hydrate(); }
   function hydrate() { if (window.FaMaChar) FaMaChar.hydrate($app); }
   function loadingView(text) { $app.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>' + text + '</div>'; }
   function errorView(text) {
@@ -312,9 +312,9 @@
         '<div style="flex:1;min-width:0"><div class="mlab">Progres tahsin</div><div class="mbig">' + S.n + ' <small>/ 604 halaman</small></div>' +
         '<div class="mchips"><span>' + ic('book', 13, '#54409F') + S.today + ' hlm hari ini</span><span>' + ic('flame', 13, '#54409F') + S.streak + ' hari rutin</span></div></div></div>' +
         '<div class="mcont"><div style="flex:1;min-width:0"><div class="mlab">Terakhir dibaca</div><b class="mlast">' + esc(idx[lastS - 1][2]) + ' · hlm ' + lp + '</b></div><a class="btn ink" href="#/hal/' + lp + '" style="height:44px;font-size:14px;padding:0 16px">Lanjutkan</a></div>' +
-        '<div class="mmini"><span class="mmr">' + ring(S.pct, 36, 5) + '</span><span style="flex:1;min-width:0"><b>' + S.n + '/604 hlm</b> · ' + esc(idx[lastS - 1][2]) + ' hlm ' + lp + '</span><a class="btn ink" href="#/hal/' + lp + '" style="height:36px;font-size:13px;padding:0 12px">Lanjut</a></div></section>';
-      view('<div class="screen" style="padding-bottom:110px"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800;flex:1">Mushaf</h1><a class="btn soft" style="height:40px;font-size:13px;padding:0 12px" href="#/hal/1">' + ic('pages', 16) + 'Buka hlm 1</a></header>' +
-        '<div class="msticky">' + hero + '</div>' +
+        '</section><div class="mmini" id="mmini" aria-hidden="true"><span class="mmr">' + ring(S.pct, 36, 5) + '</span><span style="flex:1;min-width:0"><b>' + S.n + '/604 hlm</b> · ' + esc(idx[lastS - 1][2]) + ' hlm ' + lp + '</span><a class="btn ink" href="#/hal/' + lp + '" style="height:36px;font-size:13px;padding:0 12px">Lanjut</a></div>';
+      view('<div class="screen" style="padding-bottom:110px"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800;flex:1">Mushaf</h1></header>' +
+        '<div class="pad">' + hero + '</div>' +
         '<div class="pad" style="margin-top:14px"><label class="sr" for="q">Cari surah</label><input id="q" type="search" placeholder="Cari nama atau nomor surah" autocomplete="off"></div>' +
         '<div class="pad"><div class="seg" role="tablist" aria-label="Tampilan"><button role="tab" data-tab="surah" aria-selected="' + (tab === 'surah') + '">Surah</button><button role="tab" data-tab="juz" aria-selected="' + (tab === 'juz') + '">Juz</button></div></div>' +
         '<div class="pad mgrid" id="lst"></div></div>' + nav('#/surah'));
@@ -342,7 +342,13 @@
       });
       draw();
       var h = document.getElementById('mhero');
-      var onS = function () { if (!document.body.contains(h)) { window.removeEventListener('scroll', onS); return; } h.classList.toggle('compact', window.scrollY > 70); };
+      var mini = document.getElementById('mmini');
+      document.body.appendChild(mini);
+      var onS = function () {
+        if (!document.body.contains(h)) { window.removeEventListener('scroll', onS); if (mini.parentNode) mini.remove(); return; }
+        var show = h.getBoundingClientRect().bottom < 40;
+        mini.classList.toggle('on', show); mini.setAttribute('aria-hidden', !show);
+      };
       window.addEventListener('scroll', onS, { passive: true }); onS();
     }).catch(function () { errorView('Mushaf gagal dimuat.'); });
   }
@@ -659,7 +665,8 @@
 
   /* ---------- layar: pengaturan ---------- */
   function atur() {
-    view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800">Pengaturan</h1></header><div class="pad" style="display:flex;flex-direction:column;gap:16px">' +
+    view('<div class="screen"><div class="onbv sm"><video id="aturv" src="img/fama-intro.mp4" poster="img/fama-intro.jpg" muted playsinline preload="auto" width="1280" height="720" aria-label="Fa dan Ma membaca Al-Qur\'an"></video></div>' +
+      '<div class="atit"><h1>Pengaturan</h1><p>Atur FaMa sesuai kebutuhanmu</p></div><div class="pad" style="display:flex;flex-direction:column;gap:16px">' +
       '<div><label class="lbl" for="nm">Nama panggilan</label><input id="nm" type="text" maxlength="20" value="' + esc(st.name) + '" placeholder="Nama panggilanmu"></div>' +
       '<div><label class="lbl" for="tg">Target ayat lancar per hari</label><select id="tg">' + [3, 5, 7, 10, 15].map(function (v) { return '<option value="' + v + '"' + (v === st.target ? ' selected' : '') + '>' + v + ' ayat</option>'; }).join('') + '</select></div>' +
       '<div><label class="lbl" for="qr">Suara murottal</label><select id="qr">' + QARI.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === st.qari ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>' +
@@ -671,6 +678,7 @@
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
     document.getElementById('qr').addEventListener('change', function (e) { st.qari = e.target.value; save(); playAyat(1, [1], 0, 1); toast('Contoh suara: ' + qariName()); });
     var testing = false;
+    var av = document.getElementById('aturv'); if (av && !matchMedia('(prefers-reduced-motion: reduce)').matches) { av.loop = false; av.play().catch(function () {}); }
     pvOn = null; bridgeOn.preview = function (pl) { pvState(pl && pl !== 'end' ? pl : null); };
     $app.querySelector('.screen').addEventListener('click', function (e) {
       var rm = e.target.closest('[data-rem]');

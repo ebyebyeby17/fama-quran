@@ -25,7 +25,7 @@
     iqlab: { name: 'Iqlab', fam: 'hijau', info: 'Nun mati atau tanwin bertemu ب. Bunyi nun berubah menjadi mim dan berdengung.' },
     idghamBila: { name: 'Idgham bilaghunnah', fam: 'abu', info: 'Nun mati atau tanwin bertemu ل atau ر. Nunnya tidak dibaca dan tidak berdengung.' },
     qalqalah: { name: 'Qalqalah', fam: 'biru', info: 'Huruf ق ط ب ج د yang mati. Dibaca memantul.' },
-    madJaiz: { name: 'Mad jaiz munfashil', fam: 'oranye', info: 'Tanda mad di akhir kata, lalu kata berikutnya diawali hamzah. Panjang 2, 4, atau 5 harakat.' },
+    madJaiz: { name: 'Mad jaiz (boleh dipanjangkan)', fam: 'oranye', info: 'Mad jaiz munfashil: tanda mad di akhir kata lalu kata berikutnya diawali hamzah, 2, 4, atau 5 harakat. Mad aridh lissukun: mad sebelum huruf terakhir saat berhenti, 2, 4, atau 6 harakat.' },
     madWajib: { name: 'Mad wajib muttashil', fam: 'merah', info: 'Tanda mad bertemu hamzah dalam satu kata. Panjang 4 atau 5 harakat.' },
     madLazim: { name: 'Mad lazim', fam: 'merahtua', info: 'Tanda mad bertemu huruf bertasydid atau sukun. Panjang 6 harakat.' },
     idghamMutajanis: { name: 'Idgham mutajanisain', fam: 'abu', info: 'Dua huruf yang makhrajnya sama tetapi sifatnya berbeda. Huruf pertama dilebur ke huruf kedua.' },

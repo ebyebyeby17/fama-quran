@@ -594,3 +594,33 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .hmore .hmgrid{align-content:start;grid-auto-rows:auto}.hmore .hmi{height:auto;justify-content:flex-start;align-self:start;aspect-ratio:auto}
 .hmore .hmi span{width:auto;height:auto;background:none;border-radius:0;display:block;text-align:center}
 .hmore .hmi{align-self:stretch}
+
+/* ---------- v2.8: pengaturan murottal ---------- */
+.mursec{font-size:12.5px;font-weight:700;color:var(--mute);margin:4px 0 8px}
+.murq{display:flex;flex-direction:column;gap:2px}
+.murq button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:8px 4px;border-radius:14px;font:inherit;color:var(--ink);text-align:left}
+.murq button i{width:22px;height:22px;border-radius:50%;border:2px solid #B9A8E3;flex:none;box-sizing:border-box}
+.murq button[aria-checked="true"] i{border:7px solid var(--pur)}
+.murq b{display:block;font-size:14.5px}.murq small{font-size:12px;color:var(--mute)}
+.murline{height:1px;background:var(--line);margin:14px 0}
+.murow{display:flex;align-items:center;gap:10px;padding:6px 0}
+.murow b{display:block;font-size:14.5px}.murow span{display:block;font-size:12px;color:var(--mute);line-height:1.4}
+.mstep{width:42px;height:42px;border-radius:50%;border:0;background:var(--tint);display:flex;align-items:center;justify-content:center;flex:none}
+.murow output{min-width:52px;text-align:center;font-weight:800;font-size:15px}
+.murrng{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.murrng label{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:16px;padding:10px;box-shadow:0 0 0 1.5px #E7E0F4}
+.murrng label>span{font-size:12px;font-weight:700;color:var(--mute)}
+.murrng select,.murrng input{width:100%;height:40px;border-radius:12px;border:1.5px solid #E4DDF2;background:#FBF9FF;font:600 13.5px Lexend,sans-serif;color:var(--ink);padding:0 8px;box-sizing:border-box}
+
+/* ---------- v2.8: notifikasi ---------- */
+.nlist{list-style:none;margin:12px 0 0;padding:0;border-top:1.5px solid #EFEAF8}
+.nrow{padding:10px 0;border-bottom:1px solid #F1ECF9}.nrow b{display:block;font-size:14px}.nrow span span{display:block;font-size:12px;color:var(--mute);line-height:1.4}
+.nrow.off{opacity:.45}
+.hbell{position:relative;width:42px;height:42px;border-radius:50%;background:var(--tint);display:flex;align-items:center;justify-content:center;flex:none;margin-right:2px}
+.hbell.off::after{content:'';position:absolute;width:24px;height:2.5px;background:#6B6480;border-radius:2px;transform:rotate(-45deg)}
+#notifc.found{box-shadow:0 0 0 3px var(--gold)}
+
+/* ---------- v2.8: klip tanpa kaki ---------- */
+.fmc.footless::after{display:none}
+.hhchar .fmc.footless{margin-bottom:0}
+.gma .fmc.footless{margin-bottom:-14px}

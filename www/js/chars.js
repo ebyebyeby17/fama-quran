@@ -12,15 +12,18 @@
     mushaf: { fa: 'fa-mushaf', ma: 'ma-berdiri' }, berdiri: { fa: 'fa-mushaf', ma: 'ma-berdiri' },
     sorak: { fa: 'fa-sorak', ma: 'ma-berdiri' }, ingat: { fa: 'fa-ingat', ma: 'ma-telunjuk' },
     telunjuk: { fa: 'fa-ingat', ma: 'ma-telunjuk' }, peluk: { fa: 'fa-peluk', ma: 'ma-peluk' },
-    samping: { fa: 'fa-mushaf', ma: 'ma-samping' }, senang: { fa: 'fa-sorak', ma: 'ma-telunjuk' }, sedih: { fa: 'fa-mushaf', ma: 'ma-berdiri' }
+    samping: { fa: 'fa-mushaf', ma: 'ma-samping' }, senang: { fa: 'fa-sorak', ma: 'ma-telunjuk' }, sedih: { fa: 'fa-mushaf', ma: 'ma-berdiri' },
+    pikir: { fa: 'fa-ingat', ma: 'ma-telunjuk' }, salam: { fa: 'fa-mushaf', ma: 'ma-berdiri' }
   };
   var ALIAS = { quran: 'mushaf', rest: 'berdiri', wave: 'berdiri', listen: 'berdiri', cheer: 'sorak', wag: 'telunjuk', point: 'ingat', dua: 'samping', tasbih: 'peluk', read: 'mushaf', clap: 'sorak', happy: 'senang', sad: 'sedih' };
   /* klip animasi: ukuran kanvas dan detik awal yang paling sesuai untuk tiap pose */
   var CLIP = { fa: [212, 480], ma: [228, 480] };
+  /* klip tanpa kaki (badan terpotong di bawah): tinggi gambar = tinggi yang diminta */
+  var CUT = { 'fa-salam': [280, 480], 'ma-pikir': [266, 480], 'ma-salam': [266, 480] };
   var BODY = 1.069; // tinggi kanvas klip dibanding tinggi badan
   var VPOSE = {
-    fa: { mushaf: ['diam', 0], berdiri: ['diam', 0], ingat: ['diam', 0], peluk: ['diam', 0], samping: ['diam', 0], telunjuk: ['diam', 0], sorak: ['senang', 4.8], senang: ['senang', 4.8], sedih: ['sedih', 0] },
-    ma: { mushaf: ['diam', 0], berdiri: ['diam', 0], samping: ['diam', 0], peluk: ['diam', 0], telunjuk: ['diam', 1.2], ingat: ['diam', 1.2], sorak: ['senang', 0.6], senang: ['senang', 0.6], sedih: ['sedih', 0] }
+    fa: { salam: ['salam', 0], mushaf: ['diam', 0], berdiri: ['diam', 0], ingat: ['diam', 0], peluk: ['diam', 0], samping: ['diam', 0], telunjuk: ['diam', 0], sorak: ['senang', 4.8], senang: ['senang', 4.8], sedih: ['sedih', 0] },
+    ma: { pikir: ['pikir', 0], salam: ['salam', 0], mushaf: ['diam', 0], berdiri: ['diam', 0], samping: ['diam', 0], peluk: ['diam', 0], telunjuk: ['diam', 1.2], ingat: ['diam', 1.2], sorak: ['senang', 0.6], senang: ['senang', 0.6], sedih: ['sedih', 0] }
   };
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var MINV = 80; // di bawah tinggi ini cukup gambar diam
@@ -58,9 +61,10 @@
   Character.prototype.show = function (pose) {
     this.cur = pose;
     if (this.useVid) {
-      var c = CLIP[this.who], vp = VPOSE[this.who][norm(pose)] || VPOSE[this.who].berdiri;
-      var hh = Math.round(this.h * BODY / 1.02), ww = Math.round(hh * c[0] / c[1]);
-      var name = 'img/' + this.who + '-' + vp[0], v = this.vid, start = vp[1];
+      var vp = VPOSE[this.who][norm(pose)] || VPOSE[this.who].berdiri, key = this.who + '-' + vp[0], cut = CUT[key], c = cut || CLIP[this.who];
+      var hh = cut ? this.h : Math.round(this.h * BODY / 1.02), ww = Math.round(hh * c[0] / c[1]);
+      this.host.classList.toggle('footless', !!cut);
+      var name = 'img/' + key, v = this.vid, start = vp[1];
       this.img.src = name + '.webp'; this.img.width = ww; this.img.height = hh;
       v.width = ww; v.height = hh;
       this.host.style.width = ww + 'px'; this.host.style.height = hh + 'px';
@@ -122,6 +126,6 @@
       });
       return out;
     },
-    preload: function () { Object.keys(IMG).forEach(function (k) { var i = new Image(); i.src = 'img/' + k + '.webp'; }); ['fa', 'ma'].forEach(function (w) { ['diam', 'senang', 'sedih'].forEach(function (m) { var i = new Image(); i.src = 'img/' + w + '-' + m + '.webp'; }); }); }
+    preload: function () { Object.keys(IMG).forEach(function (k) { var i = new Image(); i.src = 'img/' + k + '.webp'; }); ['fa', 'ma'].forEach(function (w) { ['diam', 'senang', 'sedih', 'salam', 'pikir'].forEach(function (m) { if (w === 'fa' && m === 'pikir') return; var i = new Image(); i.src = 'img/' + w + '-' + m + '.webp'; }); }); }
   };
 })();

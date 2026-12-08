@@ -36,17 +36,18 @@ public class AdzanReceiver extends BroadcastReceiver {
 
     /** Satu kanal notifikasi per suara, karena suara kanal tidak bisa diubah setelah dibuat. */
     static String ensureChannel(Context ctx, String kind, String sound) {
-        String id = "adzan".equals(kind) ? "adzan4_" + sound : "pengingat";
+        String id = "adzan".equals(kind) ? "adzan4_" + sound : "pengingat2";
         if (Build.VERSION.SDK_INT < 26) return id;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(id) != null) return id;
         // bersihkan kanal versi lama yang suaranya sudah tidak dipakai
-        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || oid.startsWith("adzan3_") || "adzan".equals(oid)) nm.deleteNotificationChannel(oid); }
-        String name = "adzan".equals(kind) ? "Adzan (" + sound + ")" : "Pengingat dzikir dan Al-Kahfi";
+        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || oid.startsWith("adzan3_") || "adzan".equals(oid) || "pengingat".equals(oid)) nm.deleteNotificationChannel(oid); }
+        String name = "adzan".equals(kind) ? "Adzan (" + sound + ")" : "Pengingat ibadah FaMa";
         NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         int raw = ctx.getResources().getIdentifier("adzan_" + sound, "raw", ctx.getPackageName());
         if ("adzan".equals(kind) && raw != 0) ch.setSound(Uri.parse("android.resource://" + ctx.getPackageName() + "/raw/adzan_" + sound), aa);
+        else if (ctx.getResources().getIdentifier("notif_fama", "raw", ctx.getPackageName()) != 0) ch.setSound(Uri.parse("android.resource://" + ctx.getPackageName() + "/raw/notif_fama"), aa);
         else ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), aa);
         ch.enableVibration(true);
         nm.createNotificationChannel(ch);

@@ -143,6 +143,21 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Membacakan teks (terjemahan) dengan suara HP bahasa Indonesia. Selesai: acara "tts" berisi "done" atau "na". */
+        @JavascriptInterface
+        public void speak(final String text) { runOnUiThread(() -> ttsSpeak(text)); }
+
+        @JavascriptInterface
+        public void stopSpeak() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
+
+        /** Menampilkan satu notifikasi contoh sekarang juga, untuk mencoba suara dan tampilan. */
+        @JavascriptInterface
+        public void testNotif(final String title, final String text) {
+            Intent i = new Intent(MainActivity.this, AdzanReceiver.class);
+            i.putExtra("kind", "pengingat").putExtra("title", title).putExtra("text", text).putExtra("route", "#/atur");
+            AdzanReceiver.show(getApplicationContext(), i);
+        }
+
         /** Versi terpasang untuk pengecekan pembaruan. */
         @JavascriptInterface
         public String appInfo() {
@@ -398,6 +413,32 @@ public class MainActivity extends Activity {
         if (was) sendEvent("preview", "end");
     }
 
+    private android.speech.tts.TextToSpeech tts;
+    private int ttsState = 0; // 0 belum, 1 siap, -1 tidak tersedia
+    private String ttsPending;
+
+    private void ttsSpeak(String text) {
+        if (ttsState == -1) { sendEvent("tts", "na"); return; }
+        if (tts == null) {
+            ttsPending = text;
+            tts = new android.speech.tts.TextToSpeech(this, status -> {
+                if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                    int r = tts.setLanguage(new java.util.Locale("id", "ID"));
+                    ttsState = r >= 0 ? 1 : -1;
+                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override public void onStart(String id) { }
+                        @Override public void onDone(String id) { runOnUiThread(() -> sendEvent("tts", "done")); }
+                        @Override public void onError(String id) { runOnUiThread(() -> sendEvent("tts", "done")); }
+                    });
+                } else ttsState = -1;
+                runOnUiThread(() -> { String t = ttsPending; ttsPending = null; if (t != null) ttsSpeak(t); });
+            });
+            return;
+        }
+        if (ttsState == 0) { ttsPending = text; return; }
+        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "fama" + System.currentTimeMillis());
+    }
+
     private void installUpdate(String name) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
@@ -505,6 +546,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) { tts.shutdown(); tts = null; }
         if (recognizer != null) recognizer.destroy();
         if (web != null) web.destroy();
         super.onDestroy();

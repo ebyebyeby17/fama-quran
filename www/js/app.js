@@ -51,6 +51,8 @@
   /* ---------- bantuan tampilan ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var IC = {
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
     home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/>',
     book: '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5ZM12 6v14"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -118,6 +120,21 @@
     var old = document.querySelector('.toast'); if (old) old.remove();
     var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
     document.body.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.remove(); }, 3200);
+  }
+  /* langkah kedua: ketik HAPUS supaya tidak terhapus karena salah pencet */
+  function resetSheet(onOk) {
+    var o = document.createElement('div'); o.className = 'overlay';
+    o.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rsT"><h2 id="rsT" style="font-size:20px">Yakin ingin menghapus?</h2><p class="muted" style="font-size:14px;line-height:1.5;margin-bottom:12px">Hafalan ' + esc(st.name || 'anak') + ' sebanyak <b style="color:var(--ink)">' + Object.keys(st.ayah || {}).length + ' ayat</b> dan <b style="color:var(--ink)">' + (st.stars || 0) + ' bintang</b> akan hilang. Ketik <b style="color:var(--ink)">HAPUS</b> untuk memastikan.</p><label class="lbl" for="rsI">Ketik HAPUS</label><input id="rsI" type="text" autocomplete="off" autocapitalize="characters" placeholder="HAPUS"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn line" data-x="no">Batal</button><button class="btn" data-x="ok" disabled style="background:#B3261E;color:#fff">Hapus permanen</button></div></div>';
+    var inp = o.querySelector('#rsI'), ok = o.querySelector('[data-x="ok"]');
+    function close() { o.remove(); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') close(); }
+    inp.addEventListener('input', function () { ok.disabled = inp.value.trim().toUpperCase() !== 'HAPUS'; });
+    o.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-x]');
+      if (e.target === o || (b && b.dataset.x === 'no')) close();
+      else if (b && b.dataset.x === 'ok' && !ok.disabled) { close(); onOk(); }
+    });
+    document.addEventListener('keydown', key); document.body.appendChild(o); setTimeout(function () { inp.focus(); }, 250);
   }
   function confirmSheet(title, body, okText, onOk) {
     var o = document.createElement('div'); o.className = 'overlay';
@@ -1105,17 +1122,15 @@
       '<div class="atit"><h1>Pengaturan</h1><p>Atur FaMa sesuai kebutuhanmu</p></div><div class="pad" style="display:flex;flex-direction:column;gap:16px">' +
       '<div><label class="lbl" for="nm">Nama panggilan</label><input id="nm" type="text" maxlength="20" value="' + esc(st.name) + '" placeholder="Nama panggilanmu"></div>' +
       '<div><label class="lbl" for="tg">Target ayat lancar per hari</label><select id="tg">' + [3, 5, 7, 10, 15].map(function (v) { return '<option value="' + v + '"' + (v === st.target ? ' selected' : '') + '>' + v + ' ayat</option>'; }).join('') + '</select></div>' +
-      '<div><label class="lbl" for="qr">Suara murottal</label><select id="qr">' + QARI.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === st.qari ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="card"><b>Tes mikrofon</b><p class="muted" style="font-size:13px;margin:4px 0 10px">Ketuk, lalu baca "بِسْمِ اللّٰهِ". Teks yang terdengar muncul di bawah.</p><button class="btn soft block" data-act="test">' + ic('mic', 18) + '<span>Mulai tes</span></button><p class="ar" id="heard" style="min-height:36px;font-size:22px;margin:10px 0 0" aria-live="polite"></p></div>' +
       '<div class="card upd" id="upd"><div class="row"><span class="updic">' + ic('download', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b>Pembaruan aplikasi</b><br><span class="muted" style="font-size:12.5px" id="updv">' + updVer() + '</span></span></div><p class="updmsg" id="updm" aria-live="polite" hidden></p><div class="updbar" id="updb" hidden><i></i></div><button class="btn pur block" data-act="upd" id="updbtn" style="margin-top:12px;height:50px;border-radius:16px">Cek pembaruan</button></div>' +
       '<div class="card"><b>Game</b><div class="row" style="margin-top:10px"><span style="flex:1;font-size:14px">Suara benar dan salah</span><button class="sw2" role="switch" data-gset="gsound" aria-checked="' + (st.gsound !== false) + '" aria-label="Suara game"><i></i></button></div><div class="row" style="margin-top:12px"><span style="flex:1;font-size:14px">Getar saat menjawab</span><button class="sw2" role="switch" data-gset="ghaptic" aria-checked="' + (st.ghaptic !== false) + '" aria-label="Getar game"><i></i></button></div></div>' +
-      notifCard() + pengingatCard() +
-      '<button class="btn line" style="border-color:var(--red);color:var(--red)" data-act="reset">Hapus semua progres</button>' +
+      notifCard() +
+      '<div style="text-align:center;margin-top:6px"><button class="resetb" data-act="reset">' + ic('trash', 15, '#B3261E') + '<span>Hapus semua progres</span></button></div>' +
       '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
     bridgeOn.update = updEvent;
     document.getElementById('nm').addEventListener('change', function (e) { st.name = e.target.value.trim(); save(); toast('Nama disimpan'); });
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
-    document.getElementById('qr').addEventListener('change', function (e) { st.qari = e.target.value; save(); playAyat(1, [1], 0, 1); toast('Contoh suara: ' + qariName()); });
     var testing = false;
     var av = document.getElementById('aturv'); if (av && !matchMedia('(prefers-reduced-motion: reduce)').matches) { av.loop = false; av.play().catch(function () {}); }
     pvOn = null; bridgeOn.preview = function (pl) { pvState(pl && pl !== 'end' ? pl : null); };
@@ -1130,6 +1145,8 @@
         else nb.setAttribute('aria-checked', nf[nk]);
         return;
       }
+      var nt = e.target.closest('[data-act="ntog"]');
+      if (nt) { notifOpen = !notifOpen; var card = document.getElementById('notifc'); card.classList.toggle('open', notifOpen); nt.setAttribute('aria-expanded', notifOpen); document.getElementById('nbody').hidden = !notifOpen; return; }
       if (e.target.closest('[data-act="ntest"]')) { try { window.FaMaNative.testNotif('Contoh pengingat FaMa', NMSG.mulk[0]); } catch (er) { /* abaikan */ } toast('Notifikasi contoh dikirim'); return; }
       var gs = e.target.closest('[data-gset]');
       if (gs) { var gk = gs.dataset.gset; st[gk] = st[gk] === false; save(); gs.setAttribute('aria-checked', st[gk]); if (gk === 'gsound' && st[gk]) FX.play('ok'); if (gk === 'ghaptic' && st[gk]) FX.buzz('30'); return; }
@@ -1149,9 +1166,11 @@
       });
     });
     $app.querySelector('[data-act="reset"]').addEventListener('click', function () {
-      confirmSheet('Hapus semua progres?', 'Semua catatan hafalan, bintang, dan hari rutin di HP ini akan hilang dan tidak bisa dikembalikan.', 'Hapus', function () {
-        var keep = { name: st.name, qari: st.qari, target: st.target, onboarded: true };
-        st = Object.assign({}, DEF, keep); save(); toast('Progres sudah dihapus');
+      confirmSheet('Hapus semua progres?', 'Semua catatan hafalan, bintang, dan hari rutin di HP ini akan hilang dan tidak bisa dikembalikan.', 'Lanjut', function () {
+        resetSheet(function () {
+          var keep = { name: st.name, qari: st.qari, target: st.target, onboarded: true, notif: st.notif, mur: st.mur, loc: st.loc, adzan: st.adzan };
+          st = Object.assign({}, DEF, keep); save(); toast('Progres sudah dihapus'); atur();
+        });
       });
     });
   }
@@ -1236,16 +1255,19 @@
     jumat: ['Ada satu waktu di hari Jumat ketika doa dikabulkan, di akhir waktu setelah Ashar. Yuk angkat tangan dan berdoa.', 'Waktu mustajab sedang berjalan. Sebut semua harapanmu, doakan juga ayah, ibu, dan guru.'],
     mulk: ['Sebelum tidur, yuk baca Surah Al-Mulk, surah yang menjadi pelindung bagi yang rajin membacanya. Selamat beristirahat.', 'Malam sudah larut. Tutup harimu dengan Surah Al-Mulk, lalu tidur dengan tenang.', 'Tiga puluh ayat penenang sebelum tidur. Yuk baca Al-Mulk bersama Fa dan Ma.']
   };
+  var notifOpen = false;
   function notifCard() {
     var nf = NOTIF(), native = !!(window.FaMaNative && window.FaMaNative.scheduleAdzan);
     var tog = function (k, label, sub) { return '<li class="row nrow' + (nf.on ? '' : ' off') + '"><span style="flex:1;min-width:0"><b>' + label + '</b><span>' + sub + '</span></span><button class="sw2" role="switch" data-nf="' + k + '" aria-checked="' + !!nf[k] + '" aria-label="' + label + '"' + (nf.on ? '' : ' disabled') + '><i></i></button></li>'; };
-    return '<section class="card" id="notifc"><div class="row" style="gap:12px"><span class="updic">' + ic('bell', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b style="font-size:16px">Notifikasi</b><br><span class="muted" style="font-size:12.5px">' + (nf.on ? 'Menyala. Pilih pengingat yang kamu mau.' : 'Semua notifikasi dimatikan.') + '</span></span><button class="sw2" role="switch" data-nf="on" aria-checked="' + nf.on + '" aria-label="Semua notifikasi"><i></i></button></div>' +
-      '<ul class="nlist">' +
+    var aktif = ['pagi', 'petang', 'kahfi', 'jumat', 'mulk'].filter(function (k) { return nf[k]; }).length, open = !!notifOpen;
+    return '<section class="card ncard' + (open ? ' open' : '') + '" id="notifc"><div class="row" style="gap:12px"><button class="nhead" data-act="ntog" aria-expanded="' + open + '" aria-controls="nbody"><span class="updic">' + ic('bell', 22, '#54409F') + '</span><span style="flex:1;min-width:0;text-align:left"><b style="font-size:16px">Notifikasi</b><br><span class="muted" style="font-size:12.5px">' + (nf.on ? aktif + ' dari 5 pengingat menyala' : 'Semua notifikasi dimatikan') + '</span></span><span class="nchev">' + ic('chevron', 18, '#6B6480') + '</span></button><button class="sw2" role="switch" data-nf="on" aria-checked="' + nf.on + '" aria-label="Semua notifikasi"><i></i></button></div>' +
+      '<div class="nbody" id="nbody"' + (open ? '' : ' hidden') + '><ul class="nlist">' +
       tog('pagi', 'Dzikir pagi', '30 menit setelah Subuh') + tog('petang', 'Dzikir petang', '30 menit setelah Ashar') +
       tog('kahfi', 'Surah Al-Kahfi', 'Kamis selepas Maghrib, diingatkan lagi Jumat selepas Subuh') +
       tog('jumat', 'Doa di waktu mustajab', 'Jumat, satu jam sebelum Maghrib') + tog('mulk', 'Surah Al-Mulk sebelum tidur', 'Setiap hari pukul 21.00') + '</ul>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Adzan per waktu sholat diatur di menu Ibadah' + (nf.on ? '' : ', dan ikut mati selama notifikasi dimatikan') + '.</p>' +
-      (native ? '<button class="btn line block" data-act="ntest" style="margin-top:12px;height:46px;border-radius:14px">' + ic('bell', 16) + ' Coba notifikasi</button>' : '<p class="muted" style="font-size:12px;margin:8px 0 0">Notifikasi hanya bekerja di aplikasi FaMa (APK).</p>') + '</section>';
+      '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;flex:1 1 100%">Contoh suara adzan</span><button class="pv" data-pv="fama">' + ic('play', 14, '#54409F', true) + '<span>Adzan</span></button><button class="pv" data-pv="fama_subuh">' + ic('play', 14, '#54409F', true) + '<span>Subuh</span></button></div>' +
+      (native ? '<button class="btn line block" data-act="ntest" style="margin-top:12px;height:46px;border-radius:14px">' + ic('bell', 16) + ' Coba notifikasi</button>' : '<p class="muted" style="font-size:12px;margin:8px 0 0">Notifikasi hanya bekerja di aplikasi FaMa (APK).</p>') + '</div></section>';
   }
   function notifHist() { try { return JSON.parse(window.FaMaNative && window.FaMaNative.notifHistory ? window.FaMaNative.notifHistory() : '[]'); } catch (e) { return []; } }
   function notifUnread() { var seen = st.notifSeen || 0; return notifHist().filter(function (x) { return x.t > seen; }).length; }
@@ -1254,12 +1276,12 @@
     var out = [], now = Date.now(), nf = NOTIF();
     for (var i = 0; i < 2; i++) {
       var d = new Date(); d.setDate(d.getDate() + i);
-      var by = {}; todayTimes(d).forEach(function (t) { by[t.key] = t; if (t.adzan && st.adzan[t.key]) out.push({ t: t.at.getTime(), kind: 'adzan', title: 'Adzan ' + t.name, route: '#/ibadah' }); });
+      var by = {}; todayTimes(d).forEach(function (t) { by[t.key] = t; if (t.adzan && st.adzan[t.key]) out.push({ t: t.at.getTime(), kind: 'adzan', title: 'Adzan ' + t.name, route: '#/' }); });
       var x = new Date(d); x.setHours(21, 0, 0, 0);
       if (nf.pagi) out.push({ t: by.fajr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir pagi', route: '#/dzikir/pagi' });
       if (nf.petang) out.push({ t: by.asr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir petang', route: '#/dzikir/petang' });
-      if (nf.kahfi && d.getDay() === 4) out.push({ t: by.maghrib.at.getTime() + 6e5, kind: 'kahfi', title: 'Surah Al-Kahfi (malam Jumat)', route: '#/hal/293' });
-      if (nf.kahfi && d.getDay() === 5) out.push({ t: by.fajr.at.getTime() + 27e5, kind: 'kahfi', title: 'Surah Al-Kahfi (Jumat pagi)', route: '#/hal/293' });
+      if (nf.kahfi && d.getDay() === 4) out.push({ t: by.maghrib.at.getTime() + 6e5, kind: 'kahfi', title: 'Surah Al-Kahfi (malam Jumat)', route: '#/mushaf/18' });
+      if (nf.kahfi && d.getDay() === 5) out.push({ t: by.fajr.at.getTime() + 27e5, kind: 'kahfi', title: 'Surah Al-Kahfi (Jumat pagi)', route: '#/mushaf/18' });
       if (nf.jumat && d.getDay() === 5) out.push({ t: Math.max(by.asr.at.getTime() + 9e5, by.maghrib.at.getTime() - 36e5), kind: 'doa', title: 'Doa di waktu mustajab', route: '#/' });
       if (nf.mulk) out.push({ t: x.getTime(), kind: 'mulk', title: 'Surah Al-Mulk sebelum tidur', route: '#/mushaf/67' });
     }
@@ -1270,7 +1292,7 @@
     var hist = notifHist(), seen = st.notifSeen || 0, up = notifUpcoming();
     var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); };
     var dayLbl = function (t) { var d = new Date(t), a = ymd(d); return a === today() ? 'Hari ini' : a === addDays(-1) ? 'Kemarin' : a === addDays(1) ? 'Besok' : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }); };
-    var row = function (x, isNew) { var k = NKIND[x.kind] || NKIND.pengingat; return '<a class="nitem' + (isNew ? ' new' : '') + '" href="' + esc(x.route || '#/') + '"><span class="nic" style="background:' + k[1] + '">' + ic(k[0], 20, k[2]) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.title) + '</b>' + (x.text ? '<span>' + esc(x.text) + '</span>' : '') + '</span><time>' + hm(x.t) + '</time></a>'; };
+    var row = function (x, isNew) { var k = NKIND[x.kind] || NKIND.pengingat, r = x.kind === 'adzan' ? '#/' : x.kind === 'kahfi' ? '#/mushaf/18' : (x.route || '#/'); return '<a class="nitem' + (isNew ? ' new' : '') + '" href="' + esc(r) + '"><span class="nic" style="background:' + k[1] + '">' + ic(k[0], 20, k[2]) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.title) + '</b>' + (x.text ? '<span>' + esc(x.text) + '</span>' : '') + '</span><time>' + hm(x.t) + '</time></a>'; };
     var groups = '', last = '';
     hist.forEach(function (x) { var l = dayLbl(x.t); if (l !== last) { groups += '<div class="nday">' + l + '</div>'; last = l; } groups += row(x, x.t > seen); });
     view('<div class="screen" style="padding-bottom:110px">' + topbar('Notifikasi', NOTIF().on ? 'Pengingat ibadah dari FaMa' : 'Notifikasi sedang dimatikan', '#/', '<a class="iconbtn" href="#/atur?notif=1" aria-label="Pengaturan notifikasi" style="background:var(--tint)">' + ic('gear', 20) + '</a>') +
@@ -1291,14 +1313,14 @@
       var tt = todayTimes(d), by = {};
       tt.forEach(function (t) {
         by[t.key] = t;
-        if (t.adzan && st.adzan[t.key]) add({ t: t.at.getTime(), kind: 'adzan', sound: t.key === 'fajr' ? 'fama_subuh' : 'fama', title: 'Waktunya sholat ' + t.name, text: 'Allahu Akbar. Yuk ambil wudhu dan sholat tepat waktu.', route: '#/ibadah' });
+        if (t.adzan && st.adzan[t.key]) add({ t: t.at.getTime(), kind: 'adzan', sound: t.key === 'fajr' ? 'fama_subuh' : 'fama', title: 'Waktunya sholat ' + t.name, text: 'Allahu Akbar. Yuk ambil wudhu dan sholat tepat waktu.', route: '#/' });
       });
       var nf = NOTIF(), dn = Math.floor(d.getTime() / 864e5), msg = function (k) { var a = NMSG[k]; return a[dn % a.length]; };
       var at = function (h, m) { var x = new Date(d); x.setHours(h, m, 0, 0); return x.getTime(); };
       if (nf.pagi) add({ t: by.fajr.at.getTime() + 30 * 60000, kind: 'dzikir', title: 'Dzikir pagi', text: msg('pagi'), route: '#/dzikir/pagi' });
       if (nf.petang) add({ t: by.asr.at.getTime() + 30 * 60000, kind: 'dzikir', title: 'Dzikir petang', text: msg('petang'), route: '#/dzikir/petang' });
-      if (nf.kahfi && d.getDay() === 4) add({ t: by.maghrib.at.getTime() + 10 * 60000, kind: 'kahfi', title: 'Malam Jumat: Surah Al-Kahfi', text: msg('kahfi'), route: '#/hal/293' });
-      if (nf.kahfi && d.getDay() === 5) add({ t: by.fajr.at.getTime() + 45 * 60000, kind: 'kahfi', title: 'Jumat berkah: Al-Kahfi', text: msg('kahfi2'), route: '#/hal/293' });
+      if (nf.kahfi && d.getDay() === 4) add({ t: by.maghrib.at.getTime() + 10 * 60000, kind: 'kahfi', title: 'Malam Jumat: Surah Al-Kahfi', text: msg('kahfi'), route: '#/mushaf/18' });
+      if (nf.kahfi && d.getDay() === 5) add({ t: by.fajr.at.getTime() + 45 * 60000, kind: 'kahfi', title: 'Jumat berkah: Al-Kahfi', text: msg('kahfi2'), route: '#/mushaf/18' });
       if (nf.jumat && d.getDay() === 5) add({ t: Math.max(by.asr.at.getTime() + 15 * 60000, by.maghrib.at.getTime() - 60 * 60000), kind: 'doa', title: 'Waktu mustajab hari Jumat', text: msg('jumat'), route: '#/' });
       if (nf.mulk) add({ t: at(21, 0), kind: 'mulk', title: 'Sebelum tidur: Surah Al-Mulk', text: msg('mulk'), route: '#/mushaf/67' });
     }
@@ -1588,7 +1610,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.9';
+  var APPV = '3.0';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2429,7 +2451,7 @@
       case 'hasil': hasil(); break;
       case 'koleksi': koleksi(); break;
       case 'notif': notifPage(); break;
-      case 'atur': atur(); if (/notif=1/.test(q)) setTimeout(function () { var nc = document.getElementById('notifc'); if (nc) { nc.scrollIntoView({ block: 'center' }); nc.classList.add('found'); setTimeout(function () { nc.classList.remove('found'); }, 2200); } }, 150); break;
+      case 'atur': if (/notif=1/.test(q)) notifOpen = true; atur(); if (/notif=1/.test(q)) setTimeout(function () { var nc = document.getElementById('notifc'); if (nc) { nc.scrollIntoView({ block: 'center' }); nc.classList.add('found'); setTimeout(function () { nc.classList.remove('found'); }, 2200); } }, 150); break;
       default: home();
     }
   }
@@ -2465,7 +2487,17 @@
     return false;
   };
   window.FaMaBridge = { event: function (type, payload) { if (type === 'tts') { var c = ttsCb; ttsCb = null; if (c) c(payload); return; } if (bridgeOn[type]) bridgeOn[type](payload); } };
+  /* ketuk notifikasi: langsung ke halaman yang dimaksud */
+  window.FaMaGo = function (r) {
+    if (!r || r.charAt(0) !== '#') return;
+    if (sheetEl) closeSheet();
+    var ov = document.querySelector('.overlay'); if (ov) ov.remove();
+    if (location.hash === r) route(); else location.hash = r;
+  };
+  function takeRoute() { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r && r !== location.hash) { history.replaceState(null, '', r); } } catch (e) { /* abaikan */ } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
   window.addEventListener('hashchange', route);
+  takeRoute();
   route();
   /* layar pembuka: minimal 1,6 detik supaya animasinya terlihat, lalu memudar */
   (function () {

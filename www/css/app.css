@@ -636,3 +636,11 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .nic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}
 .nempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:30px 20px}
 .nempty b{font-size:16px;margin-top:6px}.nempty span{font-size:13px;color:var(--mute);max-width:280px;line-height:1.5}
+
+/* ---------- v3.0: dropdown notifikasi, tombol hapus progres ---------- */
+.nhead{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.nchev{display:flex;transition:transform .2s}.ncard.open .nchev{transform:rotate(90deg)}
+.ncard .nbody{margin-top:6px}
+.resetb{display:inline-flex;align-items:center;gap:6px;background:none;border:0;font:600 13px Lexend,sans-serif;color:#B3261E;padding:10px 14px;border-radius:12px;min-height:44px;cursor:pointer}
+.resetb:active{background:#FBE9E7}
+@media (prefers-reduced-motion:reduce){.nchev{transition:none}}

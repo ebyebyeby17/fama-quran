@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "FaMaNative");
         String route = getIntent() != null ? getIntent().getStringExtra("route") : null;
+        pendingRoute = route;
         if (getIntent() != null && ACTION_INSTALL.equals(getIntent().getAction())) { handleInstallStatus(getIntent()); route = null; }
         web.loadUrl("https://" + HOST + "/assets/www/index.html" + (route != null ? route : ""));
     }
@@ -159,6 +160,9 @@ public class MainActivity extends Activity {
             i.putExtra("kind", "pengingat").putExtra("title", title).putExtra("text", text).putExtra("route", "#/atur");
             AdzanReceiver.show(getApplicationContext(), i);
         }
+
+        @JavascriptInterface
+        public String takeRoute() { String r = pendingRoute; pendingRoute = null; return r == null ? "" : r; }
 
         /** Riwayat notifikasi yang sudah tampil (JSON, terbaru di depan). */
         @JavascriptInterface
@@ -481,6 +485,9 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Tujuan dari notifikasi yang diketuk; diambil JavaScript lewat takeRoute() agar tidak hilang saat halaman masih memuat. */
+    private volatile String pendingRoute;
+
     static final String ACTION_INSTALL = "id.fama.quran.INSTALL_STATUS";
 
     /** Hasil dari PackageInstaller: minta konfirmasi bila sistem mewajibkan, atau beri tahu bila gagal. */
@@ -574,9 +581,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         if (handleInstallStatus(intent)) return;
         String route = intent.getStringExtra("route");
-        if (route != null && web != null) web.evaluateJavascript("location.hash=" + JSONObject.quote(route), null);
+        if (route == null) return;
+        pendingRoute = route;
+        if (web != null) web.evaluateJavascript("window.FaMaGo&&FaMaGo(FaMaNative.takeRoute())", null);
     }
 
     @Override

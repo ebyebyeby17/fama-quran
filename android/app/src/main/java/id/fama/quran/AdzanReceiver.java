@@ -59,7 +59,7 @@ public class AdzanReceiver extends BroadcastReceiver {
         String sound = data.getStringExtra("sound"); if (sound == null) sound = "notif";
         String title = data.getStringExtra("title"); if (title == null) title = "Waktunya sholat";
         String text = data.getStringExtra("text"); if (text == null) text = "";
-        String route = data.getStringExtra("route"); if (route == null) route = "#/ibadah";
+        String route = data.getStringExtra("route"); if (route == null) route = "#/";
         String channel = ensureChannel(ctx, kind, sound);
         Intent open = new Intent(ctx, MainActivity.class);
         open.putExtra("route", route);
@@ -115,7 +115,7 @@ public class AdzanReceiver extends BroadcastReceiver {
                 it.putExtra("sound", o.optString("sound", "notif"));
                 it.putExtra("title", o.optString("title", o.optString("name", "Waktunya sholat")));
                 it.putExtra("text", o.optString("text", ""));
-                it.putExtra("route", o.optString("route", "#/ibadah"));
+                it.putExtra("route", o.optString("route", "#/"));
                 PendingIntent pi = PendingIntent.getBroadcast(ctx, BASE + n, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
                 if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);

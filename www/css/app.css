@@ -657,3 +657,8 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 .mck{width:26px;height:26px;border-radius:50%;border:2px solid #D9D2EA;display:flex;align-items:center;justify-content:center;flex:none}
 .mrow.ok .mck{background:var(--sageD);border-color:var(--sageD)}
 .hmisi .week{margin-top:12px;padding-top:12px;border-top:1px solid #EEE8F7}
+
+/* ---------- v3.2: pilihan tema ---------- */
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg3 button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:64px;border-radius:16px;border:2px solid var(--line);background:transparent;font:600 13px Lexend,sans-serif;color:var(--ink)}
+.seg3 button[aria-checked="true"]{border-color:var(--pur);background:var(--tint);color:var(--pur2)}

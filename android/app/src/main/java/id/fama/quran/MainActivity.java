@@ -113,7 +113,38 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void getLocation() { runOnUiThread(MainActivity.this::findLocation); }
+        public void getLocation() { runOnUiThread(() -> { autoLoc = false; findLocation(); }); }
+
+        /** Perbarui lokasi diam-diam saat aplikasi dibuka; tidak meminta izin bila belum diberikan. */
+        @JavascriptInterface
+        public void refreshLocation() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                        && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+                autoLoc = true; findLocation();
+            });
+        }
+
+        /** Warna bilah status dan navigasi mengikuti tema terang atau gelap. */
+        @JavascriptInterface
+        public void setTheme(final String t) {
+            runOnUiThread(() -> {
+                boolean dark = "dark".equals(t);
+                int bar = android.graphics.Color.parseColor(dark ? "#15111D" : "#CBBDEB"), nav = android.graphics.Color.parseColor(dark ? "#15111D" : "#F7F2EC");
+                android.view.Window w = getWindow();
+                w.setStatusBarColor(bar); w.setNavigationBarColor(nav);
+                web.setBackgroundColor(android.graphics.Color.parseColor(dark ? "#15111D" : "#F7F2EC"));
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController c = w.getInsetsController();
+                    if (c != null) { int m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; c.setSystemBarsAppearance(dark ? 0 : m, m); }
+                } else {
+                    int f = w.getDecorView().getSystemUiVisibility();
+                    f = dark ? (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                    if (Build.VERSION.SDK_INT >= 26) f = dark ? (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    w.getDecorView().setSystemUiVisibility(f);
+                }
+            });
+        }
 
         @JavascriptInterface
         public void startCompass() { runOnUiThread(MainActivity.this::compassOn); }
@@ -350,7 +381,7 @@ public class MainActivity extends Activity {
         ui.postDelayed(() -> {
             if (done[0]) return;
             done[0] = true; lm.removeUpdates(ll);
-            if (keep[0] != null) sendLocation(keep[0]); else sendEvent("location-error", "gps");
+            if (keep[0] != null) sendLocation(keep[0]); else if (autoLoc) autoLoc = false; else sendEvent("location-error", "gps");
         }, 15000);
     }
 
@@ -374,7 +405,8 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) { }
             final String js = o.toString();
-            ui.post(() -> sendEvent("location", js));
+            final boolean auto = autoLoc; autoLoc = false;
+            ui.post(() -> sendEvent(auto ? "location-auto" : "location", js));
         }).start();
     }
 
@@ -487,6 +519,7 @@ public class MainActivity extends Activity {
 
     /** Tujuan dari notifikasi yang diketuk; diambil JavaScript lewat takeRoute() agar tidak hilang saat halaman masih memuat. */
     private volatile String pendingRoute;
+    private volatile boolean autoLoc;
 
     static final String ACTION_INSTALL = "id.fama.quran.INSTALL_STATUS";
 

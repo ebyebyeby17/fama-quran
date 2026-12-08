@@ -21,7 +21,7 @@ import org.json.JSONObject;
 public class AdzanReceiver extends BroadcastReceiver {
 
     static final String PREFS = "fama";
-    private static final int BASE = 1000, MAX = 64;
+    private static final int BASE = 1000, MAX = 128;
 
     @Override
     public void onReceive(Context ctx, Intent intent) {

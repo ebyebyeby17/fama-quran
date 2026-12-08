@@ -51,6 +51,8 @@
   /* ---------- bantuan tampilan ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var IC = {
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
     home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/>',
@@ -439,7 +441,7 @@
   }
   /* ikon bergambar untuk menu Lainnya: garis tinta dengan isian warna palet FaMa */
   var PIC = {"mic": "<path d=\"M14 24c-2 4-2 12 0 16M8 20c-3.5 7-3.5 17 0 24M50 24c2 4 2 12 0 16M56 20c3.5 7 3.5 17 0 24\" stroke=\"{f}\" fill=\"none\"/><rect x=\"24\" y=\"8\" width=\"16\" height=\"28\" rx=\"8\" fill=\"{f}\"/><path d=\"M18 30a14 14 0 0 0 28 0M32 44v9M24 54h16\" fill=\"none\"/>", "mushaf": "<path d=\"M8 15v27c9-1.5 17 0 24 4 7-4 15-5.5 24-4V15\" fill=\"{f}\"/><path d=\"M32 19c-6-4-12.5-5-19-4.5v26c6.5-.5 13 .5 19 4.5z\" fill=\"#fff\"/><path d=\"M32 19c6-4 12.5-5 19-4.5v26c-6.5-.5-13 .5-19 4.5z\" fill=\"#fff\"/><path d=\"M32 19v26\" fill=\"none\"/><path d=\"M17 23c4 0 7 .6 10 2M17 29c4 0 7 .6 10 2M47 23c-4 0-7 .6-10 2M47 29c-4 0-7 .6-10 2\" fill=\"none\" stroke-width=\"1.8\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke=\"{g}\" stroke-width=\"3.4\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke-width=\"1.4\" opacity=\".5\"/>", "list": "<path d=\"M8 18h26M8 32h26M8 46h26\" fill=\"none\" stroke-width=\"3.2\"/><path d=\"M52 13.5c.5 3 .4 6-.5 9M47.4 28.2c.9 2 2.8 2.5 4.2 1.3 1-.9 1.4-2 2.2-2M48 28.8c.8 2.6.9 5.2.4 7.8M46.4 42.4c.7 1.9 2 2.2 2.8 1 .5-.7.7-1.4 1.2-1.4s.7 1.4 1.5 1.6c.9.2 1.4-.7 2.1-1.9M46.9 43c.8 2.6.9 5.2.4 7.8\" fill=\"none\" stroke-width=\"2.6\"/>", "game": "<path d=\"M19 16h26c7.5 0 11.5 5 12.6 12.5l2.2 15c.9 6.5-6.6 9.6-10.6 4.8L43 41H21l-6.2 7.3c-4 4.8-11.5 1.7-10.6-4.8l2.2-15C7.5 21 11.5 16 19 16z\" fill=\"{f}\"/><path d=\"M20 24v12M14 30h12\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"44\" cy=\"25\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"50\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"38\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"44\" cy=\"37\" r=\"2.6\" fill=\"{K}\"/>", "kata": "<rect x=\"9\" y=\"10\" width=\"46\" height=\"22\" rx=\"7\" fill=\"#fff\"/><path d=\"M19 15v12M15.5 15h7M15.5 27h7\" fill=\"none\"/><path d=\"M29 18h18M29 24h12\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/><rect x=\"9\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"{f}\"/><rect x=\"34\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"#fff\"/><path d=\"M15 46l3 3 6-6\" fill=\"none\" stroke-width=\"2.8\"/><path d=\"M40 46h9\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/>", "tuhfah": "<path d=\"M12 44h40v7H14a2 2 0 0 1-2-2z\" fill=\"{g}\"/><path d=\"M15 51h37v6H17a2 2 0 0 1-2-2z\" fill=\"{f}\"/><path d=\"M32 16c-6-3.5-13-4.5-20-3.5v26c7-1 14 0 20 3.5z\" fill=\"#fff\"/><path d=\"M32 16c6-3.5 13-4.5 20-3.5v26c-7-1-14 0-20 3.5z\" fill=\"#fff\"/><path d=\"M32 16v26\" fill=\"none\"/><path d=\"M17 20c4.5 0 7.5.5 10.5 1.8M17 26c4.5 0 7.5.5 10.5 1.8M17 32c3 0 5.5.3 8 1M47 20c-4.5 0-7.5.5-10.5 1.8M47 26c-4.5 0-7.5.5-10.5 1.8M47 32c-3 0-5.5.3-8 1\" fill=\"none\" stroke-width=\"1.8\" stroke=\"{f}\"/><path d=\"M44 12v9l2.5-2 2.5 2v-9.6\" fill=\"{f}\" stroke-width=\"1.6\"/>", "pagi": "<path d=\"M20 34a12 12 0 0 1 24 0z\" fill=\"{f}\"/><path d=\"M32 10v5M16 17l3 3M48 17l-3 3M10 29h5M49 29h5M8 34h48\" fill=\"none\"/><path d=\"M14 40c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 46v7M29 54h6\" fill=\"none\"/>", "petang": "<path d=\"M38 8a16 16 0 1 0 12 26A13 13 0 0 1 38 8z\" fill=\"{f}\"/><path d=\"M49 9l1.6 3.4 3.6.4-2.7 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.5 3.6-.4z\" fill=\"#fff\" stroke-width=\"1.8\"/><path d=\"M14 42c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 48v6M29 55h6\" fill=\"none\"/>", "kiblat": "<circle cx=\"32\" cy=\"34\" r=\"20\" fill=\"{f}\"/><path d=\"M28 14v-3h8v3M30 11c0-3 4-3 4 0\" fill=\"none\"/><path d=\"M24 46V36c0-5 8-7 8-11 0 4 8 6 8 11v10z\" fill=\"#fff\" opacity=\".55\" stroke=\"none\"/><path d=\"M38 26l-4 12-8 4 4-12z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"34\" r=\"1.8\" fill=\"{K}\"/>", "koleksi": "<path d=\"M26 12h20a3 3 0 0 1 3 3v34l-9-6\" fill=\"{f}\"/><path d=\"M16 18h20a3 3 0 0 1 3 3v33l-13-9-13 9V21a3 3 0 0 1 3-3z\" fill=\"#fff\"/><path d=\"M20 28h12\" fill=\"none\" stroke=\"{f}\"/>", "atur": "<path d=\"M29 8h6l1.4 6.2 4.6 2 5.4-3.4 4.2 4.2-3.4 5.4 2 4.6L56 29v6l-6.2 1.4-2 4.6 3.4 5.4-4.2 4.2-5.4-3.4-4.6 2L35 56h-6l-1.4-6.2-4.6-2-5.4 3.4-4.2-4.2 3.4-5.4-2-4.6L8 35v-6l6.2-1.4 2-4.6-3.4-5.4 4.2-4.2 5.4 3.4 4.6-2z\" fill=\"{f}\"/><circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"#fff\"/>"};
-  function pic(name, f, g, size) { size = size || 56; return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64" fill="none" stroke="#2A2240" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PIC[name].replace(/\{f\}/g, f).replace(/\{g\}/g, g || f).replace(/\{K\}/g, '#2A2240') + '</svg>'; }
+  function pic(name, f, g, size) { size = size || 56; return '<svg class="pic" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" fill="none" stroke="#2A2240" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PIC[name].replace(/\{f\}/g, f).replace(/\{g\}/g, g || f).replace(/\{K\}/g, '#2A2240') + '</svg>'; }
   /* [tujuan, label, ikon, latar, isian, isian kedua, warna label] */
   function moreItems() {
     return [
@@ -697,7 +699,7 @@
         '<button class="iconbtn" data-act="next" aria-label="Ayat berikutnya">' + ic('next', 18, '#54409F', true) + '</button>' +
         '<button class="iconbtn" data-act="mur" aria-label="Pengaturan murottal">' + ic('list', 18, '#54409F') + '</button></section></div>');
       var on0 = $app.querySelector('.stabs .on'); if (on0) on0.scrollIntoView({ inline: 'center', block: 'nearest' });
-      if (st.night) document.getElementById('mu').classList.add('night');
+      if (st.night || isDarkUI()) document.getElementById('mu').classList.add('night');
       if (goA) setTimeout(function () { var el = document.getElementById('a' + goA); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('found'); setTimeout(function () { el.classList.remove('found'); }, 2400); } }, 80);
       var cur = 1, all = s.ayat.map(function (_, i) { return i + 1; });
       function onAyah(a, on) {
@@ -1125,6 +1127,7 @@
       '<div class="card"><b>Tes mikrofon</b><p class="muted" style="font-size:13px;margin:4px 0 10px">Ketuk, lalu baca "بِسْمِ اللّٰهِ". Teks yang terdengar muncul di bawah.</p><button class="btn soft block" data-act="test">' + ic('mic', 18) + '<span>Mulai tes</span></button><p class="ar" id="heard" style="min-height:36px;font-size:22px;margin:10px 0 0" aria-live="polite"></p></div>' +
       '<div class="card upd" id="upd"><div class="row"><span class="updic">' + ic('download', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b>Pembaruan aplikasi</b><br><span class="muted" style="font-size:12.5px" id="updv">' + updVer() + '</span></span></div><p class="updmsg" id="updm" aria-live="polite" hidden></p><div class="updbar" id="updb" hidden><i></i></div><button class="btn pur block" data-act="upd" id="updbtn" style="margin-top:12px;height:50px;border-radius:16px">Cek pembaruan</button></div>' +
       '<div class="card"><b>Game</b><div class="row" style="margin-top:10px"><span style="flex:1;font-size:14px">Suara benar dan salah</span><button class="sw2" role="switch" data-gset="gsound" aria-checked="' + (st.gsound !== false) + '" aria-label="Suara game"><i></i></button></div><div class="row" style="margin-top:12px"><span style="flex:1;font-size:14px">Getar saat menjawab</span><button class="sw2" role="switch" data-gset="ghaptic" aria-checked="' + (st.ghaptic !== false) + '" aria-label="Getar game"><i></i></button></div></div>' +
+      '<section class="card"><b style="font-size:16px">Tampilan</b><p class="muted" style="font-size:12.5px;margin:2px 0 10px">Mode gelap lebih nyaman di tempat redup dan malam hari.</p><div class="seg3" role="radiogroup" aria-label="Tema tampilan">' + [['light', 'Terang', 'sun'], ['dark', 'Gelap', 'moon'], ['auto', 'Ikuti HP', 'phone']].map(function (x) { var on = (st.theme || 'light') === x[0]; return '<button role="radio" aria-checked="' + on + '" data-theme="' + x[0] + '">' + ic(IC[x[2]] ? x[2] : 'sun', 18) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>' +
       notifCard() +
       '<div style="text-align:center;margin-top:6px"><button class="resetb" data-act="reset">' + ic('trash', 15, '#B3261E') + '<span>Hapus semua progres</span></button></div>' +
       '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
@@ -1145,6 +1148,8 @@
         else nb.setAttribute('aria-checked', nf[nk]);
         return;
       }
+      var th = e.target.closest('[data-theme]');
+      if (th) { st.theme = th.dataset.theme; save(); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); atur(); return; }
       var nt = e.target.closest('[data-act="ntog"]');
       if (nt) { notifOpen = !notifOpen; var card = document.getElementById('notifc'); card.classList.toggle('open', notifOpen); nt.setAttribute('aria-expanded', notifOpen); document.getElementById('nbody').hidden = !notifOpen; return; }
       if (e.target.closest('[data-act="ntest"]')) { try { window.FaMaNative.testNotif('Contoh pengingat FaMa', NMSG.mulk[0]); } catch (er) { /* abaikan */ } toast('Notifikasi contoh dikirim'); return; }
@@ -1214,6 +1219,27 @@
       navigator.geolocation.getCurrentPosition(function (pos) { setLoc(pos.coords.latitude, pos.coords.longitude, 'gps', { acc: Math.round(pos.coords.accuracy) }); done(true); }, function () { done(false, 'izin'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     } else done(false, 'tidak');
   }
+  /* setiap aplikasi dibuka atau kembali dari latar belakang: perbarui lokasi diam-diam (hanya bila izin sudah ada dan lokasi berasal dari GPS) */
+  var locAutoAt = 0;
+  function locAuto() {
+    if (!st.loc || st.loc.src !== 'gps' || Date.now() - locAutoAt < 3 * 60000) return;
+    locAutoAt = Date.now();
+    if (window.FaMaNative && window.FaMaNative.refreshLocation) { try { window.FaMaNative.refreshLocation(); } catch (e) { /* abaikan */ } return; }
+    if (navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(function (r) {
+      if (r.state === 'granted') navigator.geolocation.getCurrentPosition(function (pos) { locAutoGot(JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) })); }, function () {}, { timeout: 15000, maximumAge: 120000 });
+    }).catch(function () {});
+  }
+  function locKm(a, b, c, d) { var x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180, h = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * 6371 * Math.asin(Math.sqrt(h)); }
+  function locAutoGot(p) {
+    var o; try { o = JSON.parse(p); } catch (e) { return; }
+    if (!st.loc || st.loc.src !== 'gps' || o.lat == null) return;
+    var km = locKm(st.loc.lat, st.loc.lng, o.lat, o.lng), old = st.loc.name;
+    if (km < 0.3) return;
+    setLoc(o.lat, o.lng, 'gps', o);
+    if (km >= 3) toast('Lokasi diperbarui: ' + (st.loc.name || 'lokasi baru'));
+    var r = (location.hash || '#/').split('?')[0];
+    if ((r === '#/' || r === '#' || r === '#/ibadah' || r === '#/kiblat') && !document.querySelector('.overlay') && !sheetEl && (old !== st.loc.name || km >= 1)) route();
+  }
   function todayTimes(day) { return st.loc ? SH.forDay(day || new Date(), st.loc.lat, st.loc.lng) : null; }
   function nextPrayer() {
     if (!st.loc) return null;
@@ -1244,10 +1270,12 @@
   }
   /* ---------- notifikasi: pengaturan dan kalimat pengingat ---------- */
   function NOTIF() {
-    if (!st.notif) { var r = st.remind || {}; st.notif = { on: true, pagi: r.pagi !== false, petang: r.petang !== false, kahfi: r.kahfi !== false, jumat: true, mulk: true }; }
+    if (!st.notif) { var r = st.remind || {}; st.notif = { on: true, pagi: r.pagi !== false, petang: r.petang !== false, kahfi: r.kahfi !== false, jumat: true, mulk: true, siap: true }; }
+    if (st.notif.siap === undefined) st.notif.siap = true;
     return st.notif;
   }
   var NMSG = {
+    siap: ['5 menit lagi {n}. Yuk ambil wudhu dan siapkan tempat sholat.', 'Sebentar lagi {n}. Matikan dulu gimnya, yuk bersiap menghadap Allah.', 'Menjelang {n}. Rapikan pakaian, gelar sajadah, dan tenangkan hati.', '{n} sebentar lagi masuk. Wudhu dulu, yuk, biar sholatnya tepat waktu.'],
     pagi: ['Selamat pagi! Dzikir pagi adalah pelindung kecil untuk harimu. Yuk dibaca bersama Fa.', 'Sebelum sibuk, sapa Allah dulu, yuk. Dzikir pagi sudah menunggumu.', 'Hati yang tenang dimulai dari dzikir pagi. Luangkan sepuluh menit saja, ya.', 'Pagi yang baik adalah pagi yang dibuka dengan mengingat Allah. Yuk dzikir pagi.'],
     petang: ['Sore yang lelah jadi ringan dengan dzikir petang. Yuk dibaca bersama Ma.', 'Matahari mulai turun. Waktunya dzikir petang supaya malammu terjaga.', 'Sebentar saja, yuk dzikir petang. Allah dekat dengan hamba yang mengingat-Nya.', 'Tutup harimu dengan indah. Dzikir petang menunggumu.'],
     kahfi: ['Malam Jumat sudah tiba. Yuk mulai Surah Al-Kahfi, cahaya yang menerangimu sampai Jumat berikutnya.', 'Malam yang istimewa. Buka mushaf, yuk mulai Surah Al-Kahfi bersama keluarga.'],
@@ -1259,10 +1287,10 @@
   function notifCard() {
     var nf = NOTIF(), native = !!(window.FaMaNative && window.FaMaNative.scheduleAdzan);
     var tog = function (k, label, sub) { return '<li class="row nrow' + (nf.on ? '' : ' off') + '"><span style="flex:1;min-width:0"><b>' + label + '</b><span>' + sub + '</span></span><button class="sw2" role="switch" data-nf="' + k + '" aria-checked="' + !!nf[k] + '" aria-label="' + label + '"' + (nf.on ? '' : ' disabled') + '><i></i></button></li>'; };
-    var aktif = ['pagi', 'petang', 'kahfi', 'jumat', 'mulk'].filter(function (k) { return nf[k]; }).length, open = !!notifOpen;
-    return '<section class="card ncard' + (open ? ' open' : '') + '" id="notifc"><div class="row" style="gap:12px"><button class="nhead" data-act="ntog" aria-expanded="' + open + '" aria-controls="nbody"><span class="updic">' + ic('bell', 22, '#54409F') + '</span><span style="flex:1;min-width:0;text-align:left"><b style="font-size:16px">Notifikasi</b><br><span class="muted" style="font-size:12.5px">' + (nf.on ? aktif + ' dari 5 pengingat menyala' : 'Semua notifikasi dimatikan') + '</span></span><span class="nchev">' + ic('chevron', 18, '#6B6480') + '</span></button><button class="sw2" role="switch" data-nf="on" aria-checked="' + nf.on + '" aria-label="Semua notifikasi"><i></i></button></div>' +
+    var aktif = ['siap', 'pagi', 'petang', 'kahfi', 'jumat', 'mulk'].filter(function (k) { return nf[k]; }).length, open = !!notifOpen;
+    return '<section class="card ncard' + (open ? ' open' : '') + '" id="notifc"><div class="row" style="gap:12px"><button class="nhead" data-act="ntog" aria-expanded="' + open + '" aria-controls="nbody"><span class="updic">' + ic('bell', 22, '#54409F') + '</span><span style="flex:1;min-width:0;text-align:left"><b style="font-size:16px">Notifikasi</b><br><span class="muted" style="font-size:12.5px">' + (nf.on ? aktif + ' dari 6 pengingat menyala' : 'Semua notifikasi dimatikan') + '</span></span><span class="nchev">' + ic('chevron', 18, '#6B6480') + '</span></button><button class="sw2" role="switch" data-nf="on" aria-checked="' + nf.on + '" aria-label="Semua notifikasi"><i></i></button></div>' +
       '<div class="nbody" id="nbody"' + (open ? '' : ' hidden') + '><ul class="nlist">' +
-      tog('pagi', 'Dzikir pagi', '30 menit setelah Subuh') + tog('petang', 'Dzikir petang', '30 menit setelah Ashar') +
+      tog('siap', 'Bersiap sholat', '5 menit sebelum waktu sholat, untuk wudhu dan bersiap') + tog('pagi', 'Dzikir pagi', '30 menit setelah Subuh') + tog('petang', 'Dzikir petang', '30 menit setelah Ashar') +
       tog('kahfi', 'Surah Al-Kahfi', 'Kamis selepas Maghrib, diingatkan lagi Jumat selepas Subuh') +
       tog('jumat', 'Doa di waktu mustajab', 'Jumat, satu jam sebelum Maghrib') + tog('mulk', 'Surah Al-Mulk sebelum tidur', 'Setiap hari pukul 21.00') + '</ul>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Adzan per waktu sholat diatur di menu Ibadah' + (nf.on ? '' : ', dan ikut mati selama notifikasi dimatikan') + '.</p>' +
@@ -1276,7 +1304,7 @@
     var out = [], now = Date.now(), nf = NOTIF();
     for (var i = 0; i < 2; i++) {
       var d = new Date(); d.setDate(d.getDate() + i);
-      var by = {}; todayTimes(d).forEach(function (t) { by[t.key] = t; if (t.adzan && st.adzan[t.key]) out.push({ t: t.at.getTime(), kind: 'adzan', title: 'Adzan ' + t.name, route: '#/' }); });
+      var by = {}; todayTimes(d).forEach(function (t) { by[t.key] = t; if (t.adzan && nf.siap) out.push({ t: t.at.getTime() - 3e5, kind: 'siap', title: '5 menit lagi ' + t.name, route: '#/' }); if (t.adzan && st.adzan[t.key]) out.push({ t: t.at.getTime(), kind: 'adzan', title: 'Adzan ' + t.name, route: '#/' }); });
       var x = new Date(d); x.setHours(21, 0, 0, 0);
       if (nf.pagi) out.push({ t: by.fajr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir pagi', route: '#/dzikir/pagi' });
       if (nf.petang) out.push({ t: by.asr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir petang', route: '#/dzikir/petang' });
@@ -1287,7 +1315,7 @@
     }
     return out.filter(function (o) { return o.t > now; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 4);
   }
-  var NKIND = { adzan: ['compass', '#E3ECE1', '#3F5F45'], dzikir: ['sun', '#FFF1D2', '#9A6A00'], kahfi: ['book', '#EEE8FA', '#54409F'], doa: ['star', '#FFF4DA', '#9A6A00'], mulk: ['moon', '#EEE8FA', '#54409F'], pengingat: ['bell', '#F6E3E2', '#8C4A52'] };
+  var NKIND = { siap: ['clock', '#E3ECE1', '#3F5F45'], adzan: ['compass', '#E3ECE1', '#3F5F45'], dzikir: ['sun', '#FFF1D2', '#9A6A00'], kahfi: ['book', '#EEE8FA', '#54409F'], doa: ['star', '#FFF4DA', '#9A6A00'], mulk: ['moon', '#EEE8FA', '#54409F'], pengingat: ['bell', '#F6E3E2', '#8C4A52'] };
   function notifPage() {
     var hist = notifHist(), seen = st.notifSeen || 0, up = notifUpcoming();
     var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); };
@@ -1313,6 +1341,7 @@
       var tt = todayTimes(d), by = {};
       tt.forEach(function (t) {
         by[t.key] = t;
+        if (t.adzan && NOTIF().siap) add({ t: t.at.getTime() - 5 * 60000, kind: 'siap', title: '5 menit lagi ' + t.name, text: NMSG.siap[(Math.floor(d.getTime() / 864e5) + t.at.getHours()) % NMSG.siap.length].replace('{n}', t.name), route: '#/' });
         if (t.adzan && st.adzan[t.key]) add({ t: t.at.getTime(), kind: 'adzan', sound: t.key === 'fajr' ? 'fama_subuh' : 'fama', title: 'Waktunya sholat ' + t.name, text: 'Allahu Akbar. Yuk ambil wudhu dan sholat tepat waktu.', route: '#/' });
       });
       var nf = NOTIF(), dn = Math.floor(d.getTime() / 864e5), msg = function (k) { var a = NMSG[k]; return a[dn % a.length]; };
@@ -1325,7 +1354,7 @@
       if (nf.mulk) add({ t: at(21, 0), kind: 'mulk', title: 'Sebelum tidur: Surah Al-Mulk', text: msg('mulk'), route: '#/mushaf/67' });
     }
     out.sort(function (x, y) { return x.t - y.t; });
-    try { window.FaMaNative.scheduleAdzan(JSON.stringify(out.slice(0, 60))); } catch (e) { /* abaikan */ }
+    try { window.FaMaNative.scheduleAdzan(JSON.stringify(out.slice(0, 120))); } catch (e) { /* abaikan */ }
   }
 
 
@@ -1610,7 +1639,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.1';
+  var APPV = '3.2';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1760,6 +1789,7 @@
     if (navigator.vibrate) navigator.vibrate(8);
     setTimeout(function () { location.replace('#/hal/' + n); }, 200);
   }
+  function isDarkUI() { return !!(window.FaMaTheme && window.FaMaTheme.dark()); }
   function markRead(key) { if (!st.read || st.read.day !== today()) st.read = { day: today(), k: [] }; if (st.read.k.indexOf(key) < 0) { st.read.k.push(key); save(); } }
   function readToday() { return st.read && st.read.day === today() ? st.read.k.length : 0; }
   /* Misi hari ini: lima kegiatan nyata, dicentang otomatis dari pemakaian aplikasi */
@@ -1833,7 +1863,7 @@
         '<div class="mtools"><button class="chip" data-act="tj" aria-pressed="' + tj + '">' + '<i class="tjdot" aria-hidden="true"></i>Tajwid</button<button class="chip" data-act="night" aria-pressed="' + !!st.night + '" aria-label="Mode malam">' + ic('moon', 16) + '</button>' +
         '<label class="pgsel"><span class="sr">Ke halaman</span><select id="pgsel">' + (function () { var o = ''; for (var i = 1; i <= 604; i++) o += '<option value="' + i + '"' + (i === p ? ' selected' : '') + '>Hal ' + i + '</option>'; return o; })() + '</select></label>' +
         '<div class="zoom"><button data-zoom="-1" aria-label="Perkecil huruf"' + (st.pz <= 1.001 ? ' disabled' : '') + '>A−</button><span id="zl">' + (flow ? Math.round(st.pz * 100) + '%' : '15 baris') + '</span><button data-zoom="1" aria-label="Perbesar huruf"' + (st.pz >= 1.999 ? ' disabled' : '') + '>A+</button></div></div>' +
-        '<article class="mpage plain' + (flow ? ' flow' : '') + (st.night ? ' night' : '') + '" id="mp" aria-label="Mushaf halaman ' + p + '"><div class="mpt" aria-hidden="true"><span>' + esc(idx[(ayList[0] ? ayList[0][0] : ss[0]) - 1][2]) + '</span><span>Juz ' + pg.j + '</span></div><div class="mtext ar" id="mt">' + (useGlyph ? glyphLines() : lines) + '</div><div class="mpb">' + p + '</div></article>' +
+        '<article class="mpage plain' + (flow ? ' flow' : '') + (st.night || isDarkUI() ? ' night' : '') + '" id="mp" aria-label="Mushaf halaman ' + p + '"><div class="mpt" aria-hidden="true"><span>' + esc(idx[(ayList[0] ? ayList[0][0] : ss[0]) - 1][2]) + '</span><span>Juz ' + pg.j + '</span></div><div class="mtext ar" id="mt">' + (useGlyph ? glyphLines() : lines) + '</div><div class="mpb">' + p + '</div></article>' +
         legend +
         '<p class="muted" style="text-align:center;font-size:12px;margin:10px 20px">Ketuk ayat untuk pilihan lainnya. Geser untuk pindah halaman.</p></div>' +
         '<nav class="pager" aria-label="Pemutar murottal dan pindah halaman"><button class="iconbtn" data-pg="' + (p + 1) + '" aria-label="Halaman berikutnya"' + (p >= 604 ? ' disabled' : '') + '>' + ic('back', 22, '#F7F2EC') + '</button>' +
@@ -2509,7 +2539,7 @@
     }
     return false;
   };
-  window.FaMaBridge = { event: function (type, payload) { if (type === 'tts') { var c = ttsCb; ttsCb = null; if (c) c(payload); return; } if (bridgeOn[type]) bridgeOn[type](payload); } };
+  window.FaMaBridge = { event: function (type, payload) { if (type === 'location-auto') { locAutoGot(payload); return; } if (type === 'tts') { var c = ttsCb; ttsCb = null; if (c) c(payload); return; } if (bridgeOn[type]) bridgeOn[type](payload); } };
   /* ketuk notifikasi: langsung ke halaman yang dimaksud */
   window.FaMaGo = function (r) {
     if (!r || r.charAt(0) !== '#') return;
@@ -2518,10 +2548,12 @@
     if (location.hash === r) route(); else location.hash = r;
   };
   function takeRoute() { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r && r !== location.hash) { history.replaceState(null, '', r); } } catch (e) { /* abaikan */ } }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { locAuto(); try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
   window.addEventListener('hashchange', route);
   takeRoute();
   route();
+  setTimeout(locAuto, 1500);
+  if (window.FaMaTheme) window.FaMaTheme.onchange = route;
   /* layar pembuka: minimal 1,6 detik supaya animasinya terlihat, lalu memudar */
   (function () {
     var sp = document.getElementById('splash'); if (!sp) return;

@@ -67,6 +67,7 @@
     copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>',
     more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/>',
     flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.5 3 2.5 3-1-3 0-6 0-8Z"/>',
     puzzle: '<path d="M9 4h3a2 2 0 1 1 4 0h3v5a2 2 0 1 1 0 4v6h-5a2 2 0 1 0-4 0H5v-6a2 2 0 1 0 0-4V4h4Z"/>',
     next: '<path d="M5 12h14M13 6l6 6-6 6"/>', redo: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5"/>',
@@ -1639,7 +1640,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.2';
+  var APPV = '3.3';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2136,6 +2137,7 @@
     ['sambung', 'Sambung Ayat', 'Ayat apa sesudahnya?', 'fa', 'mushaf', '#FBE7E8', '#B0606A'],
     ['tebak', 'Tebak Surah', 'Ayat ini dari surah apa?', 'ma', 'berdiri', '#E1EEDF', '#3F7A4F'],
     ['pilihkata', 'Pilih Kata', 'Susun ayat dari ingatan', 'fa', 'ingat', '#FFF1D6', '#9A6A00'],
+    ['rangkai', 'Rangkai Surah', 'Susun surah kata demi kata, ada 3 hati', 'ma', 'pikir', '#E3ECE1', '#3F5F45'],
     ['suaraayat', 'Sambung Ayat Suara', 'Dengar, lalu baca ayat sesudahnya', 'ma', 'telunjuk', '#DCD3F3', '#54409F'],
     ['suarakata', 'Sambung Kata Suara', 'Lanjutkan ayat dengan suaramu', 'fa', 'sorak', '#F6E3E2', '#8C4A52']
   ];
@@ -2157,13 +2159,13 @@
       '<section class="pad"><a class="gdaily" href="#/game/' + dg[0] + '?harian=1"><div class="gdtxt"><span class="gtag">' + (dDone ? ic('check', 13, '#fff') + 'Selesai hari ini' : 'Tantangan hari ini') + '</span><b>' + dg[1] + '</b><span>10 soal dari ' + (scope === 'mine' ? 'hafalanmu' : juzLabel()) + '. Selesaikan untuk bonus 3 bintang.</span><span class="gbtn">' + (dDone ? 'Main lagi' : 'Mulai') + '</span></div><div class="gdchar">' + char('fa', 'sorak', 168, 'Fa bersorak') + '</div></a></section>' +
       '<div class="pad"><div class="gsec">Ayat diambil dari</div><button class="jzpick" data-act="juz" aria-haspopup="dialog"><span class="jzic">' + pic('list', '#B9A8E3', '', 34) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + juzLabel() + '</b><span>Ketuk untuk memilih juz</span></span><span style="display:flex;transform:rotate(180deg)">' + ic('back', 20, '#54409F') + '</span></button></div>' +
       '<div class="pad"><div class="gsec">Pilih permainan</div><div class="gcards">' + GAMES.map(function (g) {
-        var s = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : '#/game/' + g[0];
+        var s = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : g[0] === 'rangkai' ? '#/rangkai' : '#/game/' + g[0];
         return '<a class="gcard" href="' + href + '" style="--gc:' + g[5] + ';--gk:' + g[6] + '"><span class="gcart">' + char(g[3], g[4], 118, '') + '</span><b>' + g[1] + '</b><span class="gcs">' + g[2] + '</span>' +
-          (g[0] === 'pilihkata' ? '<span class="gcm">' + (s.played ? s.played + ' ayat disusun' : 'Belum dimainkan') + '</span>' : '<span class="gcbar"><i style="width:' + (s.best * 10) + '%"></i></span><span class="gcm">' + (s.played ? 'Terbaik ' + s.best + '/10' : 'Belum dimainkan') + '</span>') + '</a>';
+          (g[0] === 'rangkai' ? '<span class="gcm">' + (s.played ? s.played + ' level selesai' : 'Baru!') + '</span>' : g[0] === 'pilihkata' ? '<span class="gcm">' + (s.played ? s.played + ' ayat disusun' : 'Belum dimainkan') + '</span>' : '<span class="gcbar"><i style="width:' + (s.best * 10) + '%"></i></span><span class="gcm">' + (s.played ? 'Terbaik ' + s.best + '/10' : 'Belum dimainkan') + '</span>') + '</a>';
       }).join('') + '</div></div>' +
       (played.length ? '<div class="pad"><div class="gsec">Rekor kamu</div><div class="grec">' + played.map(function (g) {
-        var s = gStat(g[0]), isPk = g[0] === 'pilihkata', pct = isPk ? Math.min(1, s.played / 50) : s.best / 10;
-        return '<a class="grow" href="' + (isPk ? '#/pilihkata' : '#/game/' + g[0]) + '"><span class="grav" style="background:' + g[5] + '">' + char(g[3], g[4], 46, '') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><span>' + s.played + (isPk ? ' ayat disusun' : 'x dimainkan') + '</span></span><span class="grr">' + gRing(pct, 46, g[6]) + '<i>' + (isPk ? s.played : s.best * 10 + '%') + '</i></span></a>';
+        var s = gStat(g[0]), isRk = g[0] === 'rangkai', isPk = g[0] === 'pilihkata' || isRk, pct = isPk ? Math.min(1, s.played / 50) : s.best / 10;
+        return '<a class="grow" href="' + (isRk ? '#/rangkai' : isPk ? '#/pilihkata' : '#/game/' + g[0]) + '"><span class="grav" style="background:' + g[5] + '">' + char(g[3], g[4], 46, '') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><span>' + s.played + (isRk ? ' level selesai' : isPk ? ' ayat disusun' : 'x dimainkan') + '</span></span><span class="grr">' + gRing(pct, 46, g[6]) + '<i>' + (isPk ? s.played : s.best * 10 + '%') + '</i></span></a>';
       }).join('') + '</div></div>' : '') +
       '</div>' + nav('#/setor'));
     $app.querySelector('[data-act="juz"]').addEventListener('click', juzSheet);
@@ -2482,6 +2484,156 @@
     }).catch(function () { errorView('Surah gagal dimuat.'); });
   }
 
+  /* ---------- Rangkai Surah: susun satu surah kata demi kata, lengkap dengan letak ayatnya ---------- */
+  var RK_MAXW = 38, RK_HEART = 3;
+  function rkLevels(d) {
+    var lv = [], cur = null;
+    d.ayat.forEach(function (t, i) {
+      var n = arWords(t).length;
+      if (!cur || (cur.w + n > RK_MAXW && cur.w > 0)) { cur = { from: i + 1, to: i + 1, w: 0 }; lv.push(cur); }
+      cur.to = i + 1; cur.w += n;
+    });
+    return lv;
+  }
+  function rkSave(s) { st.rk = st.rk || {}; return st.rk[s] || (st.rk[s] = { n: 0, lv: {} }); }
+  function rkDone(s) { var r = (st.rk || {})[s]; return r ? Object.keys(r.lv).length : 0; }
+  function rkStars(s) { var r = (st.rk || {})[s], t = 0; if (r) Object.keys(r.lv).forEach(function (k) { t += r.lv[k]; }); return t; }
+  function rkHearts(n, max) { var h = ''; for (var i = 0; i < max; i++) h += '<i class="rkh' + (i < n ? '' : ' off') + '">' + ic('heart', 22, i < n ? '#E5484D' : '#D9D2EA', i < n) + '</i>'; return h; }
+
+  function rangkaiHome(jz) {
+    jz = jz || st.rkJuz || 30; st.rkJuz = jz; save();
+    getIndex().then(function (idx) {
+      var a = JUZ_START[jz - 1], b = jz < 30 ? JUZ_START[jz] : [115, 1], list = [];
+      for (var sn = a[0]; sn <= Math.min(114, b[0]); sn++) if (!(sn === b[0] && b[1] === 1)) list.push(sn);
+      var tot = Object.keys(st.rk || {}).reduce(function (n, k) { return n + rkDone(+k); }, 0);
+      view('<div class="screen ghub" style="padding-bottom:110px"><header class="ghead"><a class="gback" href="#/game" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Rangkai Surah</div><h1>Susun surah kata demi kata</h1></div>' + starPill(st.stars) + '</header>' +
+        '<section class="pad"><div class="rkintro"><div style="flex:1;min-width:0"><b>Cara main</b><span>Ketuk kata berikutnya sampai surah tersusun lengkap. Salah pilih, satu hati berkurang. Kamu punya ' + RK_HEART + ' hati di tiap level.</span>' + (tot ? '<span class="rktot">' + ic('check', 14, '#3F5F45') + tot + ' level selesai</span>' : '') + '</div>' + char('ma', 'pikir', 104, 'Ma berpikir') + '</div></section>' +
+        '<div class="pad"><div class="gsec">Pilih juz</div><div class="rkjuz" role="tablist" aria-label="Juz">' + JUZ_START.map(function (x, i) { var j = 30 - i; return '<button role="tab" data-jz="' + j + '" aria-selected="' + (j === jz) + '">' + j + '</button>'; }).join('') + '</div></div>' +
+        '<div class="pad"><div class="gsec">Pilih surah</div><div class="mgrid">' + list.map(function (n) {
+          var r = idx[n - 1], dn = rkDone(n), all = (st.rk && st.rk[n] && st.rk[n].n) || 0, full = all && dn >= all;
+          return '<a class="mcard rkcard' + (full ? ' full' : '') + '" href="#/rangkai/' + n + '"><span class="mtop"><span class="mnum">' + n + '</span><span class="ar msar">' + esc(r[1]) + '</span></span><b>' + esc(r[2]) + '</b><span class="mmeta">' + (dn ? dn + (all ? '/' + all : '') + ' level · ' + rkStars(n) + ' bintang' : r[4] + ' ayat · belum dimainkan') + '</span>' + (all ? '<span class="mbar"><i style="width:' + Math.round(100 * dn / all) + '%"></i></span>' : '') + '</a>';
+        }).join('') + '</div></div></div>' + nav('#/setor'));
+      var cur = $app.querySelector('.rkjuz [aria-selected="true"]'); if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
+      $app.querySelector('.rkjuz').addEventListener('click', function (e) { var b = e.target.closest('[data-jz]'); if (b) { FX.play('tap'); rangkaiHome(+b.dataset.jz); } });
+    });
+  }
+
+  function rangkaiLevels(s) {
+    loadingView('Menyiapkan level…');
+    getSurah(s).then(function (d) {
+      var lv = rkLevels(d), sv = rkSave(s); sv.n = lv.length; save();
+      var next = 0; while (next < lv.length && sv.lv[next + 1]) next++;
+      if (next >= lv.length) next = 0;
+      view('<div class="screen ghub" style="padding-bottom:110px"><header class="ghead"><a class="gback" href="#/rangkai" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Rangkai Surah</div><h1>' + esc(d.latin) + '</h1></div>' + starPill(st.stars) + '</header>' +
+        '<section class="pad"><div class="rksum"><span class="ar rksar">سُورَةُ ' + esc(d.name) + '</span><span>' + d.count + ' ayat · ' + lv.length + ' level · ' + rkDone(s) + ' selesai</span><a class="btn pur block" href="#/rangkai/' + s + '/' + (next + 1) + '" style="height:52px;border-radius:18px;margin-top:12px">' + (rkDone(s) ? (rkDone(s) >= lv.length ? 'Main lagi dari level 1' : 'Lanjut level ' + (next + 1)) : 'Mulai level 1') + '</a></div></section>' +
+        '<div class="pad"><div class="gsec">Semua level</div><div class="rklv">' + lv.map(function (L, i) {
+          var stars = sv.lv[i + 1] || 0;
+          return '<a class="rklvb' + (stars ? ' done' : '') + (i === next ? ' cur' : '') + '" href="#/rangkai/' + s + '/' + (i + 1) + '"><b>' + (i + 1) + '</b><span>Ayat ' + L.from + (L.to > L.from ? '–' + L.to : '') + '</span><span class="rkst" aria-label="' + stars + ' bintang">' + [1, 2, 3].map(function (k) { return ic('star', 13, k <= stars ? '#E2B33C' : '#D9D2EA', true); }).join('') + '</span></a>';
+        }).join('') + '</div></div></div>' + nav('#/setor'));
+    }).catch(function () { errorView('Surah gagal dimuat. Periksa internet, lalu coba lagi.'); });
+  }
+
+  function rangkaiPlay(s, lvn) {
+    loadingView('Menyiapkan level…');
+    getSurah(s).then(function (d) {
+      var lv = rkLevels(d); lvn = Math.max(1, Math.min(lv.length, lvn || 1));
+      var L = lv[lvn - 1], words = [], pool = [];
+      for (var a = L.from; a <= L.to; a++) arWords(d.ayat[a - 1]).forEach(function (w, k, arr) { words.push({ w: w, a: a, last: k === arr.length - 1 }); });
+      d.ayat.forEach(function (t) { arWords(t).forEach(function (w) { pool.push(w); }); });
+      var hearts = RK_HEART, wi = 0, streak = 0, best = 0, mist = 0, over = false, hinted = 0;
+      var bism = L.from === 1 && s !== 1 && s !== 9;
+      var text = words.map(function (o, i) { return '<span class="rkw h" data-i="' + i + '"><i></i></span>' + (o.last ? '<span class="rkm" data-a="' + o.a + '">' + arNum(o.a) + '</span>' : ''); }).join(' ');
+      view('<div class="screen rkplay"><header class="rktop"><a class="gback" href="#/rangkai/' + s + '" aria-label="Keluar">' + ic('close', 20, '#54409F') + '</a>' +
+        '<div class="rkmid"><div class="rkhearts" aria-label="Sisa nyawa">' + rkHearts(hearts, RK_HEART) + '</div><div class="rkbar" aria-hidden="true"><i style="width:0%"></i></div></div>' + soundBtn() + starPill(st.stars) + '</header>' +
+        '<section class="rkpage" aria-label="' + esc(d.latin) + ' level ' + lvn + '"><div class="rkhd"><span>' + esc(d.latin) + '</span><span>Level ' + lvn + ' dari ' + lv.length + '</span></div><div class="rkband ar">سُورَةُ ' + esc(d.name) + '</div>' + (bism ? '<div class="rkbism ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>' : '') +
+        '<div class="rktext ar" id="rkt">' + text + '</div></section>' +
+        '<div class="rkpanel"><div class="rkph"><span><b>Ketuk kata berikutnya</b><span id="rkinfo"></span></span><button class="rkhint" data-act="hint" aria-label="Bantuan, pakai 1 bintang">' + ic('bulb', 18, '#9A6A00') + '<span>1</span>' + ic('star', 12, '#E2B33C', true) + '</button></div><div class="rkopts ar" id="rko" role="group" aria-label="Pilihan kata"></div></div></div>');
+      var $t = document.getElementById('rkt'), $o = document.getElementById('rko'), $info = document.getElementById('rkinfo'), cur = [];
+      function choices() {
+        var ans = words[wi].w, seen = {}; seen[nrm(ans)] = 1;
+        var near = words.slice(wi + 1, wi + 12).map(function (o) { return o.w; });
+        var simil = pool.filter(function (w) { return nrm(w).charAt(0) === nrm(ans).charAt(0); });
+        var c = shuf(near).concat(shuf(simil), shuf(pool)).filter(function (w) { var k = nrm(w); if (seen[k] || k.length < 1) return false; seen[k] = 1; return true; }).slice(0, 5);
+        return shuf([ans].concat(c));
+      }
+      function paint() {
+        var spans = $t.querySelectorAll('.rkw');
+        spans.forEach(function (sp) { sp.classList.remove('cur'); });
+        if (wi < words.length) {
+          var c = spans[wi]; c.classList.add('cur');
+          var top = c.offsetTop - $t.clientHeight / 2; $t.scrollTo({ top: Math.max(0, top), behavior: REDUCE ? 'auto' : 'smooth' });
+          cur = choices();
+          $o.innerHTML = cur.map(function (w, k) { return '<button class="rkopt" data-k="' + k + '">' + esc(w) + '</button>'; }).join('');
+          $info.textContent = 'Ayat ' + words[wi].a + ' · kata ' + (wi + 1) + ' dari ' + words.length;
+        }
+        $app.querySelector('.rkbar i').style.width = (100 * wi / words.length).toFixed(1) + '%';
+        var hb = $app.querySelector('.rkhint'); if (hb) hb.disabled = st.stars < 1 || over;
+      }
+      function reveal() {
+        var sp = $t.querySelectorAll('.rkw')[wi]; sp.classList.remove('h', 'cur'); sp.textContent = words[wi].w; sp.classList.add('in');
+        var o = words[wi]; wi++;
+        if (o.last) { var m = $t.querySelector('.rkm[data-a="' + o.a + '"]'); if (m) m.classList.add('lit'); }
+        return o;
+      }
+      function lose(btn) {
+        hearts--; mist++; streak = 0; btn.classList.add('no'); btn.disabled = true; FX.no(); FX.buzz('40,60,40');
+        var hs = $app.querySelectorAll('.rkh'); var h = hs[hearts]; if (h) { h.outerHTML = '<i class="rkh off broke">' + ic('heart', 22, '#D9D2EA') + '</i>'; }
+        var pg = $app.querySelector('.rkpage'); pg.classList.remove('shake'); void pg.offsetWidth; pg.classList.add('shake');
+        if (hearts <= 0) { over = true; setTimeout(gameOver, 500); }
+      }
+      function gameOver() {
+        var o = document.createElement('div'); o.className = 'overlay';
+        o.innerHTML = '<div class="sheet rkover" role="dialog" aria-modal="true" aria-labelledby="rkoT">' + char('fa', 'sedih', 150, 'Fa sedih') + '<h2 id="rkoT">Hatimu habis</h2><p class="muted">Tidak apa-apa. Kamu sudah sampai kata ke-' + (wi + 1) + ' dari ' + words.length + '. Ulangi pelan-pelan, ya.</p>' +
+          (st.stars >= 5 ? '<button class="btn pur block" data-x="refill" style="height:52px;border-radius:18px">' + ic('heart', 18, '#fff', true) + ' Isi 3 hati (5 bintang)</button>' : '') +
+          '<button class="btn ' + (st.stars >= 5 ? 'line' : 'pur') + ' block" data-x="retry" style="height:50px;border-radius:18px;margin-top:10px">Ulangi level</button><a class="btn line block" href="#/rangkai/' + s + '" data-x="out" style="height:50px;border-radius:18px;margin-top:10px">Pilih level</a></div>';
+        document.body.appendChild(o); FX.play('soft');
+        o.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-x]'); if (!b) return;
+          o.remove();
+          if (b.dataset.x === 'refill') { st.stars -= 5; save(); hearts = RK_HEART; over = false; $app.querySelector('.rkhearts').innerHTML = rkHearts(hearts, RK_HEART); var sp = $app.querySelector('.gpill b'); if (sp) sp.textContent = st.stars; paint(); }
+          else if (b.dataset.x === 'retry') rangkaiPlay(s, lvn);
+        });
+      }
+      function finish() {
+        var stars = hearts >= RK_HEART && !hinted ? 3 : hearts >= 2 ? 2 : 1, sv = rkSave(s), prev = sv.lv[lvn] || 0;
+        sv.n = lv.length; sv.lv[lvn] = Math.max(prev, stars);
+        var earned = Math.max(0, stars - prev) + 1; st.stars += earned; var gs = gStat('rangkai'); gs.played++; save();
+        FX.play('done'); FX.buzz('20,60,20,60,40');
+        setTimeout(function () {
+          var last = lvn >= lv.length;
+          view('<div class="screen gres"><div class="gburst" aria-hidden="true"></div><header class="gqtop"><a class="gback" href="#/rangkai/' + s + '" aria-label="Tutup">' + ic('close', 20, '#54409F') + '</a><span></span>' + starPill(st.stars) + '</header>' +
+            '<div class="grchar">' + char('fa', 'senang', 210, 'Fa senang') + '</div>' +
+            '<section class="grcard"><div class="rkbig" aria-label="' + stars + ' dari 3 bintang">' + [1, 2, 3].map(function (k) { return '<i class="' + (k <= stars ? 'on' : '') + '" style="animation-delay:' + (k * 0.18) + 's">' + ic('star', 44, k <= stars ? '#E2B33C' : '#D9D2EA', true) + '</i>'; }).join('') + '</div>' +
+            '<h1>' + (stars === 3 ? 'Sempurna!' : stars === 2 ? 'Hebat!' : 'Alhamdulillah, selesai!') + '</h1><p>' + esc(d.latin) + ' ayat ' + L.from + (L.to > L.from ? '–' + L.to : '') + ' tersusun lengkap.' + (last ? ' Surah ini sudah selesai kamu rangkai!' : '') + '</p>' +
+            '<div class="grstats"><div><b>' + hearts + '/' + RK_HEART + '</b><span>Sisa hati</span></div><div><b>' + best + 'x</b><span>Beruntun</span></div><div><b class="gold">+' + earned + '</b><span>Bintang</span></div></div>' +
+            (last ? '<a class="btn pur block" href="#/rangkai" style="height:54px;border-radius:18px">Pilih surah lain</a>' : '<a class="btn pur block" href="#/rangkai/' + s + '/' + (lvn + 1) + '" style="height:54px;border-radius:18px">Level berikutnya</a>') +
+            '<div class="row" style="gap:10px;margin-top:10px"><button class="btn line" data-act="dengar" style="flex:1;height:50px;border-radius:18px">' + ic('play', 14, '#54409F', true) + ' Dengar</button><a class="btn line" href="#/rangkai/' + s + '/' + lvn + '?ulang=' + Date.now() + '" style="flex:1;height:50px;border-radius:18px">Ulangi</a></div></section></div>');
+          FX.play('win'); confetti($app.querySelector('.screen'));
+          var fc = $app.querySelector('.grchar .fmc'); if (fc && fc._char) fc._char.anim('hop', 950);
+          var listOf = []; for (var a2 = L.from; a2 <= L.to; a2++) listOf.push(a2);
+          $app.querySelector('[data-act="dengar"]').addEventListener('click', function () { playAyat(s, listOf, 0, 1); });
+        }, 700);
+      }
+      $o.addEventListener('click', function (e) {
+        var b = e.target.closest('.rkopt'); if (!b || over || b.disabled) return;
+        if (cur[+b.dataset.k] === words[wi].w) {
+          var o = reveal(); streak++; best = Math.max(best, streak);
+          if (wi >= words.length) { $app.querySelector('.rkbar i').style.width = '100%'; $o.innerHTML = ''; finish(); return; }
+          if (o.last) { FX.play('star'); FX.buzz('14,40,14'); } else { FX.play('pop'); FX.buzz('10'); }
+          if (streak > 0 && streak % 10 === 0) streakPop(streak);
+          paint();
+        } else lose(b);
+      });
+      $app.querySelector('[data-act="hint"]').addEventListener('click', function () {
+        if (st.stars < 1 || over || wi >= words.length) return;
+        st.stars--; hinted++; save(); var sp = $app.querySelector('.gpill b'); if (sp) sp.textContent = st.stars;
+        var k = cur.indexOf(words[wi].w), b = $o.querySelector('[data-k="' + k + '"]'); if (b) b.classList.add('hintme');
+        FX.play('tap'); var hb = $app.querySelector('.rkhint'); if (hb) hb.disabled = st.stars < 1;
+      });
+      paint();
+    }).catch(function () { errorView('Surah gagal dimuat. Periksa internet, lalu coba lagi.'); });
+  }
+
   /* ---------- router ---------- */
   function route() {
     var h = location.hash.replace(/^#\/?/, ''), q = '';
@@ -2499,6 +2651,7 @@
       case 'dzikir': dzikir(p[1]); break;
       case 'tuhfah': tuhfah(); break;
       case 'game': if (p[1]) gamePlay(p[1], q); else gameMenu(); break;
+      case 'rangkai': if (p[2]) rangkaiPlay(+p[1], +p[2]); else if (p[1]) rangkaiLevels(+p[1]); else rangkaiHome(); break;
       case 'pilihkata': pilihKata(+p[1] || 0, +((q.match(/dari=(\d+)/) || [])[1]) || 1); break;
       case 'latih': setorScreen(); break;
       case 'hasil': hasil(); break;

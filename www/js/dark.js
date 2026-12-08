@@ -77,9 +77,9 @@
     function sel(t) {
       return t.split(',').map(function (x) {
         x = x.trim();
-        if (/^html\b/.test(x)) return x.replace(/^html/, 'html.dark');
-        if (/^body\b/.test(x)) return 'html.dark ' + x;
-        return 'html.dark ' + x;
+        /* :where() tidak menambah spesifisitas, jadi aturan keadaan (dipilih, ditekan) tetap menang */
+        if (/^html\b/.test(x)) return x.replace(/^html/, ':where(html.dark)');
+        return ':where(html.dark) ' + x;
       }).join(',');
     }
     for (var k = 0; k < document.styleSheets.length; k++) {
@@ -91,6 +91,7 @@
       /* kartu dan permukaan putih yang memakai var tetap mengikuti variabel */
       '\nhtml.dark .nav,html.dark .player,html.dark .pager,html.dark .toast,html.dark .exitp{--cream:#ECE7F7;--ink:#2B2340;background:#2B2340;color:#ECE7F7;box-shadow:0 0 0 1px #3A3152}' +
       '\nhtml.dark .nav .fab{border-color:#15111D}' +
+      '\nhtml.dark .rkpage{background:#221C36;box-shadow:0 0 0 1px #3A3157}html.dark .rkhd{color:#B9A8E3}html.dark .rkband{background:linear-gradient(90deg,#4E7353,#3F5F45)}html.dark .rkjuz button[aria-selected="true"]{color:#15111D}' +
       '\nhtml.dark .pager .iconbtn,html.dark .player .iconbtn{background:rgba(255,255,255,.1)}' +
       '\nhtml.dark .mpage.plain.night{background:#221C36;box-shadow:0 0 0 1px #3A3157}html.dark .mpage.plain.night .mhd{border-bottom-color:#3A3157;color:#B9A8E3}' +
       '\nhtml.dark ::placeholder{color:#8E86A6}';

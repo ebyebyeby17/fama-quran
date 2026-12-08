@@ -239,13 +239,29 @@
     audio.play().catch(function () { toast('Murottal butuh internet. Coba lagi saat tersambung.'); mpStop(); });
     mpUI();
   }
-  function mpStart(page, list, i) { MP.page = page; MP.list = list; MP.i = i || 0; mpLoad(); mpPlay(); }
+  function mpStart(page, list, i, w) { MP.page = page; MP.list = list; MP.i = i || 0; MP.seekW = w || 0; mpLoad(); mpPlay(); }
+  /* perkiraan waktu mulai tiap kata dalam satu ayat: sebanding dengan panjang huruf (tanpa harakat) */
+  function ayWeights(s0, a0) {
+    var d = cache[s0]; if (!d) return null;
+    var k = s0 + ':' + a0; ayWeights.c = ayWeights.c || {}; if (ayWeights.c[k]) return ayWeights.c[k];
+    var ws = d.ayat[a0 - 1].split(' ').filter(function (x) { return /[ء-يٱ]/.test(x); }).map(function (x) { return x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').length + 1.5; });
+    var tot = ws.reduce(function (a, b) { return a + b; }, 0), cum = 0;
+    return (ayWeights.c[k] = ws.map(function (x) { var f = cum / tot; cum += x; return f; }).concat([1]));
+  }
+  var LEAD = 0.25, TAIL = 0.45;
+  function wordTime(s0, a0, w, dur) { var c = ayWeights(s0, a0); if (!c || !dur || !w) return 0; var f = c[Math.min(w, c.length - 1)]; return Math.max(0, LEAD + f * Math.max(0.5, dur - LEAD - TAIL)); }
+  function wordAt(s0, a0, t, dur) { var c = ayWeights(s0, a0); if (!c || !dur) return 0; var f = (t - LEAD) / Math.max(0.5, dur - LEAD - TAIL), w = 0; while (w + 1 < c.length - 1 && c[w + 1] <= f) w++; return w; }
+  audio.addEventListener('loadedmetadata', function () {
+    if (MP.st === 'idle' || play || !MP.seekW) return;
+    var it = mpCur(); if (!it) return; var w = MP.seekW; MP.seekW = 0;
+    try { audio.currentTime = wordTime(it[0], it[1], w, audio.duration); } catch (e) { /* abaikan */ }
+  });
   function mpPause() { if (MP.st !== 'play') return; MP.st = 'pause'; try { audio.pause(); } catch (e) { /* abaikan */ } mpUI(); }
   function mpStop() { if (MP.st === 'idle') return; MP.st = 'idle'; MP.said = false; ttsStop(); try { audio.pause(); } catch (e) { /* abaikan */ } mpUI(); }
   function mpUI() { if (MP.ui) MP.ui(); }
   audio.addEventListener('ended', function () {
     if (MP.st !== 'play' || play) return;
-    if (--MP.left > 0) { audio.currentTime = 0; audio.play().catch(function () {}); return; }
+    if (MP.loop || --MP.left > 0) { audio.currentTime = 0; audio.play().catch(function () {}); mpUI(); return; }
     var it0 = mpCur();
     if (MUR().tr && it0 && !MP.said) { MP.said = true; sayTr(it0[0], it0[1], function () { if (MP.st === 'play') { audio.dispatchEvent(new Event('ended')); } }); return; }
     MP.said = false;
@@ -711,6 +727,24 @@
           document.getElementById('plT').textContent = 'Ayat ' + a + (MUR().rep > 1 ? ' · ulang ' + MUR().rep + 'x' : '') + (MUR().speed !== 1 ? ' · ' + MUR().speed + '×' : '');
         }
         if (pp) { pp.innerHTML = on ? ic('pause', 20, '#fff', true) : ic('play', 20, '#fff', true); pp.setAttribute('aria-label', on ? 'Jeda' : 'Putar'); }
+        syncAyBtns(on);
+      }
+      /* tombol putar di tiap ayat ikut berubah: ayat yang sedang diputar menampilkan jeda */
+      function syncAyBtns(on) {
+        $app.querySelectorAll('#ayat [data-play]').forEach(function (b) {
+          var me = +b.dataset.play === cur && !!play, playingNow = me && on;
+          var want = playingNow ? 'pause' : 'play';
+          if (b.dataset.ic !== want) { b.dataset.ic = want; b.innerHTML = ic(want, 16, '#54409F', true); }
+          b.classList.toggle('on', me);
+          b.setAttribute('aria-label', (playingNow ? 'Jeda ayat ' : me ? 'Lanjutkan ayat ' : 'Putar ayat ') + b.dataset.play);
+        });
+      }
+      /* jeda betul-betul berhenti di titik itu; putar lagi meneruskan */
+      function togglePause() {
+        if (!play) return false;
+        if (audio.paused) { audio.play().catch(function () {}); onAyah(cur, true); }
+        else { audio.pause(); onAyah(cur, false); }
+        return true;
       }
       var goNext = function () {
         if (MUR().next && n < 114) { MUR_GO = { list: null, i: 0, nextSurah: n + 1 }; location.hash = '#/mushaf/' + (n + 1); }
@@ -736,13 +770,13 @@
       document.addEventListener('murgo', function h() { document.removeEventListener('murgo', h); if (document.getElementById('mu')) resume(); });
       document.getElementById('mu').addEventListener('click', function (e) {
         var p = e.target.closest('[data-play]'), mo = e.target.closest('[data-more]'), act = e.target.closest('[data-act]'), art = e.target.closest('.ayc');
-        if (p) { from(+p.dataset.play); return; }
+        if (p) { if (+p.dataset.play === cur && play) togglePause(); else from(+p.dataset.play); return; }
         if (mo) { ayahMenu(n, +mo.dataset.more); return; }
         if (!act && art && !e.target.closest('a')) { ayahMenu(n, +art.id.slice(1)); return; }
         if (act && act.dataset.act === 'topage') { e.preventDefault(); getMeta().then(function (m) { location.replace('#/hal/' + m.surahPage[n - 1]); }); return; }
         if (!act) return;
         var k = act.dataset.act;
-        if (k === 'pp') { if (play) { stopAudio(); onAyah(null, false); } else from(cur); }
+        if (k === 'pp') { if (!togglePause()) from(cur); }
         else if (k === 'prev') from(Math.max(1, cur - 1));
         else if (k === 'next') from(Math.min(s.count, cur + 1));
         else if (k === 'mur') murSheet(n);
@@ -1640,7 +1674,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.3';
+  var APPV = '3.4';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1848,98 +1882,140 @@
         return '<div class="ml' + (center ? ' c' : '') + '">' + h + '</div> ';
       }).join('');
       var flow = st.pz > 1.001, wantGlyph = !tj && !flow && pg.g;
+      var firstW = {}; pg.l.forEach(function (ln) { if (ln[0] !== 'h' && ln[0] !== 'b') ln.forEach(function (sg) { var k = sg[0] + ':' + sg[1]; if (firstW[k] == null || sg[2] < firstW[k]) firstW[k] = sg[2]; }); });
       function glyphLines() {
+        var cnt = {};
         return pg.l.map(function (ln, li) {
           if (ln[0] === 'h') return '<div class="msh">' + mshSVG() + '<span class="ar">سُورَةُ ' + esc(idx[ln[1] - 1][1]) + '</span></div>';
           if (ln[0] === 'b') return '<div class="mbs qb">' + esc(pg.g[li] || '') + '</div>';
-          return '<div class="ml g' + (center ? ' c' : '') + '" style="font-family:qpc' + p + '">' + (pg.g[li] || []).map(function (w) { return '<span class="wd" data-s="' + w[0] + '" data-a="' + w[1] + '">' + esc(w[2]) + '</span>'; }).join(' ') + '</div> ';
+          return '<div class="ml g' + (center ? ' c' : '') + '" style="font-family:qpc' + p + '">' + (pg.g[li] || []).map(function (w) { var k = w[0] + ':' + w[1]; if (/^[\s]*$/.test(w[2])) return ''; var isEnd = false; cnt[k] = cnt[k] || 0; var wi2 = (firstW[k] || 0) + cnt[k]; var tot = (sur[w[0]] && sur[w[0]].ayat[w[1] - 1].split(' ').filter(function (x) { return /[ء-يٱ]/.test(x); }).length) || 999; if (wi2 >= tot) isEnd = true; else cnt[k]++; return isEnd ? '<span class="en" data-s="' + w[0] + '" data-a="' + w[1] + '">' + esc(w[2]) + '</span>' : '<span class="wd" data-s="' + w[0] + '" data-a="' + w[1] + '" data-w="' + wi2 + '">' + esc(w[2]) + '</span>'; }).join(' ') + '</div> ';
         }).join('');
       }
       var useGlyph = wantGlyph && qpcReady(p);
       var famSeen = {}; Object.keys(rulesSeen).forEach(function (k) { if (TJ.RULES[k].fam) famSeen[TJ.RULES[k].fam] = 1; });
       var legend = tj ? '<div class="tjleg" aria-label="Keterangan warna tajwid">' + Object.keys(TJ.FAM).filter(function (f) { return famSeen[f]; }).map(function (f) { return '<span><i style="background:' + TJ.COLORS[f] + '"></i>' + TJ.FAM[f] + '</span>'; }).join('') + '</div>' : '';
-      view('<div class="screen" style="padding-bottom:100px">' +
+      view('<div class="screen" style="padding-bottom:150px">' +
         '<header class="topbar"><button class="iconbtn" style="background:var(--tint)" data-hback="#/surah" aria-label="Keluar dari mushaf">' + ic('back', 22) + '</button><div style="flex:1;min-width:0"><h1>' + esc(names.join(' · ')) + '</h1><div class="muted" style="font-size:12px">Halaman ' + p + ' · Juz ' + pg.j + '</div></div>' +
         '<a class="btn soft" style="height:44px;font-size:13px;padding:0 12px" href="#/mushaf/' + (ayList[0] ? ayList[0][0] : ss[0]) + '" data-rep="1">' + ic('list', 18) + 'Per ayat</a></header>' +
-        '<div class="mtools"><button class="chip" data-act="tj" aria-pressed="' + tj + '">' + '<i class="tjdot" aria-hidden="true"></i>Tajwid</button<button class="chip" data-act="night" aria-pressed="' + !!st.night + '" aria-label="Mode malam">' + ic('moon', 16) + '</button>' +
+        '<div class="mtools"><button class="chip" data-act="tj" aria-pressed="' + tj + '">' + '<i class="tjdot" aria-hidden="true"></i>Tajwid</button><button class="chip" data-act="night" aria-pressed="' + !!st.night + '" aria-label="Mode malam">' + ic('moon', 16) + '</button>' +
         '<label class="pgsel"><span class="sr">Ke halaman</span><select id="pgsel">' + (function () { var o = ''; for (var i = 1; i <= 604; i++) o += '<option value="' + i + '"' + (i === p ? ' selected' : '') + '>Hal ' + i + '</option>'; return o; })() + '</select></label>' +
         '<div class="zoom"><button data-zoom="-1" aria-label="Perkecil huruf"' + (st.pz <= 1.001 ? ' disabled' : '') + '>A−</button><span id="zl">' + (flow ? Math.round(st.pz * 100) + '%' : '15 baris') + '</span><button data-zoom="1" aria-label="Perbesar huruf"' + (st.pz >= 1.999 ? ' disabled' : '') + '>A+</button></div></div>' +
         '<article class="mpage plain' + (flow ? ' flow' : '') + (st.night || isDarkUI() ? ' night' : '') + '" id="mp" aria-label="Mushaf halaman ' + p + '"><div class="mpt" aria-hidden="true"><span>' + esc(idx[(ayList[0] ? ayList[0][0] : ss[0]) - 1][2]) + '</span><span>Juz ' + pg.j + '</span></div><div class="mtext ar" id="mt">' + (useGlyph ? glyphLines() : lines) + '</div><div class="mpb">' + p + '</div></article>' +
         legend +
-        '<p class="muted" style="text-align:center;font-size:12px;margin:10px 20px">Ketuk ayat untuk pilihan lainnya. Geser untuk pindah halaman.</p></div>' +
+        '<p class="muted" style="text-align:center;font-size:12px;margin:10px 20px;line-height:1.5">Ketuk kata untuk memilih titik mulai, lalu tekan putar. Ketuk dua kali untuk pilihan lainnya. Geser untuk pindah halaman.</p></div>' +
         '<nav class="pager" aria-label="Pemutar murottal dan pindah halaman"><button class="iconbtn" data-pg="' + (p + 1) + '" aria-label="Halaman berikutnya"' + (p >= 604 ? ' disabled' : '') + '>' + ic('back', 22, '#F7F2EC') + '</button>' +
+        '<button class="psb sm" data-act="pprev" aria-label="Ayat sebelumnya">' + ic('prev', 14, '#F7F2EC', true) + '</button>' +
         '<button class="ppb" data-act="pp" aria-label="Putar">' + ic('play', 22, '#2A2240', true) + '</button>' +
-        '<button class="psb" data-act="pstop" aria-label="Berhenti" disabled>' + ic('stop', 16, '#F7F2EC', true) + '</button>' +
-        '<div class="pinfo" aria-live="polite"><b id="pnow">Putar halaman ini</b><span>' + esc(qariName()) + '</span></div>' +
-        '<button class="psb" data-act="pmur" aria-label="Pengaturan murottal">' + ic('list', 16, '#F7F2EC') + '</button>' +
+        '<button class="psb sm" data-act="pnext" aria-label="Ayat berikutnya">' + ic('next', 14, '#F7F2EC', true) + '</button>' +
+        '<div class="pinfo" aria-live="polite"><b id="pnow">Putar halaman ini</b><span id="psub">' + esc(qariName()) + '</span></div>' +
+        '<button class="psb sm rep" data-act="ploop" aria-pressed="' + !!MP.loop + '" aria-label="Ulangi ayat ini terus">' + ic('repeat', 15, '#F7F2EC') + '</button>' +
+        '<button class="psb sm" data-act="pmur" aria-label="Pengaturan murottal">' + ic('list', 15, '#F7F2EC') + '</button>' +
         '<button class="iconbtn" data-pg="' + (p - 1) + '" aria-label="Halaman sebelumnya"' + (p <= 1 ? ' disabled' : '') + '>' + ic('back', 22, '#F7F2EC') + '</button></nav>');
       var root = document.querySelector('.screen'), pager = document.querySelector('.pager'), mp = document.getElementById('mp'), mt = document.getElementById('mt');
       pager.querySelectorAll('.iconbtn')[1].style.transform = 'scaleX(-1)';
-      /* tampilan player: ayat yang dibaca diwarnai, kata yang sudah lewat lebih tegas */
-      var hlKey = '', hlWords = [], hlCum = [];
-      function hlClear() { root.querySelectorAll('.pl').forEach(function (x) { x.classList.remove('pl', 'dn'); }); hlKey = ''; hlWords = []; }
+      /* tampilan player: ayat yang dibaca diwarnai, kata yang sedang dibaca disorot, kata yang sudah lewat lebih tegas */
+      var hlKey = '', hlWords = [], cursor = null, lastTap = { k: '', t: 0 };
+      function hlClear() { root.querySelectorAll('.pl,.cw,.dn').forEach(function (x) { x.classList.remove('pl', 'dn', 'cw'); }); hlKey = ''; hlWords = []; }
       function hlSet(it) {
         var k = it[0] + ':' + it[1]; if (k === hlKey) return;
         hlClear(); hlKey = k;
         var ns = root.querySelectorAll('[data-s="' + it[0] + '"][data-a="' + it[1] + '"]');
         ns.forEach(function (x) { x.classList.add('pl'); });
         hlWords = Array.prototype.filter.call(ns, function (x) { return x.classList.contains('wd'); });
-        var tot = 0; hlCum = hlWords.map(function (x) { tot += Math.max(2, x.textContent.length); return tot; });
-        hlCum = hlCum.map(function (c) { return c / (tot || 1); });
-        if (hlWords[0]) { var r = hlWords[0].getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 120) hlWords[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (hlWords[0] && MUR().follow) { var r = hlWords[0].getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 120) hlWords[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       }
+      var lastW = -1;
       function hlProgress() {
-        if (!hlWords.length || !audio.duration) return;
-        var f = audio.currentTime / audio.duration;
-        hlWords.forEach(function (x, k) { x.classList.toggle('dn', (k ? hlCum[k - 1] : 0) < f); });
+        var it = mpCur(); if (!hlWords.length || !audio.duration || !it) return;
+        var w = wordAt(it[0], it[1], audio.currentTime, audio.duration);
+        if (w === lastW) return; lastW = w;
+        hlWords.forEach(function (x) { var k = +x.dataset.w; x.classList.toggle('dn', k < w); x.classList.toggle('cw', k === w); });
+        var sub = document.getElementById('psub'); if (sub && MP.st !== 'idle') sub.textContent = 'Kata ' + (w + 1) + ' · ' + qariName();
       }
       var raf = 0;
       function loop() { if (!document.body.contains(mp)) return; hlProgress(); if (MP.st === 'play') raf = requestAnimationFrame(loop); }
+      function setCursor(s0, a0, w0) {
+        cursor = s0 ? { s: s0, a: a0, w: w0 || 0 } : null;
+        root.querySelectorAll('.wd.on,.en.on,.wd.sel').forEach(function (x) { x.classList.remove('on', 'sel'); });
+        if (!cursor) return;
+        root.querySelectorAll('[data-s="' + s0 + '"][data-a="' + a0 + '"]').forEach(function (x) { x.classList.add('on'); if (x.classList.contains('wd') && +x.dataset.w === cursor.w) x.classList.add('sel'); });
+      }
+      function idxOf(s0, a0) { var r = -1; ayList.forEach(function (x, k) { if (x[0] === s0 && x[1] === a0) r = k; }); return r; }
+      /* ayat yang mulai di halaman sebelumnya tetap bisa diputar dari kata yang diketuk */
+      function listWith(s0, a0) { var k = idxOf(s0, a0); if (k >= 0) return [ayList, k]; return [[[s0, a0]].concat(ayList), 0]; }
+      function startAt(s0, a0, w0) { var L0 = listWith(s0, a0); lastW = -1; mpStart(p, L0[0], L0[1], w0); }
       MP.ui = function () {
         if (!document.body.contains(mp)) { MP.ui = null; return; }
-        var ppb = pager.querySelector('.ppb'), psb = pager.querySelector('.psb'), now = document.getElementById('pnow');
+        var ppb = pager.querySelector('.ppb'), now = document.getElementById('pnow'), sub = document.getElementById('psub');
         var on = MP.st !== 'idle' && MP.page === p, it = on ? mpCur() : null;
         ppb.innerHTML = MP.st === 'play' && on ? ic('pause', 22, '#2A2240', true) : ic('play', 22, '#2A2240', true);
         ppb.setAttribute('aria-label', MP.st === 'play' && on ? 'Jeda' : (MP.st === 'pause' && on ? 'Lanjutkan' : 'Putar'));
         ppb.classList.toggle('on', MP.st === 'play' && on);
-        psb.disabled = !on;
-        now.textContent = it ? 'QS ' + it[0] + ':' + it[1] + (MP.st === 'pause' ? ' · dijeda' : '') : 'Putar halaman ini';
-        if (it) { hlSet(it); hlProgress(); } else hlClear();
+        var lb = pager.querySelector('[data-act="ploop"]'); lb.setAttribute('aria-pressed', !!MP.loop);
+        if (it) now.textContent = 'QS ' + it[0] + ':' + it[1] + (MP.loop ? ' · diulang' : '') + (MP.st === 'pause' ? ' · dijeda' : '');
+        else if (cursor) now.textContent = 'Mulai dari QS ' + cursor.s + ':' + cursor.a + (cursor.w ? ' kata ' + (cursor.w + 1) : '');
+        else now.textContent = 'Putar halaman ini';
+        if (!it && sub) sub.textContent = qariName();
+        if (it) { hlSet(it); lastW = -1; hlProgress(); } else hlClear();
         cancelAnimationFrame(raf); if (MP.st === 'play' && on) raf = requestAnimationFrame(loop);
       };
       if (MP.pending === p && MP.st === 'play') { MP.pending = 0; mpStart(p, ayList, 0); } else MP.ui();
       fitPage(mp, mt, flow);
       if (wantGlyph && !useGlyph) qpcFont(p).then(function () {
         if (!document.body.contains(mt) || st.tajwidPage || st.pz > 1.001) return;
-        var sel = root.querySelector('.wd.on'); mt.innerHTML = glyphLines(); fitPage(mp, mt, false);
-        if (sel) mark(sel.dataset.s, sel.dataset.a); if (MP.ui) { hlKey = ''; MP.ui(); }
+        mt.innerHTML = glyphLines(); fitPage(mp, mt, false);
+        if (cursor) setCursor(cursor.s, cursor.a, cursor.w); if (MP.ui) { hlKey = ''; MP.ui(); }
       }).catch(function () {});
       [p + 1, p - 1].forEach(function (q) { if (q >= 1 && q <= 604 && !st.tajwidPage && st.pz <= 1.001) qpcFont(q).catch(function () {}); });
       var onRs = function () { if (!document.body.contains(mt)) { window.removeEventListener('resize', onRs); return; } fitPage(mp, mt, st.pz > 1.001); };
       window.addEventListener('resize', onRs);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (document.body.contains(mt)) fitPage(mp, mt, st.pz > 1.001); });
       function goPage(n) { n = Math.max(1, Math.min(604, n)); if (n === p) return; if (MP.st !== 'idle') mpStop(); turnTo(n, n > p ? 1 : -1); }
-      function mark(s, a) {
-        root.querySelectorAll('.wd.on,.en.on').forEach(function (x) { x.classList.remove('on'); });
-        if (s) root.querySelectorAll('[data-s="' + s + '"][data-a="' + a + '"]').forEach(function (x) { x.classList.add('on'); });
-      }
+      function mark(s0, a0) { if (!s0) { if (!cursor || MP.st === 'idle') setCursor(null); } }
       root.addEventListener('click', function (e) {
         var zb = e.target.closest('[data-zoom]');
         if (zb) { var Z = [1, 1.25, 1.4, 1.6, 1.8, 2], zi = Z.indexOf(st.pz); if (zi < 0) zi = 2; zi = Math.max(0, Math.min(Z.length - 1, zi + (+zb.dataset.zoom))); st.pz = Z[zi]; save(); halaman(p); return; }
         if (e.target.closest('[data-act="tj"]')) { st.tajwidPage = !st.tajwidPage; save(); halaman(p); return; }
         var nb = e.target.closest('[data-act="night"]'); if (nb) { st.night = !st.night; save(); nb.setAttribute('aria-pressed', st.night); var mp0 = document.getElementById('mp'); if (mp0) mp0.classList.toggle('night', st.night); return; }
         var a = e.target.closest('.wd,.en');
-        if (a) { mark(a.dataset.s, a.dataset.a); ayahMenu(+a.dataset.s, +a.dataset.a, function () { mark(0, 0); }); }
+        if (a) {
+          var s0 = +a.dataset.s, a0 = +a.dataset.a, w0 = a.classList.contains('wd') ? +a.dataset.w || 0 : 0, k0 = s0 + ':' + a0, now0 = Date.now();
+          /* ketuk dua kali di ayat yang sama: buka pilihan lanjutan */
+          if (lastTap.k === k0 && now0 - lastTap.t < 380) { lastTap = { k: '', t: 0 }; ayahMenu(s0, a0); return; }
+          lastTap = { k: k0, t: now0 };
+          setCursor(s0, a0, w0);
+          var it0 = MP.page === p ? mpCur() : null;
+          if (MP.st === 'play') {
+            /* sedang diputar: langsung lompat ke kata yang diketuk */
+            if (it0 && it0[0] === s0 && it0[1] === a0 && audio.duration) { try { audio.currentTime = wordTime(s0, a0, w0, audio.duration); } catch (e2) { /* abaikan */ } lastW = -1; hlProgress(); }
+            else startAt(s0, a0, w0);
+          } else if (MP.st === 'pause' && MP.page === p) { MP.st = 'idle'; try { audio.pause(); } catch (e3) { /* abaikan */ } MP.ui(); }
+          else MP.ui();
+          return;
+        }
+        if (e.target.closest('#mp') && MP.st !== 'play' && cursor) { setCursor(null); if (MP.st === 'pause') MP.st = 'idle'; MP.ui(); }
       });
       pager.addEventListener('click', function (e) {
         var g = e.target.closest('[data-pg]'); if (g && !g.disabled) { goPage(+g.dataset.pg); return; }
         if (e.target.closest('[data-act="pp"]')) {
           if (MP.st === 'play') mpPause();
           else if (MP.st === 'pause' && MP.page === p) mpPlay();
-          else if (ayList.length) { var sel = root.querySelector('.wd.on'); var si = 0; if (sel) ayList.forEach(function (x, k) { if (x[0] === +sel.dataset.s && x[1] === +sel.dataset.a) si = k; }); mpStart(p, ayList, si); }
+          else if (cursor) startAt(cursor.s, cursor.a, cursor.w);
+          else if (ayList.length) startAt(ayList[0][0], ayList[0][1], 0);
           return;
         }
-        if (e.target.closest('[data-act="pstop"]')) { mpStop(); return; }
+        var nv = e.target.closest('[data-act="pprev"],[data-act="pnext"]');
+        if (nv) {
+          var dir = nv.dataset.act === 'pnext' ? 1 : -1, ci = MP.st !== 'idle' && MP.page === p ? MP.i : (cursor ? Math.max(0, idxOf(cursor.s, cursor.a)) : -1);
+          var L1 = MP.st !== 'idle' && MP.page === p ? MP.list : ayList, ni = ci + dir;
+          if (ni < 0) { if (MP.st === 'play' && audio.currentTime > 2) { audio.currentTime = 0; } else if (p > 1) goPage(p - 1); return; }
+          if (ni >= L1.length) { if (p < 604) { if (MP.st === 'play') { MP.keep = true; MP.pending = p + 1; turnTo(p + 1, 1); } else goPage(p + 1); } return; }
+          var t1 = L1[ni]; setCursor(t1[0], t1[1], 0);
+          if (MP.st === 'play') { lastW = -1; mpStart(p, L1, ni, 0); } else { if (MP.st === 'pause') MP.st = 'idle'; MP.ui(); }
+          FX.buzz && FX.buzz('8');
+          return;
+        }
+        if (e.target.closest('[data-act="ploop"]')) { MP.loop = !MP.loop; toast(MP.loop ? 'Ayat ini akan diulang terus' : 'Ulangi ayat dimatikan'); MP.ui(); return; }
         if (e.target.closest('[data-act="pmur"]')) { var fs0 = (ayList[0] || [ss[0]])[0]; murSheet(fs0); return; }
       });
       document.getElementById('pgsel').addEventListener('change', function (e) { goPage(+e.target.value); });

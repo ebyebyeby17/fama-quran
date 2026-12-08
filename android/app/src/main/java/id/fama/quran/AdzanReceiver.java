@@ -36,12 +36,12 @@ public class AdzanReceiver extends BroadcastReceiver {
 
     /** Satu kanal notifikasi per suara, karena suara kanal tidak bisa diubah setelah dibuat. */
     static String ensureChannel(Context ctx, String kind, String sound) {
-        String id = "adzan".equals(kind) ? "adzan4_" + sound : "pengingat2";
+        String id = "adzan".equals(kind) ? "adzan4_" + sound : "pengingat3";
         if (Build.VERSION.SDK_INT < 26) return id;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(id) != null) return id;
         // bersihkan kanal versi lama yang suaranya sudah tidak dipakai
-        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || oid.startsWith("adzan3_") || "adzan".equals(oid) || "pengingat".equals(oid)) nm.deleteNotificationChannel(oid); }
+        for (NotificationChannel old : nm.getNotificationChannels()) { String oid = old.getId(); if (oid.startsWith("adzan2_") || oid.startsWith("adzan3_") || "adzan".equals(oid) || "pengingat".equals(oid) || "pengingat2".equals(oid)) nm.deleteNotificationChannel(oid); }
         String name = "adzan".equals(kind) ? "Adzan (" + sound + ")" : "Pengingat ibadah FaMa";
         NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
@@ -72,6 +72,20 @@ public class AdzanReceiver extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         try { nm.notify(title.hashCode(), b.build()); } catch (SecurityException ignored) { }
+        logHistory(ctx, kind, title, text, route);
+    }
+
+    /** Riwayat notifikasi yang sudah tampil, untuk halaman Notifikasi di aplikasi (maksimal 60). */
+    static void logHistory(Context ctx, String kind, String title, String text, String route) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONArray old = new JSONArray(sp.getString("history", "[]")), out = new JSONArray();
+            JSONObject o = new JSONObject();
+            o.put("t", System.currentTimeMillis()); o.put("kind", kind); o.put("title", title); o.put("text", text); o.put("route", route);
+            out.put(o);
+            for (int i = 0; i < old.length() && out.length() < 60; i++) out.put(old.get(i));
+            sp.edit().putString("history", out.toString()).apply();
+        } catch (Exception ignored) { }
     }
 
     /** json: [{"t": waktu dalam milidetik, "name": "Subuh"}, ...] */

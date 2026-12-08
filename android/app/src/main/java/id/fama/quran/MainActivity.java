@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.app.PendingIntent;
 import android.hardware.GeomagneticField;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -94,6 +95,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "FaMaNative");
         String route = getIntent() != null ? getIntent().getStringExtra("route") : null;
+        if (getIntent() != null && ACTION_INSTALL.equals(getIntent().getAction())) { handleInstallStatus(getIntent()); route = null; }
         web.loadUrl("https://" + HOST + "/assets/www/index.html" + (route != null ? route : ""));
     }
 
@@ -157,6 +159,13 @@ public class MainActivity extends Activity {
             i.putExtra("kind", "pengingat").putExtra("title", title).putExtra("text", text).putExtra("route", "#/atur");
             AdzanReceiver.show(getApplicationContext(), i);
         }
+
+        /** Riwayat notifikasi yang sudah tampil (JSON, terbaru di depan). */
+        @JavascriptInterface
+        public String notifHistory() { return getSharedPreferences(AdzanReceiver.PREFS, MODE_PRIVATE).getString("history", "[]"); }
+
+        @JavascriptInterface
+        public void clearNotifHistory() { getSharedPreferences(AdzanReceiver.PREFS, MODE_PRIVATE).edit().putString("history", "[]").apply(); }
 
         /** Versi terpasang untuk pengecekan pembaruan. */
         @JavascriptInterface
@@ -439,20 +448,55 @@ public class MainActivity extends Activity {
         tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "fama" + System.currentTimeMillis());
     }
 
-    private void installUpdate(String name) {
-        try {
-            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                sendEvent("update", "{\"state\":\"perm\",\"name\":" + JSONObject.quote(name) + "}");
-                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                return;
-            }
-            Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/update/" + name);
-            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(i);
-        } catch (Exception e) {
-            sendEvent("update", "{\"state\":\"error\"}");
+    private void installUpdate(final String name) {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            sendEvent("update", "{\"state\":\"perm\",\"name\":" + JSONObject.quote(name) + "}");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
         }
+        sendEvent("update", "{\"state\":\"installing\"}");
+        new Thread(() -> {
+            try {
+                java.io.File f = new java.io.File(new java.io.File(getCacheDir(), "update"), name);
+                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp.setAppPackageName(getPackageName());
+                sp.setSize(f.length());
+                if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                if (Build.VERSION.SDK_INT >= 26) sp.setInstallReason(PackageManager.INSTALL_REASON_USER);
+                int sid = pi.createSession(sp);
+                android.content.pm.PackageInstaller.Session s = pi.openSession(sid);
+                try (java.io.OutputStream o = s.openWrite("fama.apk", 0, f.length()); java.io.InputStream in = new java.io.FileInputStream(f)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                    s.fsync(o);
+                }
+                Intent cb = new Intent(this, MainActivity.class).setAction(ACTION_INSTALL).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                s.commit(PendingIntent.getActivity(this, 77, cb, fl).getIntentSender());
+                s.close();
+            } catch (Exception e) {
+                runOnUiThread(() -> sendEvent("update", "{\"state\":\"error\"}"));
+            }
+        }).start();
+    }
+
+    static final String ACTION_INSTALL = "id.fama.quran.INSTALL_STATUS";
+
+    /** Hasil dari PackageInstaller: minta konfirmasi bila sistem mewajibkan, atau beri tahu bila gagal. */
+    private boolean handleInstallStatus(Intent it) {
+        if (it == null || !ACTION_INSTALL.equals(it.getAction())) return false;
+        int status = it.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirm = it.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm != null) { confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(confirm); } catch (Exception ignored) { } }
+        } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+            android.widget.Toast.makeText(this, "FaMa sudah diperbarui", android.widget.Toast.LENGTH_SHORT).show();
+        } else if (status != -999) {
+            final String msg = it.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+            sendEvent("update", "{\"state\":\"error\",\"msg\":" + JSONObject.quote(msg == null ? "" : msg) + "}");
+        }
+        return true;
     }
 
     private void sendEvent(String type, String payload) {
@@ -530,6 +574,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (handleInstallStatus(intent)) return;
         String route = intent.getStringExtra("route");
         if (route != null && web != null) web.evaluateJavascript("location.hash=" + JSONObject.quote(route), null);
     }

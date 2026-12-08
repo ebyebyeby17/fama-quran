@@ -453,7 +453,7 @@
       : '<div class="card"><b>Belum ada setoran</b><p class="muted" style="margin:4px 0 12px;font-size:14px">Pilih surah yang sedang kamu hafal, lalu setor dengan suaramu.</p><a class="btn pur block" href="#/surah?setor=1">Pilih surah</a></div>';
     var dueCard = dueN ? '<a class="card row" href="#/koleksi" style="color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
     view('<div class="screen hhome">' +
-      '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/atur?notif=1" aria-label="Notifikasi ' + (NOTIF().on ? 'menyala' : 'mati') + ', buka pengaturan">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
+      '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (notifUnread() ? ', ' + notifUnread() + ' belum dibaca' : '') + '">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + (notifUnread() ? '<i class="hbdot">' + Math.min(9, notifUnread()) + '</i>' : '') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
       '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + char('fa', 'salam', 170, 'Fa melambaikan tangan') + '</div></div></section>' +
       '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
         '<a class="hcat" href="#/setor" style="--hc:#F6E3E2;--hb:#EBC5C7"><span class="hcc">' + char('ma', 'telunjuk', 104, '') + '</span><b>Setor suara</b></a>' +
@@ -1076,9 +1076,10 @@
     var o = {}; try { o = JSON.parse(p); } catch (e) { /* abaikan */ }
     var bar = document.getElementById('updb');
     if (o.state === 'progress') { if (bar) { bar.hidden = false; bar.firstChild.style.width = Math.max(3, o.pct) + '%'; } updUI('Mengunduh… ' + (o.pct >= 0 ? o.pct + '%' : Math.round(o.got / 1048576) + ' MB'), null); }
-    else if (o.state === 'done') { if (bar) bar.firstChild.style.width = '100%'; updUI('Unduhan selesai. Ikuti layar pemasangan Android, lalu ketuk Perbarui.', 'Pasang sekarang', 'ok'); UPD.stage = 'install'; }
+    else if (o.state === 'done') { if (bar) bar.firstChild.style.width = '100%'; updUI('Unduhan selesai. Memasang pembaruan…', null, 'ok'); UPD.stage = 'install'; }
+    else if (o.state === 'installing') { updUI('Memasang pembaruan. FaMa akan tertutup sebentar lalu terbuka lagi. Bila Android meminta konfirmasi, ketuk Perbarui.', null, 'ok'); setTimeout(function () { if (UPD.stage === 'install') updUI('Bila pemasangan belum berjalan, ketuk tombol di bawah.', 'Pasang sekarang', 'ok'); }, 20000); }
     else if (o.state === 'perm') { UPD.perm = o.name; UPD.stage = 'install'; updUI('Izinkan FaMa memasang pembaruan: nyalakan "Izinkan dari sumber ini", lalu kembali ke FaMa.', 'Pasang sekarang', 'warn'); }
-    else if (o.state === 'error') { if (bar) bar.hidden = true; UPD.stage = 'dl'; updUI('Unduhan gagal. Pastikan internet menyala, lalu coba lagi.', 'Coba lagi', 'warn'); }
+    else if (o.state === 'error') { if (bar) bar.hidden = true; UPD.stage = UPD.stage === 'install' ? 'install' : 'dl'; updUI(UPD.stage === 'install' ? 'Pemasangan belum berhasil' + (o.msg ? ' (' + o.msg + ')' : '') + '. Coba lagi.' : 'Unduhan gagal. Pastikan internet menyala, lalu coba lagi.', 'Coba lagi', 'warn'); }
 
   }
   document.addEventListener('visibilitychange', function () {
@@ -1096,7 +1097,7 @@
       if (!nat) { updUI('Pembaruan otomatis hanya berjalan di aplikasi FaMa untuk Android. Versi terbaru: ' + j.tag_name + '.', null); return; }
       if (n <= cur) { updUI('Alhamdulillah, FaMa sudah versi terbaru (' + j.tag_name + ').', 'Cek lagi', 'ok'); UPD.stage = null; return; }
       UPD.rel = { url: asset.browser_download_url, file: asset.name, tag: j.tag_name }; UPD.stage = 'dl';
-      updUI('Versi baru ' + j.tag_name + ' tersedia (' + (asset.size / 1048576).toFixed(1) + ' MB). Data hafalan tidak akan hilang.', 'Unduh dan pasang');
+      updUI('Versi baru ' + j.tag_name + ' tersedia (' + (asset.size / 1048576).toFixed(1) + ' MB). Data hafalan tidak akan hilang.', 'Perbarui sekarang');
     }).catch(function () { updUI('Belum bisa memeriksa. Pastikan HP tersambung ke internet.', 'Coba lagi', 'warn'); UPD.stage = null; });
   }
   function atur() {
@@ -1245,6 +1246,39 @@
       tog('jumat', 'Doa di waktu mustajab', 'Jumat, satu jam sebelum Maghrib') + tog('mulk', 'Surah Al-Mulk sebelum tidur', 'Setiap hari pukul 21.00') + '</ul>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Adzan per waktu sholat diatur di menu Ibadah' + (nf.on ? '' : ', dan ikut mati selama notifikasi dimatikan') + '.</p>' +
       (native ? '<button class="btn line block" data-act="ntest" style="margin-top:12px;height:46px;border-radius:14px">' + ic('bell', 16) + ' Coba notifikasi</button>' : '<p class="muted" style="font-size:12px;margin:8px 0 0">Notifikasi hanya bekerja di aplikasi FaMa (APK).</p>') + '</section>';
+  }
+  function notifHist() { try { return JSON.parse(window.FaMaNative && window.FaMaNative.notifHistory ? window.FaMaNative.notifHistory() : '[]'); } catch (e) { return []; } }
+  function notifUnread() { var seen = st.notifSeen || 0; return notifHist().filter(function (x) { return x.t > seen; }).length; }
+  function notifUpcoming() {
+    if (!st.loc || !NOTIF().on) return [];
+    var out = [], now = Date.now(), nf = NOTIF();
+    for (var i = 0; i < 2; i++) {
+      var d = new Date(); d.setDate(d.getDate() + i);
+      var by = {}; todayTimes(d).forEach(function (t) { by[t.key] = t; if (t.adzan && st.adzan[t.key]) out.push({ t: t.at.getTime(), kind: 'adzan', title: 'Adzan ' + t.name, route: '#/ibadah' }); });
+      var x = new Date(d); x.setHours(21, 0, 0, 0);
+      if (nf.pagi) out.push({ t: by.fajr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir pagi', route: '#/dzikir/pagi' });
+      if (nf.petang) out.push({ t: by.asr.at.getTime() + 18e5, kind: 'dzikir', title: 'Dzikir petang', route: '#/dzikir/petang' });
+      if (nf.kahfi && d.getDay() === 4) out.push({ t: by.maghrib.at.getTime() + 6e5, kind: 'kahfi', title: 'Surah Al-Kahfi (malam Jumat)', route: '#/hal/293' });
+      if (nf.kahfi && d.getDay() === 5) out.push({ t: by.fajr.at.getTime() + 27e5, kind: 'kahfi', title: 'Surah Al-Kahfi (Jumat pagi)', route: '#/hal/293' });
+      if (nf.jumat && d.getDay() === 5) out.push({ t: Math.max(by.asr.at.getTime() + 9e5, by.maghrib.at.getTime() - 36e5), kind: 'doa', title: 'Doa di waktu mustajab', route: '#/' });
+      if (nf.mulk) out.push({ t: x.getTime(), kind: 'mulk', title: 'Surah Al-Mulk sebelum tidur', route: '#/mushaf/67' });
+    }
+    return out.filter(function (o) { return o.t > now; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 4);
+  }
+  var NKIND = { adzan: ['compass', '#E3ECE1', '#3F5F45'], dzikir: ['sun', '#FFF1D2', '#9A6A00'], kahfi: ['book', '#EEE8FA', '#54409F'], doa: ['star', '#FFF4DA', '#9A6A00'], mulk: ['moon', '#EEE8FA', '#54409F'], pengingat: ['bell', '#F6E3E2', '#8C4A52'] };
+  function notifPage() {
+    var hist = notifHist(), seen = st.notifSeen || 0, up = notifUpcoming();
+    var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); };
+    var dayLbl = function (t) { var d = new Date(t), a = ymd(d); return a === today() ? 'Hari ini' : a === addDays(-1) ? 'Kemarin' : a === addDays(1) ? 'Besok' : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    var row = function (x, isNew) { var k = NKIND[x.kind] || NKIND.pengingat; return '<a class="nitem' + (isNew ? ' new' : '') + '" href="' + esc(x.route || '#/') + '"><span class="nic" style="background:' + k[1] + '">' + ic(k[0], 20, k[2]) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.title) + '</b>' + (x.text ? '<span>' + esc(x.text) + '</span>' : '') + '</span><time>' + hm(x.t) + '</time></a>'; };
+    var groups = '', last = '';
+    hist.forEach(function (x) { var l = dayLbl(x.t); if (l !== last) { groups += '<div class="nday">' + l + '</div>'; last = l; } groups += row(x, x.t > seen); });
+    view('<div class="screen" style="padding-bottom:110px">' + topbar('Notifikasi', NOTIF().on ? 'Pengingat ibadah dari FaMa' : 'Notifikasi sedang dimatikan', '#/', '<a class="iconbtn" href="#/atur?notif=1" aria-label="Pengaturan notifikasi" style="background:var(--tint)">' + ic('gear', 20) + '</a>') +
+      (up.length ? '<div class="pad"><div class="nday">Akan datang</div>' + up.map(function (x) { var k = NKIND[x.kind] || NKIND.pengingat; return '<a class="nitem soon" href="' + x.route + '"><span class="nic" style="background:' + k[1] + '">' + ic(k[0], 20, k[2]) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.title) + '</b><span>' + dayLbl(x.t) + '</span></span><time>' + hm(x.t) + '</time></a>'; }).join('') + '</div>' : '') +
+      '<div class="pad">' + (hist.length ? groups + '<button class="btn line block" data-act="nclear" style="margin-top:14px;height:46px;border-radius:14px">Hapus riwayat</button>' :
+        '<div class="nempty">' + char('ma', 'salam', 150, 'Ma') + '<b>Belum ada notifikasi</b><span>' + (window.FaMaNative && window.FaMaNative.notifHistory ? 'Pengingat dzikir, Al-Kahfi, Al-Mulk, dan adzan yang sudah tampil akan tercatat di sini.' : 'Notifikasi hanya ada di aplikasi FaMa (APK).') + '</span></div>') + '</div></div>' + nav('#/'));
+    st.notifSeen = Date.now(); save();
+    var cb = $app.querySelector('[data-act="nclear"]'); if (cb) cb.addEventListener('click', function () { try { window.FaMaNative.clearNotifHistory(); } catch (e) { /* abaikan */ } notifPage(); });
   }
   function syncAdzan() {
     pushWidget();
@@ -1554,7 +1588,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '2.8';
+  var APPV = '2.9';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2394,6 +2428,7 @@
       case 'latih': setorScreen(); break;
       case 'hasil': hasil(); break;
       case 'koleksi': koleksi(); break;
+      case 'notif': notifPage(); break;
       case 'atur': atur(); if (/notif=1/.test(q)) setTimeout(function () { var nc = document.getElementById('notifc'); if (nc) { nc.scrollIntoView({ block: 'center' }); nc.classList.add('found'); setTimeout(function () { nc.classList.remove('found'); }, 2200); } }, 150); break;
       default: home();
     }

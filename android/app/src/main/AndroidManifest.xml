@@ -54,6 +54,11 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fama_light_info" />
         </receiver>
+        <receiver android:name=".UpdatedReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <provider android:name=".ShareProvider" android:authorities="id.fama.quran.share" android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".AdzanReceiver" android:exported="false">
             <intent-filter>

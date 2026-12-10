@@ -1525,7 +1525,11 @@
   ];
   function soundOf(id) { return SOUNDS.filter(function (x) { return x[0] === id; })[0] || SOUNDS[0]; }
   function getDzikir() { return cache.dz ? Promise.resolve(cache.dz) : getJSON('data/dzikir.json').then(function (d) { cache.dz = d; return d; }); }
-  function dzDay() { var k = today(); st.dz = st.dz || {}; if (!st.dz[k]) st.dz[k] = { pagi: {}, petang: {} }; return st.dz[k]; }
+  function dzDay() {
+    var k = today(); st.dz = st.dz || {};
+    if (!st.dz[k]) { st.dz[k] = { pagi: {}, petang: {} }; var ks = Object.keys(st.dz).sort(); while (ks.length > 400) delete st.dz[ks.shift()]; }
+    return st.dz[k];
+  }
   function dzDone(kind, list) { var d = dzDay()[kind]; return list ? list.every(function (x, i) { return (d[i] || 0) >= x.n; }) : !!dzDay()[kind + 'Ok']; }
   function dzStreak() {
     var n = 0, d = new Date(), key = function (x) { return ymd(x); };
@@ -1603,7 +1607,7 @@
     kind = kind === 'petang' ? 'petang' : 'pagi';
     loadingView('Memuat dzikir…');
     getDzikir().then(function (all) {
-      var list = all[kind], day = dzDay()[kind], showLatin = st.dzLatin !== false;
+      var list = all[kind], day = dzDay()[kind], dayKey = today(), showLatin = st.dzLatin !== false;
       function total() { return list.reduce(function (n, x, i) { return n + ((day[i] || 0) >= x.n ? 1 : 0); }, 0); }
       var cards = list.map(function (x, i) {
         var c = day[i] || 0, done = c >= x.n;
@@ -1624,6 +1628,8 @@
       dzBind(kind);
       root.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dz]');
+        /* layar dibiarkan terbuka sampai lewat tengah malam: mulai hitungan hari baru */
+        if (b && dayKey !== today()) { toast('Hari sudah berganti. Hitungan dzikir dimulai dari nol.'); dzikir(kind); return; }
         if (b) {
           var i = +b.dataset.dz, x = list[i], c = (day[i] || 0);
           if (c >= x.n) return;
@@ -1781,7 +1787,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.5';
+  var APPV = '3.6';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2884,7 +2890,8 @@
     if (location.hash === r) route(); else location.hash = r;
   };
   function takeRoute() { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r && r !== location.hash) { history.replaceState(null, '', r); } } catch (e) { /* abaikan */ } }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { locAuto(); try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
+  var shownDay = today();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { locAuto(); if (shownDay !== today()) { shownDay = today(); var h0 = (location.hash || '#/').split('?')[0]; if (/^#\/(dzikir|ibadah)?$|^#\/dzikir\//.test(h0) || h0 === '#' ) { if (!document.querySelector('.overlay')) route(); } } try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
   window.addEventListener('hashchange', route);
   takeRoute();
   route();

@@ -1,5 +1,5 @@
 /* Menyimpan aplikasi di HP agar tetap terbuka tanpa internet (versi web). */
-var CACHE = 'fama-v29';
+var CACHE = 'fama-v30';
 var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/match.js', 'js/speech.js', 'data/index.json',
   'js/sholat.js', 'js/tajwid.js', 'data/mushaf.json', 'data/dzikir.json', 'js/chars.js', 'js/dark.js', 'img/fa-diam.webm', 'img/ma-diam.webm', 'img/fa-senang.webm', 'img/ma-senang.webm', 'img/fa-sedih.webm', 'img/ma-sedih.webm', 'img/fa-diam.webp', 'img/ma-diam.webp', 'img/logo-fama.png', 'img/icon-192.png', 'fonts/Lexend.ttf', 'fonts/hafs.18.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });

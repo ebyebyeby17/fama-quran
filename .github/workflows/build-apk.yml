@@ -140,10 +140,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Aktifkan GitHub Pages
+      - name: Periksa GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Terbitkan
         id: deploy
         uses: actions/deploy-pages@v4

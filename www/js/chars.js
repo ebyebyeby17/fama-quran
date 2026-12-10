@@ -25,6 +25,8 @@
     fa: { salam: ['salam', 0], mushaf: ['diam', 0], berdiri: ['diam', 0], ingat: ['diam', 0], peluk: ['diam', 0], samping: ['diam', 0], telunjuk: ['diam', 0], sorak: ['senang', 4.8], senang: ['senang', 4.8], sedih: ['sedih', 0] },
     ma: { pikir: ['pikir', 0], salam: ['salam', 0], mushaf: ['diam', 0], berdiri: ['diam', 0], samping: ['diam', 0], peluk: ['diam', 0], telunjuk: ['diam', 1.2], ingat: ['diam', 1.2], sorak: ['senang', 0.6], senang: ['senang', 0.6], sedih: ['sedih', 0] }
   };
+  /* Safari (iPad/iPhone) belum bisa menampilkan video WebM transparan; pakai gambar diam */
+  var APPLE = /Apple/.test(navigator.vendor || '') && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var MINV = 80; // di bawah tinggi ini cukup gambar diam
   function norm(pose) { return ALIAS[pose] || pose; }
@@ -40,7 +42,7 @@
     this.who = who === 'ma' ? 'ma' : 'fa';
     this.host = host; this.home = pose;
     this.h = opts.height || 160;
-    this.useVid = !REDUCE && this.h >= MINV && !!document.createElement('video').canPlayType('video/webm; codecs="vp9"');
+    this.useVid = !REDUCE && !APPLE && this.h >= MINV && !!document.createElement('video').canPlayType('video/webm; codecs="vp9"');
     host.classList.add('fmc');
     this.img = document.createElement('img');
     this.img.alt = ''; this.img.decoding = 'async'; this.img.draggable = false;

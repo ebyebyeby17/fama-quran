@@ -1285,7 +1285,7 @@
       '<div><label class="lbl" for="nm">Nama panggilan</label><input id="nm" type="text" maxlength="20" value="' + esc(st.name) + '" placeholder="Nama panggilanmu"></div>' +
       '<div><label class="lbl" for="tg">Target setor per hari</label><p class="muted" style="font-size:12px;margin:-2px 0 8px">Jumlah ayat lancar saat Setor suara. Dipakai di Misi hari ini dan widget.</p><select id="tg">' + [3, 5, 7, 10, 15].map(function (v) { return '<option value="' + v + '"' + (v === st.target ? ' selected' : '') + '>' + v + ' ayat</option>'; }).join('') + '</select></div>' +
       '<div class="card"><b>Tes mikrofon</b><p class="muted" style="font-size:13px;margin:4px 0 10px">Ketuk, lalu baca "بِسْمِ اللّٰهِ". Teks yang terdengar muncul di bawah.</p><button class="btn soft block" data-act="test">' + ic('mic', 18) + '<span>Mulai tes</span></button><p class="ar" id="heard" style="min-height:36px;font-size:22px;margin:10px 0 0" aria-live="polite"></p></div>' +
-      '<div class="card upd" id="upd"><div class="row"><span class="updic">' + ic('download', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b>Pembaruan aplikasi</b><br><span class="muted" style="font-size:12.5px" id="updv">' + updVer() + '</span></span></div><p class="updmsg" id="updm" aria-live="polite" hidden></p><div class="updbar" id="updb" hidden><i></i></div><button class="btn pur block" data-act="upd" id="updbtn" style="margin-top:12px;height:50px;border-radius:16px">Cek pembaruan</button></div>' +
+      (!(window.FaMaNative && window.FaMaNative.appInfo) ? '' : '<div class="card upd" id="upd"><div class="row"><span class="updic">' + ic('download', 22, '#54409F') + '</span><span style="flex:1;min-width:0"><b>Pembaruan aplikasi</b><br><span class="muted" style="font-size:12.5px" id="updv">' + updVer() + '</span></span></div><p class="updmsg" id="updm" aria-live="polite" hidden></p><div class="updbar" id="updb" hidden><i></i></div><button class="btn pur block" data-act="upd" id="updbtn" style="margin-top:12px;height:50px;border-radius:16px">Cek pembaruan</button></div>') +
       '<div class="card"><b>Game</b><div class="row" style="margin-top:10px"><span style="flex:1;font-size:14px">Suara benar dan salah</span><button class="sw2" role="switch" data-gset="gsound" aria-checked="' + (st.gsound !== false) + '" aria-label="Suara game"><i></i></button></div><div class="row" style="margin-top:12px"><span style="flex:1;font-size:14px">Getar saat menjawab</span><button class="sw2" role="switch" data-gset="ghaptic" aria-checked="' + (st.ghaptic !== false) + '" aria-label="Getar game"><i></i></button></div></div>' +
       '<section class="card"><b style="font-size:16px">Tampilan</b><p class="muted" style="font-size:12.5px;margin:2px 0 10px">Mode gelap lebih nyaman di tempat redup dan malam hari.</p><div class="seg3" role="radiogroup" aria-label="Tema tampilan">' + [['light', 'Terang', 'sun'], ['dark', 'Gelap', 'moon'], ['auto', 'Ikuti HP', 'phone']].map(function (x) { var on = (st.theme || 'light') === x[0]; return '<button role="radio" aria-checked="' + on + '" data-theme="' + x[0] + '">' + ic(IC[x[2]] ? x[2] : 'sun', 18) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>' +
       notifCard() +
@@ -1805,7 +1805,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.7';
+  var APPV = '3.8';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

@@ -744,3 +744,6 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 
 /* v3.7: tombol putar di lembar ayat */
 .amacts button.on>span{background:var(--pur)}.amacts button.on>span svg *{fill:#fff;stroke:#fff}
+
+/* v3.8: tablet (iPad) sedikit lebih lebar */
+@media (min-width:700px){.app{max-width:640px}}

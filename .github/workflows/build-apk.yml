@@ -74,6 +74,13 @@ jobs:
         continue-on-error: true
         run: python3 tools/qurancom.py
 
+      - name: Siapkan versi web untuk iPad (GitHub Pages)
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
       - name: Salin aplikasi web ke dalam APK
         run: |
           rm -rf android/app/src/main/assets/www
@@ -119,3 +126,24 @@ jobs:
             2. Buka file yang sudah diunduh, lalu ketuk Instal.
             3. Jika muncul peringatan sumber tidak dikenal, izinkan browser Anda menginstal aplikasi.
           files: FaMa-Quran-v1.0.${{ github.run_number }}.apk
+
+  web:
+    name: Terbitkan versi web (iPad)
+    needs: build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Aktifkan GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Terbitkan
+        id: deploy
+        uses: actions/deploy-pages@v4

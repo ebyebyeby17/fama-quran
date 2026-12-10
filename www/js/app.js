@@ -901,6 +901,12 @@
     return Promise.resolve(fallback());
     function fallback() { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* abaikan */ } ta.remove(); }
   }
+  function amBtn(b, state) {
+    if (!b || !document.body.contains(b)) return;
+    var on = state === 'play';
+    b.innerHTML = '<span>' + ic(on ? 'pause' : 'play', 22, '#54409F', true) + '</span>' + (on ? 'Jeda' : state === 'pause' ? 'Lanjutkan' : 'Putar');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }
   function ayahMenu(n, a, onClose) {
     closeSheet(); sheetClose = onClose || null;
     getSurah(n).then(function (s) {
@@ -911,12 +917,24 @@
         '<div class="amcard"><p class="ar">' + esc(text) + ' ' + ayahMark(a) + '</p><div class="aytr">' + esc(tr) + '</div>' + (r ? '<div style="margin-top:10px">' + (r.st === 'lancar' ? '<span class="aystat ok">' + ic('check', 13, '#3F5F45') + 'Sudah lancar</span>' : '<span class="aystat">Sedang dihafal</span>') + '</div>' : '') + '</div>' +
         '<div class="amacts" role="group" aria-label="Pilihan">' + acts.map(function (x) { return '<button data-am="' + x[0] + '"><span>' + ic(x[2], 22, '#54409F', x[3]) + '</span>' + x[1] + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(sheetEl); document.addEventListener('keydown', sheetKey);
+      if (play && play.menu === n + ':' + a) amBtn(sheetEl.querySelector('[data-am="play"]'), audio.paused ? 'pause' : 'play');
       var ref = 'QS. ' + s.latin + ' : ' + a, full = text + '\n\n' + tr + '\n(' + ref + ')';
       sheetEl.addEventListener('click', function (e) {
         var x = e.target.closest('[data-x]'); if (e.target === sheetEl || x) { closeSheet(); return; }
         var b = e.target.closest('[data-am]'); if (!b) return;
         var k = b.dataset.am;
-        if (k === 'play') playAyat(n, [a], 0, 1);
+        if (k === 'play') {
+          /* tombol putar di lembar ayat: putar, jeda, lanjut; ikon dan tulisannya ikut berubah */
+          var mine = play && play.menu === n + ':' + a;
+          if (mine && !audio.paused) { audio.pause(); amBtn(b, 'pause'); }
+          else if (mine && audio.paused) { audio.play().catch(function () {}); amBtn(b, 'play'); }
+          else {
+            if (MP.st !== 'idle') mpStop();
+            playAyat(n, [a], 0, MUR().rep, function (it, on) { amBtn(b, it && on ? 'play' : 'idle'); }, { tr: MUR().tr });
+            if (play) play.menu = n + ':' + a;
+          }
+          return;
+        }
         else if (k === 'setor') { sheetClose = null; closeSheet(); location.hash = '#/setor/' + n + '?dari=' + a; }
         else if (k === 'copy') copyText(full).then(function () { toast('Ayat disalin'); });
         else if (k === 'share') { if (navigator.share) navigator.share({ title: ref, text: full }).catch(function () {}); else copyText(full).then(function () { toast('Ayat disalin. Tempel di aplikasi chat untuk membagikan.'); }); }
@@ -1787,7 +1805,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.6';
+  var APPV = '3.7';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

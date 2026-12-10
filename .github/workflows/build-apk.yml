@@ -66,6 +66,10 @@ jobs:
         continue-on-error: true
         run: python3 tools/tuhfa_timing.py
 
+      - name: Ambil waktu ayat qari satu-file (mp3quran)
+        continue-on-error: true
+        run: python3 tools/mp3q_timing.py
+
       - name: Ambil tajwid resmi dan Latin dari Quran.com
         continue-on-error: true
         run: python3 tools/qurancom.py

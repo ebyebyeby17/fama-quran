@@ -102,6 +102,7 @@
     if (el.nodeType !== 1 || el.closest('.pic,[data-nodark],.nav,.pager,.player,.toast,.exitp')) return;
     var s = el.style;
     if (s && s.length && hasColor.test(el.getAttribute('style') || '')) {
+      if (el.__lightStyle == null) el.__lightStyle = el.getAttribute('style');
       for (var j = 0; j < s.length; j++) {
         var p = s[j], v = s.getPropertyValue(p);
         if (!hasColor.test(v)) continue;
@@ -112,7 +113,7 @@
     if (el instanceof SVGElement) {
       ['stroke', 'fill', 'stop-color'].forEach(function (a) {
         var v = el.getAttribute(a);
-        if (v && hasColor.test(v)) { var nv = mapVal(v, 'auto'); if (nv !== v) el.setAttribute(a, nv); }
+        if (v && hasColor.test(v)) { var nv = mapVal(v, 'auto'); if (nv !== v) { el.__lightAttr = el.__lightAttr || {}; if (!(a in el.__lightAttr)) el.__lightAttr[a] = v; el.setAttribute(a, nv); } }
       });
     }
   }
@@ -142,14 +143,27 @@
         });
         obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
       }
-    } else if (obs) { obs.disconnect(); obs = null; }
+    } else {
+      if (obs) { obs.disconnect(); obs = null; }
+      /* kembali ke terang: pulihkan warna asli di tempat, tanpa menggambar ulang layar */
+      var all = document.querySelectorAll('[style],svg,svg *');
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (el.__lightStyle != null) {
+          var tmp = document.createElement('div'); tmp.setAttribute('style', el.__lightStyle);
+          for (var j = 0; j < tmp.style.length; j++) { var pp = tmp.style[j], v = tmp.style.getPropertyValue(pp); if (hasColor.test(v)) el.style.setProperty(pp, v, tmp.style.getPropertyPriority(pp)); }
+          el.__lightStyle = null;
+        }
+        if (el.__lightAttr) { for (var a in el.__lightAttr) el.setAttribute(a, el.__lightAttr[a]); el.__lightAttr = null; }
+      }
+    }
   }
   window.FaMaTheme = {
-    set: function (m, rerender) { var was = isDark(); mode = m || 'light'; apply(); if (rerender && was !== isDark() && rerender) rerender(); },
+    set: function (m) { mode = m || 'light'; apply(); },
     dark: isDark,
     mapVal: mapVal
   };
-  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (mode === 'auto') { apply(); if (window.FaMaTheme.onchange) window.FaMaTheme.onchange(); } });
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (mode === 'auto') apply(); });
   /* pasang sedini mungkin supaya tidak berkedip terang */
   try { var st = JSON.parse(localStorage.getItem('fama.v1') || '{}'); mode = st.theme || 'light'; } catch (e) { /* abaikan */ }
   if (document.body) apply(); else document.addEventListener('DOMContentLoaded', apply);

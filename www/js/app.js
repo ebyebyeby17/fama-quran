@@ -1309,7 +1309,7 @@
         return;
       }
       var th = e.target.closest('[data-theme]');
-      if (th) { var y0 = window.scrollY; st.theme = th.dataset.theme; save(); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); atur(); window.scrollTo(0, y0); requestAnimationFrame(function () { window.scrollTo(0, y0); }); return; }
+      if (th) { st.theme = th.dataset.theme; save(); th.parentNode.querySelectorAll('[data-theme]').forEach(function (x) { x.setAttribute('aria-checked', x === th); }); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); FX.play('tap'); return; }
       var nt = e.target.closest('[data-act="ntog"]');
       if (nt) { notifOpen = !notifOpen; var card = document.getElementById('notifc'); card.classList.toggle('open', notifOpen); nt.setAttribute('aria-expanded', notifOpen); document.getElementById('nbody').hidden = !notifOpen; return; }
       if (e.target.closest('[data-act="ntest"]')) { try { window.FaMaNative.testNotif('Contoh pengingat FaMa', NMSG.mulk[0]); } catch (er) { /* abaikan */ } toast('Notifikasi contoh dikirim'); return; }
@@ -1805,7 +1805,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.9';
+  var APPV = '4.0';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2914,7 +2914,6 @@
   takeRoute();
   route();
   setTimeout(locAuto, 1500);
-  if (window.FaMaTheme) window.FaMaTheme.onchange = route;
   /* layar pembuka: minimal 1,6 detik supaya animasinya terlihat, lalu memudar */
   (function () {
     var sp = document.getElementById('splash'); if (!sp) return;

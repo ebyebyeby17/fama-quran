@@ -1256,7 +1256,7 @@
     var bar = document.getElementById('updb');
     if (o.state === 'progress') { if (bar) { bar.hidden = false; bar.firstChild.style.width = Math.max(3, o.pct) + '%'; } updUI('Mengunduh… ' + (o.pct >= 0 ? o.pct + '%' : Math.round(o.got / 1048576) + ' MB'), null); }
     else if (o.state === 'done') { if (bar) bar.firstChild.style.width = '100%'; updUI('Unduhan selesai. Memasang pembaruan…', null, 'ok'); UPD.stage = 'install'; }
-    else if (o.state === 'installing') { updUI('Memasang pembaruan. FaMa akan tertutup sebentar lalu terbuka lagi. Bila Android meminta konfirmasi, ketuk Perbarui.', null, 'ok'); setTimeout(function () { if (UPD.stage === 'install') updUI('Bila pemasangan belum berjalan, ketuk tombol di bawah.', 'Pasang sekarang', 'ok'); }, 20000); }
+    else if (o.state === 'installing') { updUI('Ketuk Perbarui (Update) di layar Android yang muncul. Setelah selesai, ketuk notifikasi "FaMa sudah diperbarui" untuk membuka lagi.', null, 'ok'); setTimeout(function () { if (UPD.stage === 'install') updUI('Bila pemasangan belum berjalan, ketuk tombol di bawah.', 'Pasang sekarang', 'ok'); }, 20000); }
     else if (o.state === 'perm') { UPD.perm = o.name; UPD.stage = 'install'; updUI('Izinkan FaMa memasang pembaruan: nyalakan "Izinkan dari sumber ini", lalu kembali ke FaMa.', 'Pasang sekarang', 'warn'); }
     else if (o.state === 'error') { if (bar) bar.hidden = true; UPD.stage = UPD.stage === 'install' ? 'install' : 'dl'; updUI(UPD.stage === 'install' ? 'Pemasangan belum berhasil' + (o.msg ? ' (' + o.msg + ')' : '') + '. Coba lagi.' : 'Unduhan gagal. Pastikan internet menyala, lalu coba lagi.', 'Coba lagi', 'warn'); }
 
@@ -1309,7 +1309,7 @@
         return;
       }
       var th = e.target.closest('[data-theme]');
-      if (th) { st.theme = th.dataset.theme; save(); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); atur(); return; }
+      if (th) { var y0 = window.scrollY; st.theme = th.dataset.theme; save(); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); atur(); window.scrollTo(0, y0); requestAnimationFrame(function () { window.scrollTo(0, y0); }); return; }
       var nt = e.target.closest('[data-act="ntog"]');
       if (nt) { notifOpen = !notifOpen; var card = document.getElementById('notifc'); card.classList.toggle('open', notifOpen); nt.setAttribute('aria-expanded', notifOpen); document.getElementById('nbody').hidden = !notifOpen; return; }
       if (e.target.closest('[data-act="ntest"]')) { try { window.FaMaNative.testNotif('Contoh pengingat FaMa', NMSG.mulk[0]); } catch (er) { /* abaikan */ } toast('Notifikasi contoh dikirim'); return; }
@@ -1805,7 +1805,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '3.8';
+  var APPV = '3.9';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

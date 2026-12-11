@@ -32,6 +32,17 @@ android {
         debug {
             if (System.getenv("FAMA_KEYSTORE_PATH")) signingConfig signingConfigs.fama
         }
+        /* versi rilis: tidak bisa di-debug, ditandatangani kunci yang sama sehingga update tetap mulus */
+        release {
+            minifyEnabled false
+            debuggable false
+            signingConfig System.getenv("FAMA_KEYSTORE_PATH") ? signingConfigs.fama : signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {

@@ -491,30 +491,20 @@ public class MainActivity extends Activity {
             return;
         }
         sendEvent("update", "{\"state\":\"installing\"}");
-        new Thread(() -> {
-            try {
-                java.io.File f = new java.io.File(new java.io.File(getCacheDir(), "update"), name);
-                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
-                android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                sp.setAppPackageName(getPackageName());
-                sp.setSize(f.length());
-                if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-                if (Build.VERSION.SDK_INT >= 26) sp.setInstallReason(PackageManager.INSTALL_REASON_USER);
-                int sid = pi.createSession(sp);
-                android.content.pm.PackageInstaller.Session s = pi.openSession(sid);
-                try (java.io.OutputStream o = s.openWrite("fama.apk", 0, f.length()); java.io.InputStream in = new java.io.FileInputStream(f)) {
-                    byte[] buf = new byte[65536]; int n;
-                    while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                    s.fsync(o);
-                }
-                Intent cb = new Intent(this, MainActivity.class).setAction(ACTION_INSTALL).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                s.commit(PendingIntent.getActivity(this, 77, cb, fl).getIntentSender());
-                s.close();
-            } catch (Exception e) {
-                runOnUiThread(() -> sendEvent("update", "{\"state\":\"error\"}"));
+        /* Pemasang bawaan Android dipanggil langsung (tanpa daftar "Buka dengan"),
+           cara biasa yang sama dengan membuka file APK sendiri. */
+        Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/update/" + name);
+        Intent it = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            for (android.content.pm.ResolveInfo ri : getPackageManager().queryIntentActivities(it, 0)) {
+                String pk = ri.activityInfo.packageName;
+                if (pk.contains("packageinstaller") || pk.equals("com.android.packageinstaller")) { it.setPackage(pk); break; }
             }
-        }).start();
+            startActivity(it);
+        } catch (Exception e) {
+            try { it.setPackage(null); startActivity(it); } catch (Exception e2) { sendEvent("update", "{\"state\":\"error\"}"); }
+        }
     }
 
     /** Tujuan dari notifikasi yang diketuk; diambil JavaScript lewat takeRoute() agar tidak hilang saat halaman masih memuat. */

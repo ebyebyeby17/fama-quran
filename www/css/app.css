@@ -779,3 +779,20 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 @keyframes segin{0%{transform:scaleY(.4)}60%{transform:scaleY(1.3)}100%{transform:none}}
 .dzspd{flex:none;min-width:52px;height:40px;border-radius:14px;border:0;background:var(--tint);font:800 14px Lexend,sans-serif;color:var(--pur2)}
 @media (prefers-reduced-motion:reduce){.dzseg i.pop{animation:none}}
+
+/* ---------- v4.3: mode fokus dzikir ---------- */
+.dzfoot{display:flex;gap:8px;align-items:stretch;margin-top:14px}.dzfoot .dzcnt{margin-top:0;flex:1}
+.dzfoc{flex:none;width:52px;border:0;border-radius:18px;background:#fff;box-shadow:0 0 0 1.5px #E7E0F4,0 4px 0 #E7E0F4;display:flex;align-items:center;justify-content:center}
+.dzfocus{position:fixed;inset:0;z-index:80;background:var(--cream);display:flex;flex-direction:column;padding:10px 16px calc(18px + env(safe-area-inset-bottom));animation:rise .25s ease-out both;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.dzfhd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.dzfhd .iconbtn{background:var(--tint)}.dzfhd .iconbtn:disabled{opacity:.35}
+.dzfbody{flex:1;min-height:0;overflow-y:auto;text-align:center;padding:10px 4px}
+.dzft{display:block;font-size:16px;margin-bottom:8px;color:var(--pur2)}
+.dzfar{font-size:calc(var(--ar-size) + 4px);line-height:2.1;margin:0 0 8px;color:var(--ink)}
+.dzfla{font-size:14px;font-style:italic;color:var(--ink2);line-height:1.5;margin:0}
+.dzftap{position:relative;align-self:center;width:136px;height:136px;color:var(--pur);margin-top:6px;cursor:pointer}
+.dzftap.done{color:var(--sageD)}.dzftap svg{position:absolute;inset:0}.dzfring{transition:stroke-dasharray .25s}
+.dzfn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}.dzftap.done .dzfn{color:var(--sageD)}
+.dzfn b{font-size:40px;font-weight:800;line-height:1}.dzfn small{font-size:12px;color:var(--mute);margin-top:2px}
+.dzfn.pop{animation:segin .25s ease-out}
+.dzfhint{text-align:center;font-size:13px;color:var(--mute);margin:10px 0 0}

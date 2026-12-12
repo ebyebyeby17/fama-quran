@@ -56,6 +56,7 @@
   var IC = {
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
     home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/>',
@@ -1637,8 +1638,8 @@
     var seg = x.n <= 12, done = c >= x.n;
     var bar = seg ? '<span class="dzseg">' + Array.apply(null, Array(x.n)).map(function (_, k) { return '<i' + (k < c ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'
       : '<span class="dzfill"><i style="width:' + (100 * c / x.n).toFixed(1) + '%"></i></span>';
-    return '<button class="dzcnt' + (done ? ' done' : '') + '" data-dz="' + i + '" aria-label="Hitung ' + esc(x.t) + ', ' + c + ' dari ' + x.n + '">' +
-      '<span class="dzrow"><span class="dzhint">' + (done ? ic('check', 16, '#fff') + 'Selesai' : (c ? 'Ketuk lagi' : 'Ketuk untuk menghitung')) + '</span><span class="dznum"><b class="cn">' + c + '</b>/' + x.n + '</span></span>' + bar + '</button>';
+    return '<div class="dzfoot"><button class="dzfoc" data-focus="' + i + '" aria-label="Mode fokus ' + esc(x.t) + '">' + ic('expand', 18, '#54409F') + '</button><button class="dzcnt' + (done ? ' done' : '') + '" data-dz="' + i + '" aria-label="Hitung ' + esc(x.t) + ', ' + c + ' dari ' + x.n + '">' +
+      '<span class="dzrow"><span class="dzhint">' + (done ? ic('check', 16, '#fff') + 'Selesai' : (c ? 'Ketuk lagi' : 'Ketuk untuk menghitung')) + '</span><span class="dznum"><b class="cn">' + c + '</b>/' + x.n + '</span></span>' + bar + '</button></div>';
   }
   function dzikir(kind) {
     kind = kind === 'petang' ? 'petang' : 'pagi';
@@ -1657,12 +1658,56 @@
           dzCounter(i, x, c) + '</article>';
       }).join('');
       view('<div class="screen" style="padding-bottom:40px">' + topbar(kind === 'pagi' ? 'Dzikir pagi' : 'Dzikir petang', kind === 'pagi' ? 'Setelah Subuh sampai sebelum Dzuhur' : 'Setelah Ashar sampai sebelum Isya', '#/ibadah', '<button class="iconbtn dzth" data-act="theme" aria-label="' + (isDarkUI() ? 'Ganti ke tampilan terang' : 'Ganti ke tampilan gelap') + '">' + ic(isDarkUI() ? 'sun' : 'moon', 20) + '</button>') +
-        '<section class="pad"><div style="background:' + (kind === 'pagi' ? '#FFF1D6' : 'var(--lav)') + ';border-radius:26px;padding:16px 18px;display:flex;align-items:flex-end;gap:10px;overflow:hidden"><div style="flex:1;padding-bottom:6px"><div style="font-size:13px;color:var(--ink2)">Selesai</div><div style="font-size:34px;font-weight:800;line-height:1.1"><span id="dzN">' + total() + '</span><span style="font-size:18px;color:var(--ink2)"> / ' + list.length + '</span></div><div class="bar" style="margin-top:8px;background:rgba(42,34,64,.12)"><i id="dzBar" style="width:' + Math.round(total() / list.length * 100) + '%"></i></div><div class="muted" style="font-size:12px;margin-top:8px">' + dzStreak() + ' hari rutin berdzikir</div></div>' + char(kind === 'pagi' ? 'fa' : 'ma', 'peluk', 150, kind === 'pagi' ? 'Fa berdzikir' : 'Ma berdzikir') + '</div></section>' +
+        '<section class="pad"><div style="background:' + (kind === 'pagi' ? '#FFF1D6' : 'var(--lav)') + ';border-radius:26px;padding:16px 18px;display:flex;align-items:flex-end;gap:10px;overflow:hidden"><div style="flex:1;padding-bottom:6px"><div style="font-size:13px;color:var(--ink2)">Selesai</div><div style="font-size:34px;font-weight:800;line-height:1.1"><span id="dzN">' + total() + '</span><span style="font-size:18px;color:var(--ink2)"> / ' + list.length + '</span></div><div class="bar" style="margin-top:8px;background:rgba(42,34,64,.12)"><i id="dzBar" style="width:' + Math.round(total() / list.length * 100) + '%"></i></div><div class="muted" style="font-size:12px;margin-top:8px">' + dzStreak() + ' hari rutin berdzikir</div></div>' + duoOr('dzikir', 150, char(kind === 'pagi' ? 'fa' : 'ma', 'peluk', 150, kind === 'pagi' ? 'Fa berdzikir' : 'Ma berdzikir')) + '</div></section>' +
         dzAudioCard(kind) +
         '<div class="pad" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">' + cards + '</div>' +
         '<div class="pad" style="margin-top:16px"><button class="btn line block" data-act="reset">Mulai hitungan dari awal</button></div></div>');
       var root = document.querySelector('.screen');
       dzBind(kind);
+      function paintCard(i, pop) {
+        var x = list[i], c = day[i] || 0, card = document.getElementById('dz' + i); if (!card) return;
+        var old = card.querySelector('.dzfoot'), w = document.createElement('div'); w.innerHTML = dzCounter(i, x, c); old.replaceWith(w.firstChild);
+        card.classList.toggle('done', c >= x.n);
+        if (pop) { var ons = card.querySelectorAll('.dzseg i.on'); if (ons.length) ons[ons.length - 1].classList.add('pop'); }
+        var tt = total(); document.getElementById('dzN').textContent = tt; document.getElementById('dzBar').style.width = Math.round(tt / list.length * 100) + '%';
+      }
+      /* satu hitungan: bunyi tik seperti tasbih digital, getar, dan bintang saat semua selesai */
+      function countOne(i, pop) {
+        var x = list[i], c = day[i] || 0;
+        if (c >= x.n) return null;
+        c++; day[i] = c; var done = c >= x.n;
+        FX.play(done ? 'ok' : 'tick', c);
+        var dch = root.querySelector('.fmc'); if (dch && dch._char) dch._char.play(done ? 'nod' : 'count');
+        if (navigator.vibrate) navigator.vibrate(done ? 40 : 10);
+        paintCard(i, pop);
+        var tt = total();
+        if (tt === list.length && !dzDay()[kind + 'Ok']) { dzDay()[kind + 'Ok'] = true; st.stars++; toast('Masya Allah, dzikir ' + kind + ' selesai. +1 bintang'); }
+        save(); return { c: c, done: done };
+      }
+      /* mode fokus: satu bacaan memenuhi layar, ketuk di mana saja untuk menghitung */
+      function focusMode(i) {
+        var o = document.createElement('div'); o.className = 'dzfocus'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Mode fokus dzikir');
+        function draw(anim) {
+          var x = list[i], c = Math.min(day[i] || 0, x.n), done = c >= x.n, R = 54, C = 2 * Math.PI * R;
+          o.innerHTML = '<div class="dzfhd"><button class="iconbtn" data-f="x" aria-label="Tutup mode fokus">' + ic('close', 20) + '</button><span>' + (i + 1) + ' dari ' + list.length + '</span><span style="display:flex;gap:6px"><button class="iconbtn" data-f="prev" aria-label="Bacaan sebelumnya"' + (i ? '' : ' disabled') + '>' + ic('back', 18) + '</button><button class="iconbtn" data-f="next" aria-label="Bacaan berikutnya"' + (i < list.length - 1 ? '' : ' disabled') + '>' + ic('chevron', 18) + '</button></span></div>' +
+            '<div class="dzfbody"><b class="dzft">' + esc(x.t) + '</b><p class="ar dzfar">' + esc(x.ar) + '</p><p class="dzfla">' + esc(x.la) + '</p></div>' +
+            '<div class="dzftap' + (done ? ' done' : '') + '" data-f="tap" role="button" aria-label="Ketuk untuk menghitung, ' + c + ' dari ' + x.n + '"><svg width="136" height="136" viewBox="0 0 136 136" aria-hidden="true"><circle cx="68" cy="68" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="12"/><circle class="dzfring" cx="68" cy="68" r="' + R + '" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * c / x.n).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 68 68)"/></svg><span class="dzfn' + (anim ? ' pop' : '') + '">' + (done ? ic('check', 40, 'currentColor') : '<b>' + c + '</b><small>dari ' + x.n + '</small>') + '</span></div>' +
+            '<p class="dzfhint">' + (done ? (i < list.length - 1 ? 'Selesai. Lanjut ke bacaan berikutnya…' : 'Masya Allah, semua selesai') : 'Ketuk di mana saja untuk menghitung') + '</p>';
+        }
+        function close() { o.remove(); document.removeEventListener('keydown', key); var card = document.getElementById('dz' + i); if (card) card.scrollIntoView({ block: 'center' }); }
+        function key(e) { if (e.key === 'Escape') close(); }
+        o.addEventListener('click', function (e) {
+          var f = e.target.closest('[data-f]'), a = f ? f.dataset.f : 'tap';
+          if (a === 'x') return close();
+          if (a === 'prev') { if (i > 0) { i--; draw(); } return; }
+          if (a === 'next') { if (i < list.length - 1) { i++; draw(); } return; }
+          var r2 = countOne(i, false); if (!r2) return;
+          draw(true);
+          if (r2.done && i < list.length - 1) setTimeout(function () { if (document.body.contains(o) && (day[i] || 0) >= list[i].n) { i++; draw(); } }, 900);
+        });
+        document.addEventListener('keydown', key);
+        draw(); document.body.appendChild(o);
+      }
       /* tekan lama untuk mengurangi satu hitungan bila salah ketuk */
       var lpT = 0;
       root.addEventListener('pointerdown', function (e) {
@@ -1670,11 +1715,8 @@
         clearTimeout(lpT);
         lpT = setTimeout(function () {
           var i = +b.dataset.dz, x = list[i], c = day[i] || 0; if (!c) return;
-          c--; day[i] = c; save();
-          var wasDone = document.getElementById('dz' + i).classList.contains('done');
-          if (wasDone && c < x.n) document.getElementById('dz' + i).classList.remove('done');
-          var nb3 = document.createElement('div'); nb3.innerHTML = dzCounter(i, x, c); var fr = nb3.firstChild; fr.dataset.undo = '1'; b.replaceWith(fr);
-          var tt2 = total(); document.getElementById('dzN').textContent = tt2; document.getElementById('dzBar').style.width = Math.round(tt2 / list.length * 100) + '%';
+          c--; day[i] = c; save(); paintCard(i, false);
+          var fr = document.querySelector('#dz' + i + ' [data-dz]'); if (fr) fr.dataset.undo = '1';
           if (navigator.vibrate) navigator.vibrate([20, 40, 20]); toast('Hitungan dikurangi satu');
         }, 650);
       });
@@ -1684,22 +1726,12 @@
         /* layar dibiarkan terbuka sampai lewat tengah malam: mulai hitungan hari baru */
         if (b && dayKey !== today()) { toast('Hari sudah berganti. Hitungan dzikir dimulai dari nol.'); dzikir(kind); return; }
         if (b) {
-          var i = +b.dataset.dz, x = list[i], c = (day[i] || 0);
           if (b.dataset.undo) { delete b.dataset.undo; return; }
-          if (c >= x.n) return;
-          c++; day[i] = c;
-          var nb2 = document.createElement('div'); nb2.innerHTML = dzCounter(i, x, c); var fresh = nb2.firstChild; b.replaceWith(fresh); b = fresh;
-          var ons = b.querySelectorAll('.dzseg i.on'); if (ons.length) ons[ons.length - 1].classList.add('pop');
-          var dch = root.querySelector('.fmc'); if (dch && dch._char) dch._char.play(c >= x.n ? 'nod' : 'count');
-          if (navigator.vibrate) navigator.vibrate(c >= x.n ? 40 : 10);
-          if (c >= x.n) {
-            document.getElementById('dz' + i).classList.add('done');
-            var nx = document.getElementById('dz' + (i + 1)); if (nx) setTimeout(function () { nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
-          }
-          var tt = total(); document.getElementById('dzN').textContent = tt; document.getElementById('dzBar').style.width = Math.round(tt / list.length * 100) + '%';
-          if (tt === list.length && !dzDay()[kind + 'Ok']) { dzDay()[kind + 'Ok'] = true; st.stars++; toast('Masya Allah, dzikir ' + kind + ' selesai. +1 bintang'); }
-          save(); return;
+          var r1 = countOne(+b.dataset.dz, true);
+          if (r1 && r1.done) { var nx = document.getElementById('dz' + (+b.dataset.dz + 1)); if (nx) setTimeout(function () { nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); }
+          return;
         }
+        var fb = e.target.closest('[data-focus]'); if (fb) { focusMode(+fb.dataset.focus); return; }
         var a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'theme') { var dk = !isDarkUI(); st.theme = dk ? 'dark' : 'light'; save(); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); a.innerHTML = ic(dk ? 'sun' : 'moon', 20); a.setAttribute('aria-label', dk ? 'Ganti ke tampilan terang' : 'Ganti ke tampilan gelap'); return; }
         if (a.dataset.act === 'reset') confirmSheet('Mulai dari awal?', 'Hitungan dzikir ' + kind + ' hari ini akan kembali ke nol.', 'Mulai ulang', function () { dzDay()[kind] = {}; save(); dzikir(kind); });
@@ -1842,7 +1874,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.2';
+  var APPV = '4.3';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1994,13 +2026,15 @@
   }
   function isDarkUI() { return !!(window.FaMaTheme && window.FaMaTheme.dark()); }
   /* ---------- klip berdua Fa & Ma: tempatnya bergiliran setiap aplikasi dibuka ---------- */
-  var DUO = { 'duo-salam': ['Fa melambai, Ma memegang mushaf', 404], 'duo-mushaf': ['Fa memegang mushaf, Ma menyapa', 388] };
-  var DUO_SLOTS = ['home', 'setor', 'ibadah', 'tuhfah', 'koleksi'], DUO_MAP = null;
+  var DUO = { 'duo-salam': ['Fa melambai, Ma memegang mushaf', 404], 'duo-mushaf': ['Fa memegang mushaf, Ma menyapa', 388],
+    'duo-hijau': ['Fa memegang mushaf, Ma bercerita', 472], 'duo-biru': ['Fa memegang mushaf, Ma menyapa dengan senyum', 420] };
+  var DUO_SLOTS = ['home', 'setor', 'ibadah', 'tuhfah', 'koleksi', 'dzikir'], DUO_MAP = null;
+  /* tiap kunjungan: tiga klip mengisi tiga tempat berbeda; tempat dan klipnya bergeser setiap kali aplikasi dibuka */
   function duoMap() {
     if (DUO_MAP) return DUO_MAP;
     var r = (st.duoRot || 0) + 1; st.duoRot = r; save();
-    var n = DUO_SLOTS.length, pair = r % 2 ? ['duo-salam', 'duo-mushaf'] : ['duo-mushaf', 'duo-salam'];
-    DUO_MAP = {}; DUO_MAP[DUO_SLOTS[r % n]] = pair[0]; DUO_MAP[DUO_SLOTS[(r + 2) % n]] = pair[1];
+    var n = DUO_SLOTS.length, clips = Object.keys(DUO); DUO_MAP = {};
+    for (var k = 0; k < 3; k++) DUO_MAP[DUO_SLOTS[(r + k * 2) % n]] = clips[(r + k) % clips.length];
     return DUO_MAP;
   }
   function duoClip(name, h) {

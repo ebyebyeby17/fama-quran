@@ -747,3 +747,7 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 
 /* v3.8: tablet (iPad) sedikit lebih lebar */
 @media (min-width:700px){.app{max-width:640px}}
+
+/* v4.1: klip berdua Fa & Ma */
+.duo{display:inline-block;line-height:0;flex:none}.duo video,.duo img{display:block;width:100%;height:100%;object-fit:contain}
+.hhchar .duo{margin-bottom:-2px}

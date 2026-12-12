@@ -549,7 +549,7 @@
     var dueCard = dueN ? '<a class="card row" href="#/koleksi" style="color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
     view('<div class="screen hhome">' +
       '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (notifUnread() ? ', ' + notifUnread() + ' belum dibaca' : '') + '">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + (notifUnread() ? '<i class="hbdot">' + Math.min(9, notifUnread()) + '</i>' : '') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
-      '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + char('fa', 'salam', 170, 'Fa melambaikan tangan') + '</div></div></section>' +
+      '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + duoOr('home', 168, char('fa', 'salam', 170, 'Fa melambaikan tangan')) + '</div></div></section>' +
       '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
         '<a class="hcat" href="#/setor" style="--hc:#F6E3E2;--hb:#EBC5C7"><span class="hcc">' + char('ma', 'telunjuk', 104, '') + '</span><b>Setor suara</b></a>' +
         '<a class="hcat" href="#/hal/' + (st.lastPage || 1) + '" style="--hc:#EEE8FA;--hb:#D9CFF2"><span class="hcc">' + char('fa', 'mushaf', 104, '') + '</span><b>Mushaf</b></a>' +
@@ -1234,7 +1234,7 @@
         (dueKeys.length ? '<div class="list">' + dueKeys.map(function (s) { var r = idx[s - 1]; return '<button class="item" data-due="' + s + '" style="text-align:left;font:inherit"><span class="num" style="background:var(--roseT)">' + due[s].length + '</span><span style="flex:1"><b>' + esc(r[2]) + '</b><br><span class="muted" style="font-size:12px">Ayat ' + due[s].join(', ') + '</span></span>' + ic('mic', 20, '#6A55C2') + '</button>'; }).join('') + '</div>'
           : '<div class="card muted" style="font-size:14px">Tidak ada ayat yang perlu diulang hari ini. Ayat yang sudah lancar akan muncul lagi beberapa hari kemudian.</div>') + '</div>' +
         '<div class="pad" style="margin-top:18px"><h2 style="font-size:16px;margin-bottom:10px">Surah yang sedang dihafal</h2>' +
-        (tiles ? '<div class="grid2">' + tiles + '</div>' : '<div class="empty">' + char('fa', 'ingat', 160, 'Fa') + '<p>Koleksimu masih kosong. Setor ayat pertamamu, lalu surahnya akan muncul di sini.</p><a class="btn pur" href="#/surah?setor=1">Mulai setor</a></div>') + '</div></div>' + nav('#/koleksi'));
+        (tiles ? '<div class="grid2">' + tiles + '</div>' : '<div class="empty">' + duoOr('koleksi', 170, char('fa', 'ingat', 160, 'Fa')) + '<p>Koleksimu masih kosong. Setor ayat pertamamu, lalu surahnya akan muncul di sini.</p><a class="btn pur" href="#/surah?setor=1">Mulai setor</a></div>') + '</div></div>' + nav('#/koleksi'));
       $app.querySelectorAll('[data-due]').forEach(function (b) {
         b.addEventListener('click', function () { var s = +b.dataset.due; getSurah(s).then(function (d) { startSession(d, due[s]); }); });
       });
@@ -1722,7 +1722,7 @@
           }).join('') + '</section>';
       }).join('');
       view('<div class="screen" style="padding-bottom:110px">' + topbar('Tuhfatul Athfal', esc(T.author) + ' · 61 bait', '#/', '<button class="chip" data-act="tr" aria-pressed="' + showTr + '">Terjemah</button>') +
-        '<section class="pad"><div class="thhero"><div style="flex:1;padding-bottom:6px"><b style="font-size:16px">Nazham tajwid untuk anak</b><p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)">Dengarkan, ikuti, lalu hafalkan bait demi bait. Ketuk satu bait untuk memutar dari bait itu.</p></div>' + char('ma', 'telunjuk', 132, 'Ma mengajar') + '</div></section>' +
+        '<section class="pad"><div class="thhero"><div style="flex:1;padding-bottom:6px"><b style="font-size:16px">Nazham tajwid untuk anak</b><p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)">Dengarkan, ikuti, lalu hafalkan bait demi bait. Ketuk satu bait untuk memutar dari bait itu.</p></div>' + duoOr('tuhfah', 140, char('ma', 'telunjuk', 132, 'Ma mengajar')) + '</div></section>' +
         '<div class="thchips">' + chips + '</div>' +
         '<div class="pad">' + body + '</div>' +
         '<p class="muted" style="font-size:11.5px;text-align:center;margin:14px 24px 0">Rekaman dari koleksi Qurani di archive.org, diputar lewat internet. Terjemah bebas oleh FaMa.</p></div>' +
@@ -1805,7 +1805,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.0';
+  var APPV = '4.1';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -1814,7 +1814,7 @@
     var cityOpts = '<option value="">Pilih kota terdekat</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('');
     if (!st.loc) {
       view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800">Ibadah</h1></header><div class="pad" style="display:flex;flex-direction:column;gap:14px">' +
-        '<div class="card" style="text-align:center"><div style="display:flex;justify-content:center">' + char('ma', 'berdiri', 170, 'Ma') + '</div><h2 style="font-size:18px;margin-top:10px">Jadwal sholat dan arah kiblat</h2><p class="muted" style="font-size:14px;line-height:1.5;margin:6px 0 14px">FaMa butuh lokasimu untuk menghitung waktu sholat dan arah kiblat. Lokasi hanya disimpan di HP ini.</p><button class="btn ink block" data-act="loc">' + ic('pin', 20, '#F7F2EC') + 'Pakai lokasi saya</button></div>' +
+        '<div class="card" style="text-align:center"><div style="display:flex;justify-content:center">' + duoOr('ibadah2', 170, char('ma', 'berdiri', 170, 'Ma')) + '</div><h2 style="font-size:18px;margin-top:10px">Jadwal sholat dan arah kiblat</h2><p class="muted" style="font-size:14px;line-height:1.5;margin:6px 0 14px">FaMa butuh lokasimu untuk menghitung waktu sholat dan arah kiblat. Lokasi hanya disimpan di HP ini.</p><button class="btn ink block" data-act="loc">' + ic('pin', 20, '#F7F2EC') + 'Pakai lokasi saya</button></div>' +
         '<div><label class="lbl" for="city">Atau pilih kota</label><select id="city">' + cityOpts + '</select></div><p id="locmsg" class="muted" role="status" style="font-size:13px;margin:0"></p></div></div>' + nav('#/ibadah'));
       bindLoc();
       return;
@@ -1828,7 +1828,7 @@
     var sub = [st.loc.area, st.loc.acc ? 'akurasi ±' + st.loc.acc + ' m' : ''].filter(Boolean).join(' · ');
     view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800;flex:1">Ibadah</h1><button class="locpill" data-act="loc" aria-label="Perbarui lokasi">' + ic('pin', 15, '#54409F') + '<span>' + esc(st.loc.name) + '</span></button></header>' +
       '<div class="pad" style="display:flex;flex-direction:column;gap:12px">' +
-      (n ? '<section class="ihero rise"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--ink2)">Menuju ' + n.name + '</div><div style="font-size:44px;font-weight:800;line-height:1.1">' + n.label + '</div><div class="cdrow" id="cd" role="timer" aria-label="' + countdown(n) + '">' + cdHTML(n) + '</div>' + (sub ? '<div class="isub">' + esc(sub) + '</div>' : '') + '</div><div class="lively" style="line-height:0;align-self:flex-end">' + char('ma', 'berdiri', 150, 'Ma') + '</div></section>' : '') +
+      (n ? '<section class="ihero rise"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--ink2)">Menuju ' + n.name + '</div><div style="font-size:44px;font-weight:800;line-height:1.1">' + n.label + '</div><div class="cdrow" id="cd" role="timer" aria-label="' + countdown(n) + '">' + cdHTML(n) + '</div>' + (sub ? '<div class="isub">' + esc(sub) + '</div>' : '') + '</div><div class="lively" style="line-height:0;align-self:flex-end">' + duoOr('ibadah', 156, char('ma', 'berdiri', 150, 'Ma')) + '</div></section>' : '') +
       '<section class="card ptimes"><ul>' + rows + '</ul></section>' +
       '<p class="kemenag">Metode Kemenag RI (Subuh 20°, Isya 18°). Bisa berbeda 1–2 menit dengan jadwal masjid setempat.' + (native ? '' : ' Notifikasi adzan hanya ada di aplikasi FaMa (APK).') + '</p>' +
       '<section class="row" style="gap:10px"><a class="card" href="#/dzikir/pagi" style="flex:1;color:var(--ink);background:#FFF7E6;border-color:#F1DFB5">' + ic('sun', 24, '#9A6A00') + '<b style="display:block;margin-top:6px">Dzikir pagi</b><span class="muted" style="font-size:12px">' + (dzDay().pagiOk ? 'Sudah dibaca' : 'Belum dibaca') + '</span></a><a class="card" href="#/dzikir/petang" style="flex:1;color:var(--ink);background:var(--tint)">' + ic('moon', 24, '#54409F') + '<b style="display:block;margin-top:6px">Dzikir petang</b><span class="muted" style="font-size:12px">' + (dzDay().petangOk ? 'Sudah dibaca' : 'Belum dibaca') + '</span></a></section>' +
@@ -1956,6 +1956,24 @@
     setTimeout(function () { location.replace('#/hal/' + n); }, 200);
   }
   function isDarkUI() { return !!(window.FaMaTheme && window.FaMaTheme.dark()); }
+  /* ---------- klip berdua Fa & Ma: tempatnya bergiliran setiap aplikasi dibuka ---------- */
+  var DUO = { 'duo-salam': ['Fa melambai, Ma memegang mushaf', 404], 'duo-mushaf': ['Fa memegang mushaf, Ma menyapa', 388] };
+  var DUO_SLOTS = ['home', 'setor', 'ibadah', 'tuhfah', 'koleksi'], DUO_MAP = null;
+  function duoMap() {
+    if (DUO_MAP) return DUO_MAP;
+    var r = (st.duoRot || 0) + 1; st.duoRot = r; save();
+    var n = DUO_SLOTS.length, pair = r % 2 ? ['duo-salam', 'duo-mushaf'] : ['duo-mushaf', 'duo-salam'];
+    DUO_MAP = {}; DUO_MAP[DUO_SLOTS[r % n]] = pair[0]; DUO_MAP[DUO_SLOTS[(r + 2) % n]] = pair[1];
+    return DUO_MAP;
+  }
+  function duoClip(name, h) {
+    var d = DUO[name], w = Math.round(h * d[1] / 480);
+    var still = REDUCE || (/Apple/.test(navigator.vendor || '') && !/CriOS|FxiOS/.test(navigator.userAgent)) || !document.createElement('video').canPlayType('video/webm; codecs="vp9"');
+    return '<span class="duo" role="img" aria-label="' + d[0] + '" style="width:' + w + 'px;height:' + h + 'px">' + (still ? '<img src="img/' + name + '.webp" alt="" width="' + w + '" height="' + h + '">' :
+      '<video src="img/' + name + '.webm" poster="img/' + name + '.webp" width="' + w + '" height="' + h + '" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>') + '</span>';
+  }
+  /* di tempat yang sedang kebagian giliran, klip berdua menggantikan karakter biasa */
+  function duoOr(slot, h, fallback) { var m = duoMap()[slot]; return m ? duoClip(m, h) : fallback; }
   function markRead(key) { if (!st.read || st.read.day !== today()) st.read = { day: today(), k: [] }; if (st.read.k.indexOf(key) < 0) { st.read.k.push(key); save(); } }
   function readToday() { return st.read && st.read.day === today() ? st.read.k.length : 0; }
   /* Misi hari ini: lima kegiatan nyata, dicentang otomatis dari pemakaian aplikasi */
@@ -2268,7 +2286,7 @@
       view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800">Setor hafalan</h1></header>' +
         '<section class="pad"><div class="rise" style="background:var(--lav);border-radius:28px;padding:18px;display:flex;align-items:flex-end;gap:12px;overflow:hidden"><div style="flex:1;padding-bottom:6px"><b style="font-size:18px">Siap setor?</b><p style="margin:6px 0 14px;font-size:14px;color:var(--ink2);line-height:1.45">Baca tanpa melihat mushaf. Ma akan mendengarkan dan menandai setiap kata.</p>' +
         (st.last ? '<a class="btn ink" style="height:48px;font-size:15px" href="#/setor/' + st.last.s + '">' + ic('mic', 18, '#F7F2EC') + 'Lanjut ' + esc(st.last.latin) + '</a>' : '<a class="btn ink" style="height:48px;font-size:15px" href="#/surah?setor=1">' + ic('mic', 18, '#F7F2EC') + 'Pilih surah</a>') +
-        '</div>' + char('ma', 'berdiri', 170, 'Ma siap mendengarkan') + '</div></section>' +
+        '</div>' + duoOr('setor', 168, char('ma', 'berdiri', 170, 'Ma siap mendengarkan')) + '</div></section>' +
         '<div class="pad" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">' +
         '<a class="item" href="#/surah?setor=1"><span class="num" style="background:var(--roseT)">' + ic('list', 18, '#8C4A52') + '</span><span style="flex:1"><b>Pilih surah lain</b><br><span class="muted" style="font-size:12px">Daftar 114 surah</span></span></a>' +
         '<a class="item" href="#/game"><span class="num" style="background:#EFEAFB">' + ic('puzzle', 18, '#54409F') + '</span><span style="flex:1"><b>Game ayat dan murojaah pilih kata</b><br><span class="muted" style="font-size:12px">Lengkapi ayat, sambung ayat, tebak surah</span></span></a>' +
@@ -2908,8 +2926,8 @@
     if (location.hash === r) route(); else location.hash = r;
   };
   function takeRoute() { try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r && r !== location.hash) { history.replaceState(null, '', r); } } catch (e) { /* abaikan */ } }
-  var shownDay = today();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { locAuto(); if (shownDay !== today()) { shownDay = today(); var h0 = (location.hash || '#/').split('?')[0]; if (/^#\/(dzikir|ibadah)?$|^#\/dzikir\//.test(h0) || h0 === '#' ) { if (!document.querySelector('.overlay')) route(); } } try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
+  var shownDay = today(), hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30 * 60000) DUO_MAP = null; if (!document.hidden) { locAuto(); if (shownDay !== today()) { shownDay = today(); var h0 = (location.hash || '#/').split('?')[0]; if (/^#\/(dzikir|ibadah)?$|^#\/dzikir\//.test(h0) || h0 === '#' ) { if (!document.querySelector('.overlay')) route(); } } try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
   window.addEventListener('hashchange', route);
   takeRoute();
   route();

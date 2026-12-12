@@ -128,7 +128,7 @@ label.lbl{font-size:13px;font-weight:600;color:var(--ink2);display:block;margin:
 @keyframes hop{0%,100%{transform:translateY(0)}25%{transform:translateY(-26px)}45%{transform:translateY(0)}60%{transform:translateY(-10px)}75%{transform:translateY(0)}}.hop{animation:hop .9s ease-out 1;transform-origin:bottom center}
 @keyframes wag{0%,100%{transform:rotate(0)}15%{transform:rotate(-6deg)}35%{transform:rotate(6deg)}55%{transform:rotate(-5deg)}75%{transform:rotate(4deg)}}.wag{animation:wag .8s ease-in-out 1;transform-origin:bottom center}
 /* dzikir */
-.dz{position:relative;padding-bottom:84px;transition:background .2s}
+.dz{position:relative;transition:background .2s}
 .dz.done{background:#F3F8F2;border-color:#C9D9C6}
 .cnt{position:absolute;right:16px;bottom:14px;width:64px;height:64px;border-radius:22px;border:0;background:var(--pur);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .cnt .cn{font-size:20px;font-weight:800}.cnt .ct{font-size:11px;opacity:.85;margin-top:2px}
@@ -751,3 +751,31 @@ details.cl ul{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.55
 /* v4.1: klip berdua Fa & Ma */
 .duo{display:inline-block;line-height:0;flex:none}.duo video,.duo img{display:block;width:100%;height:100%;object-fit:contain}
 .hhchar .duo{margin-bottom:-2px}
+
+/* ---------- v4.2: pesan "pulau" di tengah atas ---------- */
+.toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 40px);transform:none;
+  display:flex;align-items:center;gap:8px;background:#0E0B14;color:#fff;padding:10px 18px 10px 14px;min-height:40px;border-radius:999px;font-size:13.5px;font-weight:600;line-height:1.35;z-index:90;
+  box-shadow:0 10px 30px rgba(14,11,20,.28);animation:islIn .5s cubic-bezier(.2,.9,.25,1.15) both}
+.toast .tic{display:flex;flex:none}.toast .ttx{animation:islTx .5s ease-out both}
+.toast.out{animation:islOut .38s cubic-bezier(.5,0,.75,0) both}
+@keyframes islIn{0%{clip-path:inset(0 calc(50% - 24px) round 999px);transform:scale(.7);opacity:.2}55%{opacity:1}100%{clip-path:inset(0 0 round 999px);transform:none}}
+@keyframes islTx{0%,35%{opacity:0;filter:blur(3px)}100%{opacity:1;filter:none}}
+@keyframes islOut{0%{clip-path:inset(0 0 round 999px);opacity:1}100%{clip-path:inset(0 calc(50% - 20px) round 999px);transform:scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast,.toast .ttx,.toast.out{animation-duration:.01s}}
+
+/* ---------- v4.2: penghitung dzikir selebar kartu ---------- */
+.dzcnt{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:14px;padding:12px 14px 13px;border:0;border-radius:18px;background:var(--tint);color:var(--pur2);font:inherit;text-align:left;cursor:pointer;
+  box-shadow:0 4px 0 #DCD3F3;transition:transform .08s,background .25s,box-shadow .25s;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.dzcnt:active{transform:translateY(3px);box-shadow:0 1px 0 #DCD3F3}
+.dzrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dzhint{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.dznum{font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}.dznum b{font-size:20px;color:var(--pur2)}
+.dzseg{display:flex;gap:5px}.dzseg i{flex:1;height:10px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D0F0;transition:background .25s}
+.dzseg i.on{background:var(--pur);box-shadow:none}
+.dzfill{display:block;height:10px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1.5px #D9D0F0;overflow:hidden}.dzfill i{display:block;height:100%;background:var(--pur);border-radius:5px;transition:width .2s}
+.dzcnt.done{background:var(--sageD);color:#fff;box-shadow:0 4px 0 #2E4734}
+.dzcnt.done .dznum,.dzcnt.done .dznum b{color:#fff}.dzcnt.done .dzseg i,.dzcnt.done .dzfill i{background:#fff}.dzcnt.done .dzseg i{box-shadow:none;opacity:.95}.dzcnt.done .dzfill{background:rgba(255,255,255,.35);box-shadow:none}
+.dzseg i.pop{animation:segin .3s ease-out}
+@keyframes segin{0%{transform:scaleY(.4)}60%{transform:scaleY(1.3)}100%{transform:none}}
+.dzspd{flex:none;min-width:52px;height:40px;border-radius:14px;border:0;background:var(--tint);font:800 14px Lexend,sans-serif;color:var(--pur2)}
+@media (prefers-reduced-motion:reduce){.dzseg i.pop{animation:none}}

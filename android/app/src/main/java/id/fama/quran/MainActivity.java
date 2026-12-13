@@ -93,6 +93,8 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (HOST.equals(u.getHost())) return false;
+                /* animasi Makhraj 3D tampil di dalam bingkai halaman makhraj: biarkan bingkainya memuat sendiri */
+                if (!request.isForMainFrame()) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }

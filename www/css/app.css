@@ -993,3 +993,25 @@ p,li,.muted,.tr,.aytr,.hhtr,.btr,.cptr,.rkintro,.gdtxt,.ctl,.dzfbody,.kwtr,.kint
 .khgo small{font-size:11px;font-weight:600;opacity:.85}
 .kaw0.kcw{border-bottom:3px solid #E2B33C;padding-bottom:2px}
 .khi.kcur{padding:0 2px}
+/* v4.9 animasi Makhraj 3D (situs makhraj3d.ebooksunnah.com di dalam bingkai) */
+.k3d{background:#0E1424;border-radius:26px;overflow:hidden;border:1.5px solid #253050}
+.k3dbar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;color:#E8E4F2}
+.k3dt{flex:1;font-size:13px;font-weight:700}.k3dt b{font-size:20px;font-weight:400;margin-left:2px}
+.k3dbar .iconbtn{background:#fff}
+.k3dbox{position:relative;height:min(62vh,520px);background:#0E1424}
+.k3dbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .35s}
+.k3d.ready iframe,.k3dfs.ready iframe{opacity:1}
+.k3dload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A9A3C2;font-size:14px}
+.k3doff{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#E8E4F2}.k3doff p{margin:0;font-size:14px;line-height:1.5}
+.k3dcr{margin:0;padding:8px 14px 12px;font-size:11px;line-height:1.45;color:#A9A3C2}
+.k3dweb{border:0;background:none;padding:0;font:700 11.5px Lexend,sans-serif;color:#CBBDEB;text-decoration:underline}
+.k3dfs{position:fixed;inset:0;z-index:60;background:#0E1424;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.k3dfs .k3dfh{display:flex;align-items:center;gap:10px;padding:8px 12px;color:#E8E4F2}.k3dfs .k3dfh .iconbtn{background:#fff}
+.k3dfs .k3dbox{flex:1;height:auto}
+.k3dfs .k3dcr{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.kl3{min-width:64px;height:68px;padding:0 8px;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:38px;color:var(--kc);font-family:inherit}
+.kl3[aria-pressed="true"]{border-color:var(--kc);background:var(--tint);box-shadow:0 3px 0 var(--kc)}
+.kqareas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kqa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 14px;border-radius:18px;border:2px solid #E7E0F4;background:#fff;color:var(--ink);text-align:left;box-shadow:0 3px 0 #E7E0F4}
+.kqa b{font:800 14px Lexend,sans-serif}.kqa span{font-size:18px;color:var(--mute)}
+.kqa.ok{background:#E3F3E7;border-color:#4E9A66}.kqa.no{background:#FBE7EA;border-color:#C9576B;animation:shake .35s}.kqa:disabled:not(.ok){opacity:.5}

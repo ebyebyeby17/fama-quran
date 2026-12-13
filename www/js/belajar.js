@@ -55,6 +55,7 @@
     if (nativeRec()) { try { FaMaNative.recStopPlay(); } catch (e) { /* abaikan */ } }
     REC.state = REC.url || REC.has ? 'done' : 'idle';
     if (duelTick) { clearInterval(duelTick); duelTick = null; }
+    var fs = document.querySelector('.k3dfs'); if (fs) fs.remove();
   }
   var duelTick = null;
 
@@ -426,83 +427,113 @@
     '<path class="mh-teeth" d="M66 129q5-3 10 0l-1 13q-4 4-8 0zM68 169q4 2 9 0l-1-11q-4-3-7 0z"/>' +
     '<path class="mh-lips" d="M58 126c-6 4-8 10-6 16M60 152c-6 4-8 10-4 16"/>' +
     '<path class="mh-thr" d="M232 150l8 146M212 226l2 70"/><path class="mh-vf" d="M214 262h24"/>';
-  var ZONE = {
-    jauf: 'M80 140c30-18 92-24 130-8l24 22 6 136h-24l-6-90c-14-26-60-44-130-58z',
-    halq: 'M210 150c10-2 20 0 26 6l6 140h-30z',
-    lisan: 'M76 160c8-14 34-26 66-28 30-2 52 6 60 22 6 16 6 40 12 62l-24 4c-24-10-56-30-110-52-6-2-8-4-4-8z',
-    syafatain: 'M44 146a14 22 0 1 0 28 0a14 22 0 1 0-28 0',
-    khaisyum: 'M54 118C76 86 116 62 172 66c28 2 44 20 46 46-30-8-74-8-118 0-18 4-34 8-46 6z'
-  };
-  function flowPath(m) {
-    var x = m[6][0], y = m[6][1];
-    if (m[1] === 'halq') return 'M228 296L' + x + ' ' + y;
-    if (m[1] === 'khaisyum') return 'M228 296L226 170Q222 120 190 98Q140 78 ' + x + ' ' + y + 'L50 114';
-    if (m[1] === 'syafatain') return 'M228 296L226 170Q214 140 170 140L' + x + ' ' + y + 'L30 ' + y;
-    if (m[1] === 'jauf') return 'M228 296L226 170Q214 140 170 142L' + x + ' ' + y + 'L40 148';
-    return 'M228 296L226 170Q214 140 ' + (x + 40) + ' ' + (y + 8) + 'L' + x + ' ' + y;
+  /* ---------- animasi Makhraj 3D (makhraj3d.ebooksunnah.com) ----------
+     Animasi milik Makhraj 3D, ditampilkan langsung dari situsnya (tidak disalin ke FaMa), jadi butuh internet. */
+  var M3D = 'https://makhraj3d.ebooksunnah.com/', M3D_ID = { 'ء': 'hamzah', 'أ': 'hamzah', 'إ': 'hamzah', 'ب': 'ba', 'ت': 'ta', 'ث': 'tsa', 'ج': 'jim', 'ح': 'ha-h', 'خ': 'kha', 'د': 'dal', 'ذ': 'dzal', 'ر': 'ra', 'ز': 'zay', 'س': 'sin', 'ش': 'syin', 'ص': 'shad', 'ض': 'dhad', 'ط': 'tha', 'ظ': 'zha', 'ع': 'ain', 'غ': 'ghain', 'ف': 'fa', 'ق': 'qaf', 'ك': 'kaf', 'ل': 'lam', 'م': 'mim', 'ن': 'nun', 'ه': 'ha', 'و': 'wawu', 'ا': 'alif', 'ي': 'ya', 'ى': 'ya' };
+  var M3D_CREDIT = 'Animasi: Makhraj 3D (makhraj3d.ebooksunnah.com) karya ms@ebooksunnah.com, dari ebook Makharijul Huruf dan Sifat-Sifatnya.';
+  function m3dUrl(ch) { return M3D + '?huruf=' + (M3D_ID[ch] || 'alif'); }
+  function firstLetter(str) { var m = String(str).match(/[ء-ي]/); return m ? m[0] : 'ا'; }
+  function m3dInner(ch) {
+    if (navigator.onLine === false) return '<div class="k3doff"><p>Animasi 3D butuh internet. Sambungkan HP ke internet, lalu ketuk Coba lagi.</p><button class="btn soft ksm" data-3dretry>Coba lagi</button></div>';
+    return '<div class="k3dload" aria-hidden="true">Memuat animasi 3D…</div><iframe src="' + m3dUrl(ch) + '" title="Animasi makhraj huruf ' + esc(ch) + '" allow="fullscreen; autoplay" loading="eager" referrerpolicy="no-referrer"></iframe>';
   }
-  function diagram(m, area, tapZones) {
-    var a = m ? m[1] : area, col = AREA_COL[a] || '#6A55C2';
-    return '<svg class="kdiag" viewBox="20 0 280 300" role="img" aria-label="' + (m ? 'Tempat keluar huruf: ' + esc(m[2]) : 'Gambar mulut dari samping') + '">' + HEAD +
-      (a && !tapZones ? '<path class="mz" d="' + ZONE[a] + '" fill="' + col + '"/>' : '') +
-      (tapZones ? Object.keys(ZONE).map(function (z) { return '<path class="mzt" data-z="' + z + '" d="' + ZONE[z] + '" fill="' + AREA_COL[z] + '"><title>' + z + '</title></path>'; }).join('') : '') +
-      (m ? '<path class="mflow" d="' + flowPath(m) + '" stroke="' + col + '"/><circle class="mdot2" cx="' + m[6][0] + '" cy="' + m[6][1] + '" r="13" fill="' + col + '"/><circle class="mdot" cx="' + m[6][0] + '" cy="' + m[6][1] + '" r="6.5" fill="' + col + '" stroke="#fff" stroke-width="2.5"/>' : '') +
-      '</svg>';
+  function m3dCard(ch) {
+    return '<div class="k3d" data-ch="' + esc(ch) + '"><div class="k3dbar"><span class="k3dt">Makhraj 3D · <b class="ar">' + esc(ch) + '</b></span>' +
+      '<button class="iconbtn" data-3dfull aria-label="Layar penuh">' + ic('expand', 18, '#54409F') + '</button></div>' +
+      '<div class="k3dbox">' + m3dInner(ch) + '</div><p class="k3dcr">' + esc(M3D_CREDIT) + ' <button class="k3dweb" data-3dweb>Buka di browser</button></p></div>';
   }
+  function m3dBind(root) {
+    root = root || $app;
+    var card = root.querySelector('.k3d'); if (!card) return;
+    var fr = card.querySelector('iframe'); if (fr) fr.addEventListener('load', function () { card.classList.add('ready'); });
+    var rt = card.querySelector('[data-3dretry]'); if (rt) rt.addEventListener('click', function () { m3dSet(card.dataset.ch, true); });
+    card.querySelector('[data-3dfull]').addEventListener('click', function () { m3dFull(card.dataset.ch); });
+    card.querySelector('[data-3dweb]').addEventListener('click', function () { m3dWeb(card.dataset.ch); });
+  }
+  /* ganti huruf tanpa membangun ulang halaman */
+  function m3dSet(ch, force) {
+    var card = q('.k3d'); if (!card || (!force && card.dataset.ch === ch && card.querySelector('iframe'))) return;
+    card.dataset.ch = ch; card.classList.remove('ready');
+    card.querySelector('.k3dt b').textContent = ch;
+    card.querySelector('.k3dbox').innerHTML = m3dInner(ch);
+    var fr = card.querySelector('iframe'); if (fr) fr.addEventListener('load', function () { card.classList.add('ready'); });
+    var rt = card.querySelector('[data-3dretry]'); if (rt) rt.addEventListener('click', function () { m3dSet(ch, true); });
+  }
+  function m3dWeb(ch) { var u = m3dUrl(ch); if (window.FaMaNative && window.FaMaNative.openUrl) window.FaMaNative.openUrl(u); else window.open(u, '_blank', 'noopener'); }
+  function m3dFull(ch) {
+    m3dClose();
+    var d = document.createElement('div'); d.className = 'k3dfs'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Animasi makhraj 3D');
+    d.innerHTML = '<div class="k3dfh"><button class="iconbtn" data-3dclose aria-label="Tutup">' + ic('close', 20, '#54409F') + '</button><span class="k3dt">Makhraj 3D · <b class="ar">' + esc(ch) + '</b></span><button class="k3dweb" data-3dweb>Buka di browser</button></div><div class="k3dbox">' + m3dInner(ch) + '</div><p class="k3dcr">' + esc(M3D_CREDIT) + '</p>';
+    document.body.appendChild(d);
+    d.querySelector('[data-3dclose]').addEventListener('click', m3dClose);
+    d.querySelector('[data-3dweb]').addEventListener('click', function () { m3dWeb(ch); });
+    var fr = d.querySelector('iframe'); if (fr) fr.addEventListener('load', function () { d.classList.add('ready'); });
+    d.querySelector('[data-3dclose]').focus();
+  }
+  function m3dClose() { var d = document.querySelector('.k3dfs'); if (d) d.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m3dClose(); });
+  window.addEventListener('hashchange', m3dClose);
+
   function makhrajPage(qs) {
     kelasData().then(function (d) {
       var sel = MBY[(qs.match(/m=([a-z0-9]+)/) || [])[1]] || d.makhraj[0], area = sel[1];
-      function draw() {
+      var areaOf = function (id) { return d.area.filter(function (a) { return a[0] === id; })[0]; };
+      F.view('<div class="screen kmk">' + F.topbar('Makhraj huruf', '17 tempat keluarnya huruf hijaiyah', BACK_K, '<a class="btn soft ksm" href="#/kelas/makhraj/kuis">Kuis</a>') +
+        '<section class="pad">' + m3dCard(firstLetter(sel[4])) + '</section>' +
+        '<nav class="pad kareas" aria-label="Bagian">' + d.area.map(function (a) { return '<button class="chip" data-area="' + a[0] + '" style="--ac:' + AREA_COL[a[0]] + '">' + esc(a[1]) + '</button>'; }).join('') + '</nav>' +
+        '<p class="pad kadesc"></p><div class="pad kmlist"></div><section class="pad"><article class="kmdet"></article></section></div>' + F.nav(''));
+      m3dBind();
+      function paint(letter) {
         K().mk[sel[0]] = 1; save();
-        var list = d.makhraj.filter(function (m) { return m[1] === area; });
-        F.view('<div class="screen kmk">' + F.topbar('Makhraj huruf', '17 tempat keluarnya huruf hijaiyah', BACK_K, '<a class="btn soft ksm" href="#/kelas/makhraj/kuis">Kuis</a>') +
-          '<section class="pad"><div class="kdcard" data-nodark>' + diagram(sel) + '<div class="kdlbl" style="color:' + AREA_COL[sel[1]] + '">' + esc(d.area.filter(function (a) { return a[0] === sel[1]; })[0][1]) + '</div></div></section>' +
-          '<nav class="pad kareas" aria-label="Bagian">' + d.area.map(function (a) { return '<button class="chip" data-area="' + a[0] + '" aria-pressed="' + (a[0] === area) + '" style="--ac:' + AREA_COL[a[0]] + '">' + esc(a[1]) + '</button>'; }).join('') + '</nav>' +
-          '<p class="pad kadesc">' + esc(d.area.filter(function (a) { return a[0] === area; })[0][4]) + '</p>' +
-          '<div class="pad kmlist">' + list.map(function (m) { return '<button class="kmi' + (m === sel ? ' cur' : '') + '" data-m="' + m[0] + '" aria-pressed="' + (m === sel) + '"><span class="ar kmh">' + esc(m[4]) + '</span><span class="kmn">' + esc(m[2]) + '</span>' + (K().mk[m[0]] ? ic('check', 16, '#3F5F45') : '') + '</button>'; }).join('') + '</div>' +
-          '<section class="pad"><article class="kmdet"><div class="kmt"><h2>' + esc(sel[2]) + '</h2><span class="ar">' + esc(sel[3]) + '</span></div>' +
-          '<div class="kletters ar big">' + sel[4].split(' ').map(function (x) { return '<span style="--kc:' + AREA_COL[sel[1]] + '">' + esc(x) + '</span>'; }).join('') + '</div>' +
+        qa('[data-area]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.area === area ? 'true' : 'false'); });
+        q('.kadesc').textContent = areaOf(area)[4];
+        q('.kmlist').innerHTML = d.makhraj.filter(function (m) { return m[1] === area; }).map(function (m) { return '<button class="kmi' + (m === sel ? ' cur' : '') + '" data-m="' + m[0] + '" aria-pressed="' + (m === sel) + '"><span class="ar kmh">' + esc(m[4]) + '</span><span class="kmn">' + esc(m[2]) + '</span>' + (K().mk[m[0]] ? ic('check', 16, '#3F5F45') : '') + '</button>'; }).join('');
+        var cur = letter || firstLetter(sel[4]);
+        q('.kmdet').innerHTML = '<div class="kmt"><h2>' + esc(sel[2]) + '</h2><span class="ar">' + esc(sel[3]) + '</span></div><div class="muted" style="font-size:12.5px;margin-top:2px">' + esc(areaOf(sel[1])[1]) + '</div>' +
+          '<div class="klbl">Hurufnya · ketuk untuk melihat animasinya</div><div class="kletters ar big">' + sel[4].split(' ').map(function (x) { return '<button class="kl3" data-l="' + esc(x) + '" aria-pressed="' + (firstLetter(x) === cur) + '" style="--kc:' + AREA_COL[sel[1]] + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
           '<p>' + esc(sel[5]) + '</p>' +
-          (sel[7] && sel[7].length ? '<div class="klbl">Contoh kata</div><div class="kmex">' + sel[7].map(function (w, k) { return w.length > 1 ? '<button class="kword ar" data-x="' + k + '" aria-label="Dengarkan ' + esc(w[0]) + '">' + esc(w[0]) + '</button>' : '<span class="kword ar">' + esc(w[0]) + '</span>'; }).join('') + '</div>' : '') +
-          '</article></section></div>' + F.nav(''));
-        qa('[data-area]').forEach(function (b) { b.addEventListener('click', function () { area = b.dataset.area; sel = d.makhraj.filter(function (m) { return m[1] === area; })[0]; F.FX.play('tap'); draw(); }); });
-        qa('[data-m]').forEach(function (b) { b.addEventListener('click', function () { sel = MBY[b.dataset.m]; F.FX.play('tap'); draw(); var c = q('.kdcard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }); });
+          (sel[7] && sel[7].length ? '<div class="klbl">Contoh kata</div><div class="kmex">' + sel[7].map(function (w, k) { return w.length > 1 ? '<button class="kword ar" data-x="' + k + '" aria-label="Dengarkan ' + esc(w[0]) + '">' + esc(w[0]) + '</button>' : '<span class="kword ar">' + esc(w[0]) + '</span>'; }).join('') + '</div>' : '');
+        m3dSet(cur);
+        qa('[data-m]').forEach(function (b) { b.addEventListener('click', function () { sel = MBY[b.dataset.m]; F.FX.play('tap'); paint(); var c = q('.k3d'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); }); });
+        qa('[data-l]').forEach(function (b) { b.addEventListener('click', function () { qa('[data-l]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); m3dSet(firstLetter(b.dataset.l)); F.FX.play('tap'); }); });
         qa('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var w = sel[7][+b.dataset.x]; playWord(w[1], w[2], w[4], b); }); });
         history.replaceState(null, '', '#/kelas/makhraj?m=' + sel[0]);
       }
-      draw();
+      qa('[data-area]').forEach(function (b) { b.addEventListener('click', function () { area = b.dataset.area; sel = d.makhraj.filter(function (m) { return m[1] === area; })[0]; F.FX.play('tap'); paint(); }); });
+      paint();
     });
   }
   function makhrajKuis() {
     kelasData().then(function (d) {
       var letters = shuf(d.huruf.filter(function (h) { return MBY[h[1]]; })).slice(0, 8), k = 0, score = 0;
       function one() {
-        var h = letters[k], m = MBY[h[1]], phase = 0, first = true;
+        var h = letters[k], m = MBY[h[1]], first = true;
         F.view('<div class="screen full kq">' + gTop('#/kelas/makhraj', { prog: k / letters.length }) +
-          '<div class="pad kqh"><span class="kqbig ar">' + esc(h[0]) + '</span><div><h2>Dari mana huruf ini keluar?</h2><p class="muted" id="kqp">Ketuk bagiannya pada gambar.</p></div></div>' +
-          '<section class="pad"><div class="kdcard tap" data-nodark>' + diagram(null, null, true) + '</div></section><div class="pad" id="kqo"></div><p class="pad ksay" role="status" aria-live="polite"></p></div>');
-        qa('.mzt').forEach(function (z) {
+          '<div class="pad kqh"><span class="kqbig ar">' + esc(h[0]) + '</span><div><h2>Dari mana huruf ini keluar?</h2><p class="muted" id="kqp">Langkah 1: pilih bagiannya.</p></div></div>' +
+          '<div class="pad kqareas" role="group" aria-label="Bagian">' + d.area.map(function (a) { return '<button class="kqa" data-z="' + a[0] + '" style="--ac:' + AREA_COL[a[0]] + '"><b>' + esc(a[1]) + '</b><span class="ar">' + esc(a[2]) + '</span></button>'; }).join('') + '</div>' +
+          '<div class="pad" id="kqo"></div><p class="pad ksay" role="status" aria-live="polite"></p><div class="pad" id="kqn"></div></div>');
+        qa('.kqa').forEach(function (z) {
           z.addEventListener('click', function () {
-            if (phase) return;
+            if (z.disabled) return;
             if (z.dataset.z === m[1]) {
-              phase = 1; F.FX.ok(0); z.classList.add('ok'); q('.ksay').textContent = '';
+              F.FX.ok(0); z.classList.add('ok'); q('.ksay').textContent = '';
+              qa('.kqa').forEach(function (x) { x.disabled = true; });
               var opts = d.makhraj.filter(function (x) { return x[1] === m[1]; });
               if (opts.length === 1) { finishOne(); return; }
-              q('#kqp').textContent = 'Benar! Sekarang pilih tempat tepatnya.';
-              q('#kqo').innerHTML = optHTML(shuf(opts).slice(0, 4).concat(opts.length > 4 ? [] : []).map(function (x) { return x[2]; }).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 4), false);
-              var names = qa('.gopt .gt').map(function (b) { return b.textContent; });
-              if (names.indexOf(m[2]) < 0) { q('.gopt[data-o="0"] .gt').textContent = m[2]; names[0] = m[2]; }
+              var pickd = shuf(opts.filter(function (x) { return x !== m; })).slice(0, 3).concat([m]), names = shuf(pickd.map(function (x) { return x[2]; }));
+              q('#kqp').textContent = 'Benar! Langkah 2: pilih tempat tepatnya.';
+              q('#kqo').innerHTML = optHTML(names, false);
               bindOpts(names.indexOf(m[2]), function (right) { if (!right) first = false; finishOne(); });
             } else { first = false; F.FX.no(); z.classList.add('no'); later(function () { z.classList.remove('no'); }, 450); q('.ksay').textContent = 'Belum tepat. Coba bagian lain.'; }
           });
         });
         function finishOne() {
           if (first) score++;
-          q('.kdcard').innerHTML = diagram(m);
           q('.ksay').innerHTML = '<b>' + esc(m[2]) + '</b> (' + esc(m[3]) + '). ' + esc(m[5]);
-          var nb = document.createElement('div'); nb.className = 'pad'; nb.innerHTML = '<button class="btn pur block">' + (k + 1 < letters.length ? 'Huruf berikutnya' : 'Lihat hasil') + '</button>';
-          q('.kq').appendChild(nb); nb.firstChild.focus();
-          nb.firstChild.addEventListener('click', function () { if (k + 1 < letters.length) { k++; one(); } else done(); });
+          q('#kqn').innerHTML = '<button class="btn soft block" data-3d>' + ic('play', 16, '#54409F', true) + 'Lihat animasi 3D huruf ' + esc(h[0]) + '</button><button class="btn pur block" data-nx style="margin-top:10px">' + (k + 1 < letters.length ? 'Huruf berikutnya' : 'Lihat hasil') + '</button>';
+          q('[data-3d]').addEventListener('click', function () { m3dFull(firstLetter(h[0])); });
+          var nb = q('[data-nx]'); nb.focus();
+          nb.addEventListener('click', function () { if (k + 1 < letters.length) { k++; one(); } else done(); });
         }
       }
       function done() {
@@ -536,9 +567,10 @@
       qa('[data-h]').forEach(function (b) {
         b.addEventListener('click', function () {
           var h = d.huruf[+b.dataset.h], m = MBY[h[1]];
-          F.openSheet('<div class="khsheet"><div class="khbig ar">' + esc(h[0]) + '</div>' + (m ? '<div class="kdcard sm" data-nodark>' + diagram(m) + '</div><h3>' + esc(m[2]) + ' <span class="ar">' + esc(m[3]) + '</span></h3><p>' + esc(m[5]) + '</p>' : '') +
+          F.openSheet('<div class="khsheet"><div class="khbig ar">' + esc(h[0]) + '</div>' + (m ? '<button class="btn soft block" data-3dh="' + esc(h[0]) + '" style="margin-bottom:12px">' + ic('play', 16, '#54409F', true) + 'Lihat animasi 3D</button><h3>' + esc(m[2]) + ' <span class="ar">' + esc(m[3]) + '</span></h3><p>' + esc(m[5]) + '</p>' : '') +
             '<div class="klbl">Sifat</div><div class="ksch">' + h[2].map(function (s) { return '<span>' + esc(SIFAT_NAME[s] || s) + '</span>'; }).join('') + '</div>' +
             (m ? '<a class="btn soft block" href="#/kelas/makhraj?m=' + m[0] + '" data-close>Buka di halaman makhraj</a>' : '') + '</div>');
+          var b3 = document.querySelector('[data-3dh]'); if (b3) b3.addEventListener('click', function () { var ch = firstLetter(b3.dataset['3dh']); F.closeSheet(); m3dFull(ch); });
         });
       });
     });

@@ -1259,32 +1259,23 @@
     m.hidden = !msg; m.textContent = msg || ''; m.className = 'updmsg' + (kind ? ' ' + kind : '');
     if (btn === null) b.style.display = 'none'; else { b.style.display = ''; b.textContent = btn; b.disabled = false; }
   }
-  function updEvent(p) {
-    var o = {}; try { o = JSON.parse(p); } catch (e) { /* abaikan */ }
-    var bar = document.getElementById('updb');
-    if (o.state === 'progress') { if (bar) { bar.hidden = false; bar.firstChild.style.width = Math.max(3, o.pct) + '%'; } updUI('Mengunduh… ' + (o.pct >= 0 ? o.pct + '%' : Math.round(o.got / 1048576) + ' MB'), null); }
-    else if (o.state === 'done') { if (bar) bar.firstChild.style.width = '100%'; updUI('Unduhan selesai. Memasang pembaruan…', null, 'ok'); UPD.stage = 'install'; }
-    else if (o.state === 'installing') { updUI('Ketuk Perbarui (Update) di layar Android yang muncul. Setelah selesai, ketuk notifikasi "FaMa sudah diperbarui" untuk membuka lagi.', null, 'ok'); setTimeout(function () { if (UPD.stage === 'install') updUI('Bila pemasangan belum berjalan, ketuk tombol di bawah.', 'Pasang sekarang', 'ok'); }, 20000); }
-    else if (o.state === 'perm') { UPD.perm = o.name; UPD.stage = 'install'; updUI('Izinkan FaMa memasang pembaruan: nyalakan "Izinkan dari sumber ini", lalu kembali ke FaMa.', 'Pasang sekarang', 'warn'); }
-    else if (o.state === 'error') { if (bar) bar.hidden = true; UPD.stage = UPD.stage === 'install' ? 'install' : 'dl'; updUI(UPD.stage === 'install' ? 'Pemasangan belum berhasil' + (o.msg ? ' (' + o.msg + ')' : '') + '. Coba lagi.' : 'Unduhan gagal. Pastikan internet menyala, lalu coba lagi.', 'Coba lagi', 'warn'); }
-
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && UPD.perm && window.FaMaNative && window.FaMaNative.installDownloaded) { var n = UPD.perm; UPD.perm = null; window.FaMaNative.installDownloaded(n); }
-  });
+  /* Cek versi di GitHub; bila ada yang baru, file APK dibuka di browser HP.
+     Browser yang mengunduh dan memanggil pemasang Android, sama seperti memasang dari tautan biasa. */
   function updClick() {
-    var nat = window.FaMaNative && window.FaMaNative.downloadUpdate;
-    if (UPD.stage === 'install' && UPD.rel) { window.FaMaNative.installDownloaded(UPD.rel.file); return; }
-    if (UPD.stage === 'dl' && UPD.rel && nat) { UPD.stage = 'busy'; window.FaMaNative.downloadUpdate(UPD.rel.url, UPD.rel.file); updUI('Mulai mengunduh…', null); return; }
+    var nat = window.FaMaNative && window.FaMaNative.openUrl;
+    if (UPD.stage === 'dl' && UPD.rel && nat) {
+      window.FaMaNative.openUrl(UPD.rel.url);
+      updUI('Unduhan dibuka di browser. Setelah selesai, ketuk notifikasi unduhan (atau buka file ' + UPD.rel.file + '), lalu ketuk Update. Data hafalan tetap aman.', 'Buka unduhan lagi', 'ok');
+      return;
+    }
     var b = document.getElementById('updbtn'); b.disabled = true; b.textContent = 'Memeriksa…';
     fetch('https://api.github.com/repos/ebyebyeby17/fama-quran/releases/latest', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       var asset = (j.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0], n = +(String(j.tag_name).split('.').pop()) || 0;
       var mine = appInfo(), cur = mine ? +mine.code || +(String(mine.name).split('.').pop()) : 0;
       if (!asset) throw 0;
-      if (!nat) { updUI('Pembaruan otomatis hanya berjalan di aplikasi FaMa untuk Android. Versi terbaru: ' + j.tag_name + '.', null); return; }
       if (n <= cur) { updUI('Alhamdulillah, FaMa sudah versi terbaru (' + j.tag_name + ').', 'Cek lagi', 'ok'); UPD.stage = null; return; }
       UPD.rel = { url: asset.browser_download_url, file: asset.name, tag: j.tag_name }; UPD.stage = 'dl';
-      updUI('Versi baru ' + j.tag_name + ' tersedia (' + (asset.size / 1048576).toFixed(1) + ' MB). Data hafalan tidak akan hilang.', 'Perbarui sekarang');
+      updUI('Versi baru ' + j.tag_name + ' tersedia (' + (asset.size / 1048576).toFixed(1) + ' MB). Data hafalan tidak akan hilang.', nat ? 'Unduh pembaruan' : null);
     }).catch(function () { updUI('Belum bisa memeriksa. Pastikan HP tersambung ke internet.', 'Coba lagi', 'warn'); UPD.stage = null; });
   }
   function atur() {
@@ -1299,7 +1290,6 @@
       notifCard() +
       '<div style="text-align:center;margin-top:6px"><button class="resetb" data-act="reset">' + ic('trash', 15, '#B3261E') + '<span>Hapus semua progres</span></button></div>' +
       '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
-    bridgeOn.update = updEvent;
     document.getElementById('nm').addEventListener('change', function (e) { st.name = e.target.value.trim(); save(); toast('Nama disimpan'); });
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
     var testing = false;
@@ -1874,7 +1864,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.3';
+  var APPV = '4.4';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "FaMaNative");
         String route = getIntent() != null ? getIntent().getStringExtra("route") : null;
         pendingRoute = route;
-        if (getIntent() != null && ACTION_INSTALL.equals(getIntent().getAction())) { handleInstallStatus(getIntent()); route = null; }
+        try { java.io.File ud = new java.io.File(getCacheDir(), "update"); java.io.File[] fs = ud.listFiles(); if (fs != null) for (java.io.File f : fs) f.delete(); ud.delete(); } catch (Exception ignored) { }
         web.loadUrl("https://" + HOST + "/assets/www/index.html" + (route != null ? route : ""));
     }
 
@@ -195,6 +195,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String takeRoute() { String r = pendingRoute; pendingRoute = null; return r == null ? "" : r; }
 
+        /** Buka tautan di browser HP (dipakai tombol Perbarui: browser yang mengunduh dan memasang). */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } });
+        }
+
         /** Riwayat notifikasi yang sudah tampil (JSON, terbaru di depan). */
         @JavascriptInterface
         public String notifHistory() { return getSharedPreferences(AdzanReceiver.PREFS, MODE_PRIVATE).getString("history", "[]"); }
@@ -213,46 +220,6 @@ public class MainActivity extends Activity {
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
-
-        /** Mengunduh APK pembaruan ke cache, lalu membuka pemasang Android. Kemajuan dikirim lewat acara "update". */
-        @JavascriptInterface
-        public void downloadUpdate(final String url, final String name) {
-            new Thread(() -> {
-                java.io.File dir = new java.io.File(getCacheDir(), "update");
-                try {
-                    dir.mkdirs();
-                    java.io.File[] old = dir.listFiles();
-                    if (old != null) for (java.io.File x : old) x.delete();
-                    java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "") );
-                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    c.setInstanceFollowRedirects(true);
-                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
-                    int code = c.getResponseCode();
-                    for (int hop = 0; hop < 5 && code >= 300 && code < 400; hop++) {
-                        String loc = c.getHeaderField("Location"); c.disconnect();
-                        c = (java.net.HttpURLConnection) new java.net.URL(loc).openConnection();
-                        c.setConnectTimeout(20000); c.setReadTimeout(30000); code = c.getResponseCode();
-                    }
-                    if (code != 200) throw new java.io.IOException("http " + code);
-                    long total = c.getContentLengthLong(), got = 0; int last = -1;
-                    java.io.InputStream in = c.getInputStream();
-                    java.io.FileOutputStream out = new java.io.FileOutputStream(f);
-                    byte[] buf = new byte[65536]; int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n); got += n;
-                        int pct = total > 0 ? (int) (got * 100 / total) : -1;
-                        if (pct != last) { last = pct; final String pl = "{\"state\":\"progress\",\"pct\":" + pct + ",\"got\":" + got + "}"; runOnUiThread(() -> sendEvent("update", pl)); }
-                    }
-                    out.close(); in.close(); c.disconnect();
-                    runOnUiThread(() -> { sendEvent("update", "{\"state\":\"done\"}"); installUpdate(f.getName()); });
-                } catch (Exception e) {
-                    runOnUiThread(() -> sendEvent("update", "{\"state\":\"error\"}"));
-                }
-            }).start();
-        }
-
-        @JavascriptInterface
-        public void installDownloaded(final String name) { runOnUiThread(() -> installUpdate(name)); }
 
         /** Keluar dari aplikasi (dipanggil setelah anak menekan kembali dua kali di beranda). */
         @JavascriptInterface
@@ -484,50 +451,10 @@ public class MainActivity extends Activity {
         tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "fama" + System.currentTimeMillis());
     }
 
-    private void installUpdate(final String name) {
-        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            sendEvent("update", "{\"state\":\"perm\",\"name\":" + JSONObject.quote(name) + "}");
-            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-            return;
-        }
-        sendEvent("update", "{\"state\":\"installing\"}");
-        /* Pemasang bawaan Android dipanggil langsung (tanpa daftar "Buka dengan"),
-           cara biasa yang sama dengan membuka file APK sendiri. */
-        Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/update/" + name);
-        Intent it = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            for (android.content.pm.ResolveInfo ri : getPackageManager().queryIntentActivities(it, 0)) {
-                String pk = ri.activityInfo.packageName;
-                if (pk.contains("packageinstaller") || pk.equals("com.android.packageinstaller")) { it.setPackage(pk); break; }
-            }
-            startActivity(it);
-        } catch (Exception e) {
-            try { it.setPackage(null); startActivity(it); } catch (Exception e2) { sendEvent("update", "{\"state\":\"error\"}"); }
-        }
-    }
-
     /** Tujuan dari notifikasi yang diketuk; diambil JavaScript lewat takeRoute() agar tidak hilang saat halaman masih memuat. */
     private volatile String pendingRoute;
     private volatile boolean autoLoc;
 
-    static final String ACTION_INSTALL = "id.fama.quran.INSTALL_STATUS";
-
-    /** Hasil dari PackageInstaller: minta konfirmasi bila sistem mewajibkan, atau beri tahu bila gagal. */
-    private boolean handleInstallStatus(Intent it) {
-        if (it == null || !ACTION_INSTALL.equals(it.getAction())) return false;
-        int status = it.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
-        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            Intent confirm = it.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (confirm != null) { confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(confirm); } catch (Exception ignored) { } }
-        } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-            android.widget.Toast.makeText(this, "FaMa sudah diperbarui", android.widget.Toast.LENGTH_SHORT).show();
-        } else if (status != -999) {
-            final String msg = it.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
-            sendEvent("update", "{\"state\":\"error\",\"msg\":" + JSONObject.quote(msg == null ? "" : msg) + "}");
-        }
-        return true;
-    }
 
     private void sendEvent(String type, String payload) {
         if (web == null) return;
@@ -605,7 +532,6 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (handleInstallStatus(intent)) return;
         String route = intent.getStringExtra("route");
         if (route == null) return;
         pendingRoute = route;

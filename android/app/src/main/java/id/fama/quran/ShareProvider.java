@@ -10,7 +10,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Membagikan berkas dari folder cache/share dan cache/update ke aplikasi lain (mis. WhatsApp) tanpa izin penyimpanan. */
+/** Membagikan berkas dari folder cache/share ke aplikasi lain (mis. WhatsApp) tanpa izin penyimpanan. */
 public class ShareProvider extends ContentProvider {
     public static final String AUTH = "id.fama.quran.share";
 
@@ -18,7 +18,7 @@ public class ShareProvider extends ContentProvider {
         java.util.List<String> seg = uri.getPathSegments();
         if (seg.size() != 2) throw new FileNotFoundException();
         String dir = seg.get(0), name = seg.get(1);
-        if (!("share".equals(dir) || "update".equals(dir)) || name.contains("..")) throw new FileNotFoundException();
+        if (!"share".equals(dir) || name.contains("..")) throw new FileNotFoundException();
         File f = new File(new File(getContext().getCacheDir(), dir), name);
         if (!f.exists()) throw new FileNotFoundException();
         return f;
@@ -26,8 +26,7 @@ public class ShareProvider extends ContentProvider {
 
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri uri) {
-        String n = uri.getLastPathSegment();
-        return n != null && n.endsWith(".apk") ? "application/vnd.android.package-archive" : "image/png";
+        return "image/png";
     }
 
     @Override

@@ -1262,10 +1262,12 @@
   /* Cek versi di GitHub; bila ada yang baru, file APK dibuka di browser HP.
      Browser yang mengunduh dan memanggil pemasang Android, sama seperti memasang dari tautan biasa. */
   function updClick() {
-    var nat = window.FaMaNative && window.FaMaNative.openUrl;
+    var nat = window.FaMaNative && (window.FaMaNative.downloadApk || window.FaMaNative.openUrl);
     if (UPD.stage === 'dl' && UPD.rel && nat) {
-      window.FaMaNative.openUrl(UPD.rel.url);
-      updUI('Unduhan dibuka di browser. Setelah selesai, ketuk notifikasi unduhan (atau buka file ' + UPD.rel.file + '), lalu ketuk Update. Data hafalan tetap aman.', 'Buka unduhan lagi', 'ok');
+      /* pengunduh bawaan Android; bila gagal, cadangannya browser */
+      var okDl = false; try { okDl = window.FaMaNative.downloadApk && window.FaMaNative.downloadApk(UPD.rel.url, UPD.rel.file, UPD.rel.tag); } catch (e) { okDl = false; }
+      if (okDl) { UPD.stage = 'wait'; updUI('Sedang mengunduh. Lihat notifikasi di atas layar. Setelah selesai, ketuk notifikasi "FaMa Qur\'an ' + UPD.rel.tag + '", lalu ketuk Update. Data hafalan tetap aman.', null, 'ok'); return; }
+      if (window.FaMaNative.openUrl) { window.FaMaNative.openUrl(UPD.rel.url); updUI('Unduhan dibuka di browser. Setelah selesai, ketuk notifikasi unduhan, lalu ketuk Update.', 'Buka unduhan lagi', 'ok'); }
       return;
     }
     var b = document.getElementById('updbtn'); b.disabled = true; b.textContent = 'Memeriksa…';
@@ -1866,7 +1868,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.5';
+  var APPV = '4.6';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

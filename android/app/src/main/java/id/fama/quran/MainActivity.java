@@ -207,6 +207,25 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String takeRoute() { String r = pendingRoute; pendingRoute = null; return r == null ? "" : r; }
 
+        /** Unduh pembaruan lewat pengunduh bawaan Android. FaMa tidak memasang apa pun:
+            setelah selesai, pengguna mengetuk notifikasi unduhan dan pemasang Android yang bekerja. */
+        @JavascriptInterface
+        public boolean downloadApk(final String url, final String name, final String tag) {
+            if (url == null || !url.startsWith("https://github.com/") || name == null || !name.endsWith(".apk") || name.contains("/")) return false;
+            try {
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url))
+                        .setTitle("FaMa Qur'an " + (tag == null ? "" : tag))
+                        .setDescription("Ketuk setelah selesai untuk memasang pembaruan")
+                        .setMimeType("application/vnd.android.package-archive")
+                        .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                if (Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                else r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                dm.enqueue(r);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
         /** Buka tautan di browser HP (dipakai tombol Perbarui: browser yang mengunduh dan memasang). */
         @JavascriptInterface
         public void openUrl(final String url) {

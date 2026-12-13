@@ -1267,15 +1267,57 @@
   }
   /* Cek versi di GitHub; bila ada yang baru, file APK dibuka di browser HP.
      Browser yang mengunduh dan memanggil pemasang Android, sama seperti memasang dari tautan biasa. */
+  /* Unduhan lewat pengunduh Android, kemajuannya dipantau di kartu ini (setiap 0,7 detik). */
+  var updTimer = null;
+  function updBrowser() {
+    if (!UPD.rel || !window.FaMaNative.openUrl) return;
+    window.FaMaNative.openUrl(UPD.rel.url); UPD.stage = 'browser';
+    updUI('Unduhan dibuka di browser. Setelah selesai, ketuk notifikasi unduhan, lalu ketuk Update.', 'Buka di browser lagi', 'ok');
+  }
+  function updTrack(dl) {
+    try { localStorage.setItem('fama.dl', JSON.stringify(dl)); } catch (e) { /* abaikan */ }
+    UPD.rel = UPD.rel || { url: dl.url, tag: dl.tag }; UPD.stage = 'prog';
+    var bar = document.getElementById('updb'); if (bar) bar.hidden = false;
+    updUI('Menyiapkan unduhan ' + dl.tag + '…', null, 'ok');
+    clearInterval(updTimer);
+    function tick() {
+      var bar = document.getElementById('updb'); if (!bar) { clearInterval(updTimer); updTimer = null; return; }
+      var o = {}; try { o = JSON.parse(window.FaMaNative.downloadStatus(dl.id) || '{}'); } catch (e) { o = {}; }
+      var mb = function (x) { return (x / 1048576).toFixed(1); }, slow = Date.now() - dl.t0 > 25000;
+      if (o.s === 8) {
+        clearInterval(updTimer); updTimer = null; bar.firstChild.style.width = '100%';
+        try { localStorage.removeItem('fama.dl'); } catch (e) { /* abaikan */ }
+        UPD.stage = 'open';
+        updUI('Unduhan selesai. Ketuk tombol di bawah, lalu ketuk berkas "FaMa-Quran-' + dl.tag + '.apk" dan pilih Update. Data hafalan tetap aman.', 'Buka Unduhan untuk memasang', 'ok');
+        return;
+      }
+      if (o.s === 16 || o.s === 0) {
+        clearInterval(updTimer); updTimer = null; bar.hidden = true;
+        try { localStorage.removeItem('fama.dl'); } catch (e) { /* abaikan */ }
+        UPD.stage = 'browser';
+        updUI('Unduhan gagal' + (o.r ? ' (kode ' + o.r + ')' : '') + '. Coba unduh lewat browser.', 'Unduh lewat browser', 'warn');
+        return;
+      }
+      var pct = o.t > 0 ? Math.max(3, Math.round(o.d / o.t * 100)) : 3;
+      bar.firstChild.style.width = pct + '%';
+      var msg = o.s === 2 ? 'Mengunduh ' + dl.tag + ': ' + pct + '% (' + mb(o.d || 0) + ' dari ' + (o.t > 0 ? mb(o.t) : '…') + ' MB)'
+        : o.s === 4 ? (o.r === 2 || o.r === 3 ? 'Menunggu internet tersambung…' : 'Unduhan tertunda, mencoba lagi…')
+        : 'Menunggu pengunduh Android mulai…';
+      if ((o.s === 1 || o.s === 4) && slow && !(o.d > 0)) { UPD.stage = 'browser'; updUI(msg + ' Kalau tidak bergerak, unduh lewat browser.', 'Unduh lewat browser', 'warn'); }
+      else updUI(msg, null, 'ok');
+    }
+    tick(); updTimer = setInterval(tick, 700);
+  }
   function updClick() {
     var nat = window.FaMaNative && (window.FaMaNative.downloadApk || window.FaMaNative.openUrl);
     if (UPD.stage === 'dl' && UPD.rel && nat) {
       /* pengunduh bawaan Android; bila gagal, cadangannya browser */
-      var okDl = false; try { okDl = window.FaMaNative.downloadApk && window.FaMaNative.downloadApk(UPD.rel.url, UPD.rel.file, UPD.rel.tag); } catch (e) { okDl = false; }
-      if (okDl) { UPD.stage = 'wait'; updUI('Sedang mengunduh. Lihat notifikasi di atas layar. Setelah selesai, ketuk notifikasi "FaMa Qur\'an ' + UPD.rel.tag + '", lalu ketuk Update. Data hafalan tetap aman.', null, 'ok'); return; }
-      if (window.FaMaNative.openUrl) { window.FaMaNative.openUrl(UPD.rel.url); updUI('Unduhan dibuka di browser. Setelah selesai, ketuk notifikasi unduhan, lalu ketuk Update.', 'Buka unduhan lagi', 'ok'); }
-      return;
+      var id = -1; try { id = window.FaMaNative.downloadApk ? +window.FaMaNative.downloadApk(UPD.rel.url, UPD.rel.file, UPD.rel.tag) : -1; } catch (e) { id = -1; }
+      if (id > 0 && window.FaMaNative.downloadStatus) { updTrack({ id: id, tag: UPD.rel.tag, url: UPD.rel.url, t0: Date.now() }); return; }
+      updBrowser(); return;
     }
+    if (UPD.stage === 'browser') { updBrowser(); return; }
+    if (UPD.stage === 'open') { try { window.FaMaNative.openDownloads(); } catch (e) { /* abaikan */ } return; }
     var b = document.getElementById('updbtn'); b.disabled = true; b.textContent = 'Memeriksa…';
     fetch('https://api.github.com/repos/ebyebyeby17/fama-quran/releases/latest', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       var asset = (j.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0], n = +(String(j.tag_name).split('.').pop()) || 0;
@@ -1299,6 +1341,7 @@
       '<div style="text-align:center;margin-top:6px"><button class="resetb" data-act="reset">' + ic('trash', 15, '#B3261E') + '<span>Hapus semua progres</span></button></div>' +
       '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
     document.getElementById('nm').addEventListener('change', function (e) { st.name = e.target.value.trim(); save(); toast('Nama disimpan'); });
+    try { var pend = JSON.parse(localStorage.getItem('fama.dl') || 'null'); if (pend && pend.id && window.FaMaNative && window.FaMaNative.downloadStatus) updTrack(pend); } catch (e) { /* abaikan */ }
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
     var testing = false;
     var av = document.getElementById('aturv'); if (av && !matchMedia('(prefers-reduced-motion: reduce)').matches) { av.loop = false; av.play().catch(function () {}); }
@@ -1874,7 +1917,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.7';
+  var APPV = '4.8';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

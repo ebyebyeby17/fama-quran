@@ -228,20 +228,50 @@ public class MainActivity extends Activity {
         /** Unduh pembaruan lewat pengunduh bawaan Android. FaMa tidak memasang apa pun:
             setelah selesai, pengguna mengetuk notifikasi unduhan dan pemasang Android yang bekerja. */
         @JavascriptInterface
-        public boolean downloadApk(final String url, final String name, final String tag) {
-            if (url == null || !url.startsWith("https://github.com/") || name == null || !name.endsWith(".apk") || name.contains("/")) return false;
+        public long downloadApk(final String url, final String name, final String tag) {
+            if (url == null || !url.startsWith("https://github.com/") || name == null || !name.endsWith(".apk") || name.contains("/")) return -1;
             try {
                 android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
                 android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url))
                         .setTitle("FaMa Qur'an " + (tag == null ? "" : tag))
                         .setDescription("Ketuk setelah selesai untuk memasang pembaruan")
                         .setMimeType("application/vnd.android.package-archive")
-                        .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setAllowedOverMetered(true)
+                        .setAllowedOverRoaming(true);
                 if (Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
                 else r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
-                dm.enqueue(r);
-                return true;
-            } catch (Exception e) { return false; }
+                return dm.enqueue(r);
+            } catch (Exception e) { return -1; }
+        }
+
+        /** Keadaan unduhan untuk bilah kemajuan di Atur: {s: status DownloadManager, d: byte terunduh, t: total, r: alasan}. */
+        @JavascriptInterface
+        public String downloadStatus(final long id) {
+            JSONObject o = new JSONObject();
+            try (android.database.Cursor c = ((android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE)).query(new android.app.DownloadManager.Query().setFilterById(id))) {
+                if (c == null || !c.moveToFirst()) { o.put("s", 0); return o.toString(); }
+                o.put("s", c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS)));
+                o.put("d", c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+                o.put("t", c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+                o.put("r", c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_REASON)));
+            } catch (Exception e) { try { o.put("s", 0); } catch (Exception ignored) { } }
+            return o.toString();
+        }
+
+        /** Batalkan unduhan pembaruan. */
+        @JavascriptInterface
+        public void cancelDownload(final long id) {
+            try { ((android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE)).remove(id); } catch (Exception ignored) { }
+        }
+
+        /** Buka daftar Unduhan Android; dari sana berkas pembaruan diketuk untuk dipasang. */
+        @JavascriptInterface
+        public void openDownloads() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.providers.downloads.documents/root/downloads")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+            });
         }
 
         /** Buka tautan di browser HP (dipakai tombol Perbarui: browser yang mengunduh dan memasang). */

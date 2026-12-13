@@ -60,6 +60,12 @@ public class AdzanReceiver extends BroadcastReceiver {
         String title = data.getStringExtra("title"); if (title == null) title = "Waktunya sholat";
         String text = data.getStringExtra("text"); if (text == null) text = "";
         String route = data.getStringExtra("route"); if (route == null) route = "#/";
+        /* adzan diputar layanan supaya tidak berhenti saat layar dibuka atau panel notifikasi ditarik */
+        if ("adzan".equals(kind) && ctx.getResources().getIdentifier("adzan_" + sound, "raw", ctx.getPackageName()) != 0
+                && AdzanService.start(ctx, sound, title, text, route)) {
+            logHistory(ctx, kind, title, text, route);
+            return;
+        }
         String channel = ensureChannel(ctx, kind, sound);
         Intent open = new Intent(ctx, MainActivity.class);
         open.putExtra("route", route);

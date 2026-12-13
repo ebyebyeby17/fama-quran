@@ -1310,6 +1310,7 @@
       if (th) { st.theme = th.dataset.theme; save(); th.parentNode.querySelectorAll('[data-theme]').forEach(function (x) { x.setAttribute('aria-checked', x === th); }); if (window.FaMaTheme) window.FaMaTheme.set(st.theme); FX.play('tap'); return; }
       var nt = e.target.closest('[data-act="ntog"]');
       if (nt) { notifOpen = !notifOpen; var card = document.getElementById('notifc'); card.classList.toggle('open', notifOpen); nt.setAttribute('aria-expanded', notifOpen); document.getElementById('nbody').hidden = !notifOpen; return; }
+      if (e.target.closest('[data-act="atest"]')) { try { window.FaMaNative.testAdzan(); } catch (er) { /* abaikan */ } toast('Adzan akan berbunyi 10 detik lagi. Coba kunci lalu buka layar.'); return; }
       if (e.target.closest('[data-act="ntest"]')) { try { window.FaMaNative.testNotif('Contoh pengingat FaMa', NMSG.mulk[0]); } catch (er) { /* abaikan */ } toast('Notifikasi contoh dikirim'); return; }
       var gs = e.target.closest('[data-gset]');
       if (gs) { var gk = gs.dataset.gset; st[gk] = st[gk] === false; save(); gs.setAttribute('aria-checked', st[gk]); if (gk === 'gsound' && st[gk]) FX.play('ok'); if (gk === 'ghaptic' && st[gk]) FX.buzz('30'); return; }
@@ -1453,6 +1454,7 @@
       tog('jumat', 'Doa di waktu mustajab', 'Jumat, satu jam sebelum Maghrib') + tog('mulk', 'Surah Al-Mulk sebelum tidur', 'Setiap hari pukul 21.00') + '</ul>' +
       '<p class="muted" style="font-size:12px;margin:10px 0 0">Adzan per waktu sholat diatur di menu Ibadah' + (nf.on ? '' : ', dan ikut mati selama notifikasi dimatikan') + '.</p>' +
       '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;flex:1 1 100%">Contoh suara adzan</span><button class="pv" data-pv="fama">' + ic('play', 14, '#54409F', true) + '<span>Adzan</span></button><button class="pv" data-pv="fama_subuh">' + ic('play', 14, '#54409F', true) + '<span>Subuh</span></button></div>' +
+      (native && window.FaMaNative.testAdzan ? '<button class="btn line block" data-act="atest" style="margin-top:12px;height:46px;border-radius:14px">' + ic('clock', 16) + ' Coba adzan (bunyi 10 detik lagi)</button>' : '') +
       (native ? '<button class="btn line block" data-act="ntest" style="margin-top:12px;height:46px;border-radius:14px">' + ic('bell', 16) + ' Coba notifikasi</button>' : '<p class="muted" style="font-size:12px;margin:8px 0 0">Notifikasi hanya bekerja di aplikasi FaMa (APK).</p>') + '</div></section>';
   }
   function notifHist() { try { return JSON.parse(window.FaMaNative && window.FaMaNative.notifHistory ? window.FaMaNative.notifHistory() : '[]'); } catch (e) { return []; } }
@@ -1864,7 +1866,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.4';
+  var APPV = '4.5';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

@@ -185,6 +185,18 @@ public class MainActivity extends Activity {
         public void stopSpeak() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
 
         /** Menampilkan satu notifikasi contoh sekarang juga, untuk mencoba suara dan tampilan. */
+        /** Uji adzan: berbunyi 10 detik lagi, supaya bisa dicoba sambil layar dikunci lalu dibuka. */
+        @JavascriptInterface
+        public void testAdzan() {
+            Intent it = new Intent(MainActivity.this, AdzanReceiver.class).setAction("id.fama.quran.TEST_ADZAN");
+            it.putExtra("kind", "adzan").putExtra("sound", "fama").putExtra("title", "Tes adzan FaMa").putExtra("text", "Buka kunci layar atau tarik panel notifikasi: adzan tetap berkumandang. Geser notifikasi ini untuk menghentikan.").putExtra("route", "#/");
+            PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, 999, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            long at = System.currentTimeMillis() + 10000;
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+        }
+
         @JavascriptInterface
         public void testNotif(final String title, final String text) {
             Intent i = new Intent(MainActivity.this, AdzanReceiver.class);

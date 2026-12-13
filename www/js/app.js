@@ -1339,7 +1339,7 @@
       '<section class="card"><b style="font-size:16px">Tampilan</b><p class="muted" style="font-size:12.5px;margin:2px 0 10px">Mode gelap lebih nyaman di tempat redup dan malam hari.</p><div class="seg3" role="radiogroup" aria-label="Tema tampilan">' + [['light', 'Terang', 'sun'], ['dark', 'Gelap', 'moon'], ['auto', 'Ikuti HP', 'phone']].map(function (x) { var on = (st.theme || 'light') === x[0]; return '<button role="radio" aria-checked="' + on + '" data-theme="' + x[0] + '">' + ic(IC[x[2]] ? x[2] : 'sun', 18) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>' +
       notifCard() +
       '<div style="text-align:center;margin-top:6px"><button class="resetb" data-act="reset">' + ic('trash', 15, '#B3261E') + '<span>Hapus semua progres</span></button></div>' +
-      '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div></div></div></div>' + nav('#/atur'));
+      '<div style="text-align:center;padding:10px 0 6px"><div style="display:flex;justify-content:center">' + logo(64) + '</div><div style="font-size:13px;color:var(--mute);margin-top:8px">Created by</div><div style="font-size:17px;font-weight:800;letter-spacing:.2px">FaMa Universe</div><div style="font-size:13px;color:var(--mute);margin-top:2px">V ' + APPV + '</div><p style="font-size:10.5px;color:var(--mute);line-height:1.45;margin:10px 18px 0">Model kepala 3D makhraj: BodyParts3D © DBCLS (CC BY-SA 2.1 JP) lewat Z-Anatomy (CC BY-SA 4.0), diadaptasi Makhraj Explorer (makhraj.app) dan FaMa, CC BY-SA 4.0. Huruf Allo © Josh Puckett (OFL).</p></div></div></div>' + nav('#/atur'));
     document.getElementById('nm').addEventListener('change', function (e) { st.name = e.target.value.trim(); save(); toast('Nama disimpan'); });
     try { var pend = JSON.parse(localStorage.getItem('fama.dl') || 'null'); if (pend && pend.id && window.FaMaNative && window.FaMaNative.downloadStatus) updTrack(pend); } catch (e) { /* abaikan */ }
     document.getElementById('tg').addEventListener('change', function (e) { st.target = +e.target.value; save(); toast('Target disimpan'); });
@@ -1917,7 +1917,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '4.9';
+  var APPV = '5.0';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

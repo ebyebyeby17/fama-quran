@@ -993,20 +993,30 @@ p,li,.muted,.tr,.aytr,.hhtr,.btr,.cptr,.rkintro,.gdtxt,.ctl,.dzfbody,.kwtr,.kint
 .khgo small{font-size:11px;font-weight:600;opacity:.85}
 .kaw0.kcw{border-bottom:3px solid #E2B33C;padding-bottom:2px}
 .khi.kcur{padding:0 2px}
-/* v4.9 animasi Makhraj 3D (situs makhraj3d.ebooksunnah.com di dalam bingkai) */
-.k3d{background:#0E1424;border-radius:26px;overflow:hidden;border:1.5px solid #253050}
-.k3dbar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;color:#E8E4F2}
-.k3dt{flex:1;font-size:13px;font-weight:700}.k3dt b{font-size:20px;font-weight:400;margin-left:2px}
-.k3dbar .iconbtn{background:#fff}
-.k3dbox{position:relative;height:min(62vh,520px);background:#0E1424}
-.k3dbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .35s}
-.k3d.ready iframe,.k3dfs.ready iframe{opacity:1}
-.k3dload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A9A3C2;font-size:14px}
-.k3doff{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#E8E4F2}.k3doff p{margin:0;font-size:14px;line-height:1.5}
-.k3dcr{margin:0;padding:8px 14px 12px;font-size:11px;line-height:1.45;color:#A9A3C2}
-.k3dweb{border:0;background:none;padding:0;font:700 11.5px Lexend,sans-serif;color:#CBBDEB;text-decoration:underline}
-.k3dfs{position:fixed;inset:0;z-index:60;background:#0E1424;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-.k3dfs .k3dfh{display:flex;align-items:center;gap:10px;padding:8px 12px;color:#E8E4F2}.k3dfs .k3dfh .iconbtn{background:#fff}
+/* v5.0 penampil 3D makhraj buatan sendiri (model CC BY-SA 4.0) */
+.k3d{position:relative;background:#FBF6EE;border-radius:26px;overflow:hidden;border:1.5px solid #EBDDC4}
+.k3dbox{position:relative;height:min(58vh,460px)}
+.k3d .k3dfull{position:absolute;right:10px;top:10px;z-index:3;background:#fff;box-shadow:0 1px 4px rgba(42,34,64,.15)}
+.k3d.fs{position:fixed;inset:0;z-index:60;border-radius:0;border:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.k3d.fs .k3dbox{flex:1;height:auto}.k3d.fs .k3dfull{top:calc(10px + env(safe-area-inset-top))}
+body.noscroll{overflow:hidden}
+.k3dcr{margin:0;padding:6px 14px 10px;font-size:10.5px;line-height:1.45;color:#8A8070}
+.k3doff{padding:20px;text-align:center;color:var(--mute);font-size:14px}
+.k3v{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.k3vc{display:block;width:100%;height:100%;cursor:grab}.k3vc:active{cursor:grabbing}
+.k3vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:14px;color:#8A8070}
+.k3vmsg[hidden]{display:none}
+.k3vreset{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:14px;border:0;background:#fff;color:var(--pur2);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(42,34,64,.15)}
+.k3vreset[hidden]{display:none}
+.k3vhint{position:absolute;left:12px;bottom:16px;font-size:11.5px;color:#8A8070;background:rgba(255,255,255,.85);padding:5px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.k3v.used .k3vhint{opacity:0}
+.k3vlab{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.k3vlab[hidden]{display:none}
+.k3vlab span{position:absolute;left:18px;top:-22px;display:flex;flex-direction:column;align-items:flex-start;background:#fff;border-radius:12px;padding:4px 10px;box-shadow:0 2px 8px rgba(42,34,64,.18);border-left:4px solid var(--hc);white-space:normal;width:max-content;max-width:150px}
+.k3vlab.left span{left:auto;right:18px;border-left:0;border-right:4px solid var(--hc);align-items:flex-end}
+.k3vlab b{font-size:18px;font-weight:400;line-height:1.3;color:var(--ink)}.k3vlab small{font:700 11px Lexend,sans-serif;color:var(--mute)}
+.k3dfs{position:fixed;inset:0;z-index:60;background:#FBF6EE;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.k3dfs .k3dfh{display:flex;align-items:center;gap:10px;padding:8px 12px}.k3dfs .k3dfh .k3dt{font-weight:800;font-size:15px;color:var(--ink)}
 .k3dfs .k3dbox{flex:1;height:auto}
 .k3dfs .k3dcr{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .kl3{min-width:64px;height:68px;padding:0 8px;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:38px;color:var(--kc);font-family:inherit}
@@ -1015,3 +1025,5 @@ p,li,.muted,.tr,.aytr,.hhtr,.btr,.cptr,.rkintro,.gdtxt,.ctl,.dzfbody,.kwtr,.kint
 .kqa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 14px;border-radius:18px;border:2px solid #E7E0F4;background:#fff;color:var(--ink);text-align:left;box-shadow:0 3px 0 #E7E0F4}
 .kqa b{font:800 14px Lexend,sans-serif}.kqa span{font-size:18px;color:var(--mute)}
 .kqa.ok{background:#E3F3E7;border-color:#4E9A66}.kqa.no{background:#FBE7EA;border-color:#C9576B;animation:shake .35s}.kqa:disabled:not(.ok){opacity:.5}
+.kmkimg{display:block;width:84px;height:auto;mix-blend-mode:multiply;margin:-4px 0 2px -4px}
+:where(html.dark) .kmkimg{mix-blend-mode:normal;border-radius:14px;background:#fff}

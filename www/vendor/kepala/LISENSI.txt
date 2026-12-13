@@ -1,0 +1,7 @@
+fama-kepala.bin: model kepala 3D potong separuh untuk penampil makhraj FaMa.
+
+Sumber: BodyParts3D, (c) The Database Center for Life Science (CC BY-SA 2.1 JP),
+lewat Z-Anatomy (CC BY-SA 4.0), diadaptasi oleh Makhraj Explorer (https://www.makhraj.app/)
+dan dibagikan dengan CC BY-SA 4.0. FaMa mengambil separuh kanan model itu, membuang segitiga
+di sisi kiri garis tengah, dan menyimpan posisi titik dalam format sendiri (int16, langkah 0,002).
+Berkas turunan ini juga berlisensi CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/

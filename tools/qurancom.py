@@ -2,6 +2,7 @@
 dari api.quran.com, lalu cocokkan ke teks mushaf FaMa (www/data/surah). Hasil: www/data/qc/<surah>.json
   tj: per ayat, daftar [kata, awal, akhir, kode hukum] (posisi huruf di teks FaMa)
   lt: per ayat, daftar Latin per kata (sejajar dengan kata FaMa) atau satu kalimat bila tidak sejajar
+  tr: per ayat, arti per kata dalam bahasa Indonesia (sejajar dengan kata FaMa), atau null
 Kalau gagal, aplikasi tetap memakai pewarna tajwid bawaan dan menyembunyikan Latin."""
 import json, os, re, sys, time, urllib.request
 
@@ -110,7 +111,7 @@ def main():
             page = nxt
             time.sleep(0.05)
         verses.sort(key=lambda v: v['verse_number'])
-        tj, lt = [], []
+        tj, lt, tr = [], [], []
         for v in verses:
             a = v['verse_number']
             if a > ours['count']: continue
@@ -126,6 +127,14 @@ def main():
                 lt.append(row); stat['lt'] += 1
             else:
                 lt.append(' '.join(x for x in lat if x))
+            # arti per kata (bahasa Indonesia), sejajar dengan kata FaMa
+            arti = [((w.get('translation') or {}).get('text') or '') for w in qw]
+            if len(qw) == len(our_lw):
+                row = [''] * len(our_words)
+                for k, i in enumerate(our_lw): row[i] = arti[k]
+                tr.append(row)
+            else:
+                tr.append(None)
             # tajwid
             spans = []
             qtw = [w for w in split_words(tagged_chars(v.get('text_uthmani_tajweed') or '')) if any(LET.match(c) for c, _ in w)]
@@ -146,7 +155,7 @@ def main():
                 if good: stat['tj'] += 1
             else:
                 tj.append(None)
-        json.dump({'codes': CODES, 'tj': tj, 'lt': lt}, open('www/data/qc/%d.json' % n, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'codes': CODES, 'tj': tj, 'lt': lt, 'tr': tr}, open('www/data/qc/%d.json' % n, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         time.sleep(0.05)
     print('::notice::quran.com: %(ayat)d ayat, tajwid cocok %(tj)d, Latin per kata %(lt)d' % stat)
 

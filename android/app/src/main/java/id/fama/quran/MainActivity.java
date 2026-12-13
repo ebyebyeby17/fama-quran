@@ -15,6 +15,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import java.io.File;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -46,7 +48,10 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_MIC = 7, REQ_LOC = 8, REQ_NOTIF = 9;
+    private static final int REQ_MIC = 7, REQ_LOC = 8, REQ_NOTIF = 9, REQ_REC = 10;
+    private MediaRecorder rec;
+    private MediaPlayer recPlayer;
+    private long recAt = 0;
     private SensorManager sensors;
     private SensorEventListener compass;
     private long lastHeadingAt = 0;
@@ -102,6 +107,19 @@ public class MainActivity extends Activity {
 
     /** Dipanggil dari JavaScript: window.FaMaNative.start('ar-SA') dan stop(). */
     private class Bridge {
+        /* Kelas Tajwid "Tiru & rekam": rekam suara anak lalu putar ulang. Hasil hanya disimpan sementara di cache. */
+        @JavascriptInterface
+        public void recStart() { ui.post(MainActivity.this::startRec); }
+
+        @JavascriptInterface
+        public void recStop() { ui.post(MainActivity.this::stopRec); }
+
+        @JavascriptInterface
+        public void recPlay() { ui.post(MainActivity.this::playRec); }
+
+        @JavascriptInterface
+        public void recStopPlay() { ui.post(MainActivity.this::endRecPlay); }
+
         @JavascriptInterface
         public void start(final String lang) {
             runOnUiThread(() -> startListening(lang));
@@ -310,6 +328,69 @@ public class MainActivity extends Activity {
         public boolean available() {
             return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
         }
+    }
+
+    private File recFile() { return new File(getCacheDir(), "tiru.m4a"); }
+
+    private void startRec() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC);
+            return;
+        }
+        endRecPlay();
+        releaseRec();
+        try {
+            rec = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC);
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            rec.setAudioSamplingRate(44100);
+            rec.setAudioEncodingBitRate(96000);
+            rec.setMaxDuration(30000);
+            rec.setOutputFile(recFile().getAbsolutePath());
+            rec.setOnInfoListener((r, what, extra) -> { if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) stopRec(); });
+            rec.prepare();
+            rec.start();
+            recAt = System.currentTimeMillis();
+            sendEvent("rec", "start");
+        } catch (Exception e) {
+            releaseRec();
+            sendEvent("rec", "error");
+        }
+    }
+
+    private void stopRec() {
+        if (rec == null) return;
+        boolean ok = true;
+        try { rec.stop(); } catch (Exception e) { ok = false; }
+        releaseRec();
+        if (!ok || System.currentTimeMillis() - recAt < 400) { recFile().delete(); sendEvent("rec", "short"); }
+        else sendEvent("rec", "stop");
+    }
+
+    private void releaseRec() {
+        if (rec != null) { try { rec.release(); } catch (Exception ignored) { } rec = null; }
+    }
+
+    private void playRec() {
+        endRecPlay();
+        File f = recFile();
+        if (!f.exists()) { sendEvent("rec", "none"); return; }
+        try {
+            recPlayer = new MediaPlayer();
+            recPlayer.setDataSource(f.getAbsolutePath());
+            recPlayer.setOnCompletionListener(m -> { endRecPlay(); sendEvent("rec", "end"); });
+            recPlayer.prepare();
+            recPlayer.start();
+            sendEvent("rec", "play");
+        } catch (Exception e) {
+            endRecPlay();
+            sendEvent("rec", "error");
+        }
+    }
+
+    private void endRecPlay() {
+        if (recPlayer != null) { try { recPlayer.release(); } catch (Exception ignored) { } recPlayer = null; }
     }
 
     private void startListening(String lang) {
@@ -540,6 +621,10 @@ public class MainActivity extends Activity {
             if (ok) findLocation(); else sendEvent("location-error", "izin");
             return;
         }
+        if (requestCode == REQ_REC) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) startRec(); else sendEvent("rec", "izin");
+            return;
+        }
         if (requestCode != REQ_MIC) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED && pendingLang != null) {
             startListening(pendingLang);
@@ -553,6 +638,8 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (pendingLang != null) return; // jendela izin mikrofon sedang tampil
+        if (rec != null) stopRec();
+        endRecPlay();
         stopListening();
         compassOff();
         endPreview();

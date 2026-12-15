@@ -89,8 +89,8 @@
     }
     return 'html.dark{' + VARS + '}' + out.join('\n') +
       /* kartu dan permukaan putih yang memakai var tetap mengikuti variabel */
-      '\nhtml.dark .nav,html.dark .player,html.dark .pager,html.dark .exitp{--cream:#ECE7F7;--ink:#2B2340;background:#2B2340;color:#ECE7F7;box-shadow:0 0 0 1px #3A3152}' +
-      '\nhtml.dark .nav .fab{border-color:#15111D}' +
+      '\nhtml.dark .nbar{background:rgba(33,27,44,.74);border-color:rgba(255,255,255,.08);box-shadow:0 10px 28px rgba(0,0,0,.45)}html.lite.dark .nbar{background:#211B2C}html.dark .nfab{box-shadow:0 10px 24px rgba(0,0,0,.4)}' +
+      '\nhtml.dark .player,html.dark .pager,html.dark .exitp{--cream:#ECE7F7;--ink:#2B2340;background:#2B2340;color:#ECE7F7;box-shadow:0 0 0 1px #3A3152}' +
       '\nhtml.dark .rkpage{background:#221C36;box-shadow:0 0 0 1px #3A3157}html.dark .rkhd{color:#B9A8E3}html.dark .rkband{background:linear-gradient(90deg,#4E7353,#3F5F45)}html.dark .rkjuz button[aria-selected="true"]{color:#15111D}' +
       '\nhtml.dark .pager .iconbtn,html.dark .player .iconbtn{background:rgba(255,255,255,.1)}' +
       '\nhtml.dark .mpage.plain.night{background:#221C36;box-shadow:0 0 0 1px #3A3157}html.dark .mpage.plain.night .mhd{border-bottom-color:#3A3157;color:#B9A8E3}' +

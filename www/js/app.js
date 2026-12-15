@@ -103,20 +103,42 @@
   function char(who, pose, h, alt, extra) {
     return '<span class="fmc" style="height:' + h + 'px" data-char="' + who + ':' + pose + ':' + h + '" role="img" aria-label="' + esc(alt) + '">' + (extra || '') + '</span>';
   }
+  var WAVE_MINI = '<svg class="hswave" aria-hidden="true" width="120" height="16" viewBox="0 0 120 16"><path d="M2 8q10-8 20 0t20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#B9A8E3" stroke-width="3" stroke-linecap="round"/><path d="M2 8q10 6 20 0t20 0 20 0 20 0" fill="none" stroke="#D9A0A4" stroke-width="3" stroke-linecap="round"/></svg>';
+  /* gelombang suara 3 warna (lavender, mawar, sage = Fa dan Ma). Hanya bergerak saat mikrofon aktif. */
+  var SWAVE = '<svg id="swave" class="swave" aria-hidden="true" viewBox="0 0 390 150" preserveAspectRatio="none">' +
+    '<g class="w1"><path d="M0 90C60 40 110 130 195 80S320 40 390 95V150H0Z" fill="#CBBDEB" opacity=".55"/></g>' +
+    '<g class="w2"><path d="M0 100C70 60 130 140 200 92S330 70 390 105V150H0Z" fill="#D9A0A4" opacity=".55"/></g>' +
+    '<g class="w3"><path d="M0 115C80 85 140 140 210 108S340 95 390 118V150H0Z" fill="#A9BFA8" opacity=".6"/></g></svg>';
   var SOUND = '<svg class="wave" aria-hidden="true" width="26" height="44" viewBox="0 0 26 44" style="position:absolute;left:100%;top:4%;margin-left:2px"><path d="M4 12q7 10 0 20M13 5q13 17 0 34" stroke="#6A55C2" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
   var STARS = '<svg aria-hidden="true" width="120" height="80" viewBox="0 0 120 80" style="position:absolute;left:50%;top:-14px;margin-left:-60px;overflow:visible"><path class="tw" d="M14 30l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#CFAE62"/><path class="tw" style="animation-delay:.3s" d="M104 14l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#CFAE62"/><circle class="tw" style="animation-delay:.6s" cx="110" cy="56" r="4" fill="#B9A8E3"/></svg>';
 
+  /* Navigasi bawah: 4 tab di bilah kaca + tombol Setor terpisah. Kapsul tab bergeser dengan gerak pegas. */
+  var NAV_TABS = [['#/', 'Beranda', 'home'], ['#/surah', 'Mushaf', 'book'], ['#/ibadah', 'Ibadah', 'mosque'], ['#/atur', 'Atur', 'gear']];
+  function navIndex(h) { for (var i = 0; i < NAV_TABS.length; i++) if (NAV_TABS[i][0] === h) return i; return -1; }
+  function isTabRoot(h) { return h === '#/surah' || h === '#/ibadah' || h === '#/atur' || h === '#/setor'; }
   function nav(active) {
-    var items = [['#/', 'Beranda', 'home'], ['#/surah', 'Mushaf', 'book'], null, ['#/ibadah', 'Ibadah', 'mosque'], ['#/atur', 'Atur', 'gear']];
-    return '<nav class="nav" aria-label="Navigasi utama">' + items.map(function (it) {
-      if (!it) return '<a class="fabwrap" href="#/setor"' + (active === '#/setor' ? ' aria-current="page"' : '') + '><span class="fab">' + ic('mic', 26, '#2A2240') + '</span>Setor</a>';
-      return '<a href="' + it[0] + '"' + (it[0] === active ? ' aria-current="page"' : '') + '>' + ic(it[2], 22) + it[1] + '</a>';
-    }).join('') + '</nav>';
+    var i = navIndex(active);
+    return '<nav class="nav" aria-label="Navigasi utama"><div class="nbar" data-i="' + i + '" style="--i:' + Math.max(0, i) + '">' + (i >= 0 ? '<span class="npill" aria-hidden="true"></span>' : '') +
+      NAV_TABS.map(function (it) { return '<a class="ntab" href="' + it[0] + '"' + (it[0] === active ? ' aria-current="page"' : '') + '>' + ic(it[2], 22) + '<span>' + it[1] + '</span></a>'; }).join('') +
+      '</div><a class="nfab" href="#/setor"' + (active === '#/setor' ? ' aria-current="page"' : '') + '>' + ic('mic', 24, '#2A2240') + '<span>Setor</span></a></nav>';
+  }
+  /* HP dengan RAM kecil: bilah navigasi memakai warna solid, tanpa efek kaca */
+  try { if (navigator.deviceMemory && navigator.deviceMemory <= 3) document.documentElement.classList.add('lite'); } catch (e) { /* abaikan */ }
+  var lastNavI = -1;
+  /* setelah layar baru dipasang: kapsul berangkat dari tab lama, layar tab masuk dari arah tab yang dituju */
+  function navMotion() {
+    var nb = $app.querySelector('.nbar'), ni = nb ? +nb.dataset.i : -1;
+    if (nb && ni >= 0 && lastNavI >= 0 && ni !== lastNavI) {
+      nb.classList.add('still'); nb.style.setProperty('--i', lastNavI); void nb.offsetWidth;
+      nb.classList.remove('still'); nb.style.setProperty('--i', ni);
+      var sc = $app.querySelector('.screen'); if (sc) { sc.style.setProperty('--dir', ni > lastNavI ? 1 : -1); sc.classList.add('tabin'); }
+    }
+    if (ni >= 0 || !nb) lastNavI = ni;
   }
   function topbar(title, sub, backHref, right) {
     return '<header class="topbar"><a class="iconbtn" style="background:var(--tint)" href="' + (backHref || '#/') + '" aria-label="Kembali">' + ic('back', 22) + '</a><div style="flex:1;min-width:0"><h1>' + title + '</h1>' + (sub ? '<div class="muted" style="font-size:12px">' + sub + '</div>' : '') + '</div>' + (right || '') + '</header>';
   }
-  function view(html) { stopAll(); document.querySelectorAll('.vidov,#mmini').forEach(function (o) { o.remove(); }); $app.innerHTML = html; window.scrollTo(0, 0); hydrate(); }
+  function view(html) { stopAll(); document.querySelectorAll('.vidov,#mmini').forEach(function (o) { o.remove(); }); $app.innerHTML = html; window.scrollTo(0, 0); hydrate(); navMotion(); }
   function hydrate() { if (window.FaMaChar) FaMaChar.hydrate($app); }
   function loadingView(text) { $app.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>' + text + '</div>'; }
   function errorView(text) {
@@ -561,9 +583,9 @@
       '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (notifUnread() ? ', ' + notifUnread() + ' belum dibaca' : '') + '">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + (notifUnread() ? '<i class="hbdot">' + Math.min(9, notifUnread()) + '</i>' : '') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
       '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + duoOr('home', 168, char('fa', 'salam', 170, 'Fa melambaikan tangan')) + '</div></div></section>' +
       '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
-        '<a class="hcat" href="#/setor" style="--hc:#F6E3E2;--hb:#EBC5C7"><span class="hcc">' + char('ma', 'telunjuk', 104, '') + '</span><b>Setor suara</b></a>' +
-        '<a class="hcat" href="#/hal/' + (st.lastPage || 1) + '" style="--hc:#EEE8FA;--hb:#D9CFF2"><span class="hcc">' + char('fa', 'mushaf', 104, '') + '</span><b>Mushaf</b></a>' +
-        '<button class="hcat" data-act="more" style="--hc:#E3ECE1;--hb:#C9D9C6"><span class="hcc hmi3">' + [['game', '#A9BFA8'], ['tuhfah', '#CFAE62', '#E8D3A8'], ['kiblat', '#A9BFA8'], ['pagi', '#F2C96B']].map(function (x) { return '<i>' + pic(x[0], x[1], x[2], 30) + '</i>'; }).join('') + '</span><b>Lainnya</b></button>' +
+        '<a class="hset" href="#/setor"><span class="hsic">' + ic('mic', 28, '#2A2240') + '</span><span class="hstx"><b>Setor suara</b><span>' + 'Pilih surah, lalu baca hafalanmu. Ma ikut mendengarkan.' + '</span>' + WAVE_MINI + '</span><span class="hsch">' + char('ma', 'telunjuk', 150, '') + '</span></a>' +
+        '<a class="hmini" href="#/hal/' + (st.lastPage || 1) + '">' + ic('book', 26, '#54409F') + '<b>Mushaf</b><span>Lanjut halaman ' + (st.lastPage || 1) + '</span></a>' +
+        '<button class="hmini sage" data-act="more">' + ic('grid', 26, '#3F5F45') + '<b>Lainnya</b><span>Game, kiblat, dzikir</span></button>' +
       '</nav>' +
       '<section class="pad rise d3">' + misiCard() + '</section>' +
       (function () { var sm = window.FaMaBelajar ? window.FaMaBelajar.summary(st) : { kelas: '', kata: '' };
@@ -1003,7 +1025,7 @@
       '<div class="prog" id="prog" aria-hidden="true" style="grid-template-columns:repeat(' + sess.items.length + ',1fr)"></div>' +
       '<section class="pad" style="margin-top:18px" aria-live="off"><div class="words ar" id="words"></div>' +
       '<p id="heardLine" class="muted" style="font-size:12px;margin:10px 0 0;min-height:18px" aria-live="polite"></p></section>' +
-      '<div style="flex:1;position:relative;min-height:250px"><div id="maBox" style="position:absolute;left:22px;bottom:6px"></div><div class="bubble pop" id="bub" style="position:absolute;left:146px;right:18px;top:16px" aria-live="polite"></div>' +
+      '<div style="flex:1;position:relative;min-height:250px">' + SWAVE + '<div id="maBox" style="position:absolute;left:22px;bottom:6px;z-index:1"></div><div class="bubble pop" id="bub" style="position:absolute;left:146px;right:18px;top:16px" aria-live="polite"></div>' +
       '</div>' +
       '<section class="dock">' + (hasVoice
         ? '<div class="stat" id="stat" aria-live="polite">Ketuk mikrofon untuk mulai</div>' +
@@ -1095,6 +1117,7 @@
     if (!mb.querySelector('img')) { mb.innerHTML = char('ma', 'berdiri', 230, 'Ma'); hydrate(); sess.maOn = on; }
     if (sess.maOn !== on) { sess.maOn = on; }
     mb.classList.toggle('on', !!on);
+    var sw = document.getElementById('swave'); if (sw) sw.classList.toggle('on', !!on);
     var readN = r.status.filter(function (s) { return s === 'ok' || s === 'khafi'; }).length, jaliN = r.status.filter(function (s) { return s === 'jali'; }).length;
     var prev = sess.prevStat || { read: 0, jali: 0, idx: -1 };
     if (prev.idx === sess.idx && jaliN > prev.jali) { maReact('wag'); }
@@ -1208,7 +1231,7 @@
       var j = it.judge || { jali: 0, khafi: 0 };
       return '<section class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:13px">Ayat ' + it.a + '</b><span style="font-size:12px;font-weight:700;color:' + (it.lancar ? 'var(--sageD)' : 'var(--roseD)') + '">' + (it.lancar ? 'Lancar' : 'Perlu diulang') + (j.jali || j.khafi ? ' · ' + (j.jali ? j.jali + ' jali' : '') + (j.jali && j.khafi ? ', ' : '') + (j.khafi ? j.khafi + ' khafi' : '') : '') + '</span></div><div class="words ar" style="font-size:calc(var(--ar-size) - 4px);gap:8px 6px">' + words + '</div></section>';
     }).join('');
-    view('<div class="screen full">' + topbar('Hasil setoran', esc(sess.s.latin), '#/setor') +
+    view('<div class="screen full hasilin">' + topbar('Hasil setoran', esc(sess.s.latin), '#/setor') +
       '<section class="hres"><div class="glow" aria-hidden="true"></div><div class="hresn"><div class="pop d2" style="font-size:64px;font-weight:800;line-height:1;color:var(--pur2)">+' + ok + '</div><div style="font-size:14px;font-weight:600;margin-top:4px">bintang baru</div></div>' +
       '<div class="hresc">' + char('fa', ok ? 'senang' : 'mushaf', 170, ok ? 'Fa merayakan' : 'Fa menyemangati', ok ? STARS : '') + '</div></section>' +
       '<div class="pad" style="text-align:center"><h2 style="font-size:22px;font-weight:800">' + title + '</h2><p class="muted" style="margin:6px 0 0;font-size:14px">' + (weak.length ? 'Ayat ' + weak.join(', ') + ' kita ulang lagi, ya.' : 'Hafalanmu kuat. Fa ikut senang!') + '</p></div>' +
@@ -3011,7 +3034,9 @@
   function goBack(fb) { if (history.length > 1) history.back(); else location.hash = fb || '#/'; }
   document.addEventListener('click', function (e) {
     var hb = e.target.closest('[data-hback]'); if (hb) { e.preventDefault(); goBack(hb.dataset.hback); return; }
-    var rp = e.target.closest('a[data-rep]'); if (rp) { e.preventDefault(); location.replace(rp.getAttribute('href')); }
+    var rp = e.target.closest('a[data-rep]'); if (rp) { e.preventDefault(); location.replace(rp.getAttribute('href')); return; }
+    /* tab utama tidak ditumpuk: pindah antar-tab mengganti riwayat, jadi tombol back selalu kembali ke Beranda */
+    var nt = e.target.closest('.nav a'); if (nt && isTabRoot(location.hash)) { var to = nt.getAttribute('href'); e.preventDefault(); if (to !== location.hash) location.replace(to); }
   });
   var exitAt = 0;
   function exitHint() {
@@ -3029,6 +3054,7 @@
       if (Date.now() - exitAt < 2000) { if (window.FaMaNative && window.FaMaNative.exitApp) window.FaMaNative.exitApp(); return true; }
       exitAt = Date.now(); exitHint(); if (typeof FX !== 'undefined') FX.buzz('15'); return true;
     }
+    if (isTabRoot(h)) { location.replace('#/'); return true; }
     return false;
   };
   /* alat bantu untuk modul belajar.js (Kelas Tajwid dan Kata Al-Qur'an) */

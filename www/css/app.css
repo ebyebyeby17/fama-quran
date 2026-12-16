@@ -1055,7 +1055,7 @@ body.noscroll{overflow:hidden}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 
 /* Setor: gelombang suara menggantikan teks status selama mikrofon aktif */
-.vbox{position:relative;width:100%;height:56px;display:flex;align-items:center;justify-content:center}
+.vbox{position:relative;width:100%;height:72px;display:flex;align-items:center;justify-content:center}
 .vbox canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .2s}
 .vbox.on canvas{opacity:1}
 .vbox .stat{transition:opacity .2s}

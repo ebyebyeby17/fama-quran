@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle params) { send("ready", ""); }
         @Override public void onBeginningOfSpeech() { }
-        @Override public void onRmsChanged(float rmsdB) { long n = System.currentTimeMillis(); if (n - lastRmsAt > 90) { lastRmsAt = n; send("rms", String.valueOf(Math.round(rmsdB))); } }
+        @Override public void onRmsChanged(float rmsdB) { long n = System.currentTimeMillis(); if (n - lastRmsAt > 40) { lastRmsAt = n; send("rms", String.valueOf(Math.round(rmsdB))); } }
         @Override public void onBufferReceived(byte[] buffer) { }
         @Override public void onEndOfSpeech() { }
         @Override public void onError(int error) { send("error", String.valueOf(error)); }

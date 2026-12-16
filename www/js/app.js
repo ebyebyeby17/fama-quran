@@ -103,12 +103,55 @@
   function char(who, pose, h, alt, extra) {
     return '<span class="fmc" style="height:' + h + 'px" data-char="' + who + ':' + pose + ':' + h + '" role="img" aria-label="' + esc(alt) + '">' + (extra || '') + '</span>';
   }
-  var WAVE_MINI = '<svg class="hswave" aria-hidden="true" width="120" height="16" viewBox="0 0 120 16"><path d="M2 8q10-8 20 0t20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#B9A8E3" stroke-width="3" stroke-linecap="round"/><path d="M2 8q10 6 20 0t20 0 20 0 20 0" fill="none" stroke="#D9A0A4" stroke-width="3" stroke-linecap="round"/></svg>';
-  /* gelombang suara 3 warna (lavender, mawar, sage = Fa dan Ma). Hanya bergerak saat mikrofon aktif. */
-  var SWAVE = '<svg id="swave" class="swave" aria-hidden="true" viewBox="0 0 390 150" preserveAspectRatio="none">' +
-    '<g class="w1"><path d="M0 90C60 40 110 130 195 80S320 40 390 95V150H0Z" fill="#CBBDEB" opacity=".55"/></g>' +
-    '<g class="w2"><path d="M0 100C70 60 130 140 200 92S330 70 390 105V150H0Z" fill="#D9A0A4" opacity=".55"/></g>' +
-    '<g class="w3"><path d="M0 115C80 85 140 140 210 108S340 95 390 118V150H0Z" fill="#A9BFA8" opacity=".6"/></g></svg>';
+  /* gelombang suara diam di kartu Setor suara: ujung batang lavender atau mawar (Ma), tengahnya sage (Fa) */
+  var WAVE_MINI = '<svg class="hswave" aria-hidden="true" width="160" height="30" viewBox="0 0 160 30"><defs><linearGradient id="hwl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C64C9"/><stop offset=".5" stop-color="#9CCB9F"/><stop offset="1" stop-color="#7C64C9"/></linearGradient><linearGradient id="hwr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C46E83"/><stop offset=".5" stop-color="#9CCB9F"/><stop offset="1" stop-color="#C46E83"/></linearGradient></defs><rect x="0.9" y="12.3" width="3.2" height="5.4" rx="1.6" fill="url(#hwl)"/><rect x="5.9" y="3.9" width="3.2" height="22.1" rx="1.6" fill="url(#hwl)"/><rect x="10.9" y="6.8" width="3.2" height="16.4" rx="1.6" fill="url(#hwl)"/><rect x="15.9" y="10.3" width="3.2" height="9.4" rx="1.6" fill="url(#hwl)"/><rect x="20.9" y="2.8" width="3.2" height="24.4" rx="1.6" fill="url(#hwl)"/><rect x="25.9" y="4.2" width="3.2" height="21.5" rx="1.6" fill="url(#hwl)"/><rect x="30.9" y="12.1" width="3.2" height="5.9" rx="1.6" fill="url(#hwl)"/><rect x="35.9" y="3.8" width="3.2" height="22.3" rx="1.6" fill="url(#hwl)"/><rect x="40.9" y="3.6" width="3.2" height="22.8" rx="1.6" fill="url(#hwl)"/><rect x="45.9" y="10.1" width="3.2" height="9.9" rx="1.6" fill="url(#hwl)"/><rect x="50.9" y="12.8" width="3.2" height="4.4" rx="1.6" fill="url(#hwl)"/><rect x="55.9" y="9.4" width="3.2" height="11.2" rx="1.6" fill="url(#hwl)"/><rect x="60.9" y="5.5" width="3.2" height="19.0" rx="1.6" fill="url(#hwl)"/><rect x="65.9" y="7.6" width="3.2" height="14.8" rx="1.6" fill="url(#hwl)"/><rect x="70.9" y="3.2" width="3.2" height="23.5" rx="1.6" fill="url(#hwr)"/><rect x="75.9" y="0.6" width="3.2" height="28.9" rx="1.6" fill="url(#hwl)"/><rect x="80.9" y="8.9" width="3.2" height="12.2" rx="1.6" fill="url(#hwl)"/><rect x="85.9" y="4.2" width="3.2" height="21.6" rx="1.6" fill="url(#hwl)"/><rect x="90.9" y="5.3" width="3.2" height="19.4" rx="1.6" fill="url(#hwr)"/><rect x="95.9" y="12.1" width="3.2" height="5.8" rx="1.6" fill="url(#hwl)"/><rect x="100.9" y="13.0" width="3.2" height="4" rx="1.6" fill="url(#hwl)"/><rect x="105.9" y="9.2" width="3.2" height="11.7" rx="1.6" fill="url(#hwl)"/><rect x="110.9" y="4.9" width="3.2" height="20.1" rx="1.6" fill="url(#hwr)"/><rect x="115.9" y="2.2" width="3.2" height="25.6" rx="1.6" fill="url(#hwl)"/><rect x="120.9" y="3.8" width="3.2" height="22.3" rx="1.6" fill="url(#hwl)"/><rect x="125.9" y="1.2" width="3.2" height="27.6" rx="1.6" fill="url(#hwl)"/><rect x="130.9" y="0.3" width="3.2" height="29.3" rx="1.6" fill="url(#hwr)"/><rect x="135.9" y="3.1" width="3.2" height="23.9" rx="1.6" fill="url(#hwl)"/><rect x="140.9" y="5.4" width="3.2" height="19.1" rx="1.6" fill="url(#hwl)"/><rect x="145.9" y="7.3" width="3.2" height="15.4" rx="1.6" fill="url(#hwl)"/><rect x="150.9" y="10.1" width="3.2" height="9.9" rx="1.6" fill="url(#hwl)"/><rect x="155.9" y="12.6" width="3.2" height="4.8" rx="1.6" fill="url(#hwl)"/></svg>';
+  /* Gelombang suara Setor: batang-batang yang tingginya mengikuti kerasnya suara anak.
+     Android memberi level suara (rmsdB) kira-kira 25 kali per detik; gambar dihaluskan 60 kali per detik
+     (naik cepat, turun pelan) supaya geraknya mulus. Saat diam, batang kembali jadi titik-titik.
+     Warna: sage (Fa) di kiri, lavender di tengah, mawar (Ma) di kanan. */
+  var VW = (function () {
+    var N = 41, lvl = new Float32Array(N), cv = null, ctx = null, box = null, raf = 0, phase = 'idle', t0 = 0, loud = 0, loudT = 0, lastLv = 0, W = 0, H = 0;
+    var C = [[0, 104, 168, 112], [.22, 112, 170, 128], [.38, 150, 124, 222], [.62, 150, 124, 222], [.78, 224, 135, 154], [1, 224, 135, 154]], cols = [];
+    for (var i = 0; i < N; i++) { var x = i / (N - 1), j = 1; while (j < C.length - 1 && x > C[j][0]) j++; var A = C[j - 1], B = C[j], k = (x - A[0]) / ((B[0] - A[0]) || 1); cols.push('rgb(' + Math.round(A[1] + (B[1] - A[1]) * k) + ',' + Math.round(A[2] + (B[2] - A[2]) * k) + ',' + Math.round(A[3] + (B[3] - A[3]) * k) + ')'); }
+    function reduce() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    function ease(t) { return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); }
+    function size() { if (!cv) return; var d = Math.min(window.devicePixelRatio || 1, 2), r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+    window.addEventListener('resize', size);
+    function frame(now) {
+      if (!cv || !cv.isConnected) { raf = 0; cv = null; return; }
+      if (phase === 'idle') { ctx.clearRect(0, 0, W, H); raf = 0; if (box) box.classList.remove('on'); return; }
+      raf = requestAnimationFrame(frame);
+      var dt = now - t0, rm = reduce();
+      if (now - lastLv > 160) loudT *= 0.9;
+      var want = phase === 'listen' || phase === 'open' ? loudT : 0;
+      loud += (want - loud) * (want > loud ? 0.35 : 0.12);
+      var half = (N - 1) / 2, tt = now / 1000;
+      for (var i = 0; i < N; i++) {
+        var e = Math.abs(i - half) / half, taper = 0.3 + 0.7 * Math.pow(Math.cos(e * Math.PI / 2), 0.8);
+        var lobe = 0.62 + 0.38 * Math.sin(i * 0.62 - tt * 4.2), tg = Math.min(1, loud * taper * lobe * 1.3), d0 = tg - lvl[i];
+        lvl[i] += d0 * (d0 > 0 ? 0.42 : 0.14);
+      }
+      ctx.clearRect(0, 0, W, H);
+      var spread = 1;
+      if (phase === 'open') { spread = rm ? 1 : ease(dt / 420); if (dt > 420) { phase = 'listen'; t0 = now; } }
+      if (phase === 'close') { spread = rm ? 0 : 1 - ease((dt - 200) / 380); if (dt > 600) { phase = 'idle'; } }
+      var gap = Math.min(9, (W - 24) / N), bw = Math.max(3, gap * 0.52), maxH = H * 0.9, cx = W / 2, cy = H / 2;
+      for (i = 0; i < N; i++) {
+        var h = Math.max(bw, lvl[i] * maxH), x0 = cx + (i - half) * gap * spread - bw / 2, y0 = cy - h / 2, rr = bw / 2;
+        ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, spread * 1.4); ctx.fillStyle = cols[i];
+        ctx.beginPath(); ctx.moveTo(x0 + rr, y0); ctx.arcTo(x0 + bw, y0, x0 + bw, y0 + h, rr); ctx.arcTo(x0 + bw, y0 + h, x0, y0 + h, rr); ctx.arcTo(x0, y0 + h, x0, y0, rr); ctx.arcTo(x0, y0, x0 + bw, y0, rr); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    return {
+      attach: function (c) { cv = c; box = c ? c.parentNode : null; if (!c) return; ctx = c.getContext('2d'); phase = 'idle'; loud = loudT = 0; for (var i = 0; i < N; i++) lvl[i] = 0; size(); },
+      open: function () { if (!cv || phase === 'open' || phase === 'listen') return; if (box) box.classList.add('on'); size(); phase = 'open'; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
+      close: function () { if (phase === 'open' || phase === 'listen') { phase = 'close'; t0 = performance.now(); loudT = 0; } },
+      /* rmsdB Android: sekitar 0 sampai 2 saat diam, 4 sampai 10 saat membaca */
+      db: function (v) { loudT = Math.max(0, Math.min(1, (v - 1.5) / 7)); lastLv = performance.now(); },
+      pulse: function () { loudT = Math.max(loudT, 0.7); lastLv = performance.now(); }
+    };
+  })();
   var SOUND = '<svg class="wave" aria-hidden="true" width="26" height="44" viewBox="0 0 26 44" style="position:absolute;left:100%;top:4%;margin-left:2px"><path d="M4 12q7 10 0 20M13 5q13 17 0 34" stroke="#6A55C2" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
   var STARS = '<svg aria-hidden="true" width="120" height="80" viewBox="0 0 120 80" style="position:absolute;left:50%;top:-14px;margin-left:-60px;overflow:visible"><path class="tw" d="M14 30l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#CFAE62"/><path class="tw" style="animation-delay:.3s" d="M104 14l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#CFAE62"/><circle class="tw" style="animation-delay:.6s" cx="110" cy="56" r="4" fill="#B9A8E3"/></svg>';
 
@@ -1030,19 +1073,20 @@
       '<div class="prog" id="prog" aria-hidden="true" style="grid-template-columns:repeat(' + sess.items.length + ',1fr)"></div>' +
       '<section class="pad" style="margin-top:18px" aria-live="off"><div class="words ar" id="words"></div>' +
       '<p id="heardLine" class="muted" style="font-size:12px;margin:10px 0 0;min-height:18px" aria-live="polite"></p></section>' +
-      '<div style="flex:1;position:relative;min-height:250px">' + SWAVE + '<div id="maBox" style="position:absolute;left:22px;bottom:6px;z-index:1"></div><div class="bubble pop" id="bub" style="position:absolute;left:146px;right:18px;top:16px" aria-live="polite"></div>' +
+      '<div style="flex:1;position:relative;min-height:250px"><div id="maBox" style="position:absolute;left:22px;bottom:6px;z-index:1"></div><div class="bubble pop" id="bub" style="position:absolute;left:146px;right:18px;top:16px" aria-live="polite"></div>' +
       '</div>' +
       '<section class="dock">' + (hasVoice
-        ? '<div class="stat" id="stat" aria-live="polite">Ketuk mikrofon untuk mulai</div>' +
+        ? '<div class="vbox"><canvas id="vcv" aria-hidden="true"></canvas><div class="stat" id="stat" aria-live="polite">Ketuk mikrofon untuk mulai</div></div>' +
           '<div class="ctl">' +
           '<button class="cbtn" data-act="help"><span class="cb">' + ic('bulb', 24, '#54409F') + '</span><span class="cl">Bantu kata</span></button>' +
-          '<div class="cmid"><div class="mic" id="mic"><span class="lvl" id="lvl" aria-hidden="true"></span><button data-act="mic" aria-label="Mulai mendengarkan" id="micB">' + ic('mic', 32, '#2A2240') + '</button></div><span class="cl" id="micL">Mulai</span></div>' +
+          '<div class="cmid"><div class="mic" id="mic"><button data-act="mic" aria-label="Mulai mendengarkan" id="micB">' + ic('mic', 32, '#2A2240') + '</button></div><span class="cl" id="micL">Mulai</span></div>' +
           '<button class="cbtn" data-act="nextA"><span class="cb">' + ic('next', 24, '#54409F') + '</span><span class="cl">Ayat berikut</span></button>' +
           '</div>' +
           '<div class="cmore"><button data-act="retry">' + ic('redo', 17, '#54409F') + 'Ulangi ayat</button><button data-act="listen">' + ic('ear', 17, '#54409F') + 'Dengar contoh</button></div>'
         : '<div style="font-size:14px;font-weight:600;color:var(--ink2);text-align:center">Mode tanpa suara: baca sendiri, lalu tandai.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%"><button class="btn line" data-act="selfNo">Belum lancar</button><button class="btn ink" data-act="selfOk">Lancar</button></div>') +
       '</section></div>');
     sess.maOn = null; sess.lastHeard = Date.now(); sess.skip = 0; sess.prevStat = null;
+    VW.attach(document.getElementById('vcv'));
     drawSetor();
     $app.querySelector('.screen').addEventListener('click', onSetorClick);
     tick = setInterval(function () {
@@ -1122,7 +1166,7 @@
     if (!mb.querySelector('img')) { mb.innerHTML = char('ma', 'berdiri', 230, 'Ma'); hydrate(); sess.maOn = on; }
     if (sess.maOn !== on) { sess.maOn = on; }
     mb.classList.toggle('on', !!on);
-    var sw = document.getElementById('swave'); if (sw) sw.classList.toggle('on', !!on);
+    if (on) VW.open(); else VW.close();
     var readN = r.status.filter(function (s) { return s === 'ok' || s === 'khafi'; }).length, jaliN = r.status.filter(function (s) { return s === 'jali'; }).length;
     var prev = sess.prevStat || { read: 0, jali: 0, idx: -1 };
     if (prev.idx === sess.idx && jaliN > prev.jali) { maReact('wag'); }
@@ -1133,8 +1177,6 @@
     document.getElementById('bub').textContent = msg;
     var mic = document.getElementById('mic'), micB = document.getElementById('micB'), stat = document.getElementById('stat');
     if (mic) {
-      mic.querySelectorAll('.ring').forEach(function (x) { x.remove(); });
-      if (on) { mic.insertAdjacentHTML('afterbegin', '<span class="ring" aria-hidden="true"></span><span class="ring b" aria-hidden="true"></span>'); }
       micB.innerHTML = on ? ic('pause', 28, '#F7F2EC', true) : ic('mic', 32, '#2A2240');
       mic.classList.toggle('on', !!on); var ml = document.getElementById('micL'); if (ml) ml.textContent = on ? 'Jeda' : (readN ? 'Lanjut' : 'Mulai');
       micB.setAttribute('aria-label', on ? 'Jeda' : 'Mulai mendengarkan');
@@ -1171,9 +1213,9 @@
     stopAudio();
     sess.listening = true; sess.lastHeard = Date.now(); sess.skip = 0; drawSetor();
     S.start({
-      partial: function (alts) { if (!sess) return; var it = curItem(); var t = pickBest(it, alts, it.final); if (t) sess.lastHeard = Date.now(); it.partial = t; drawSetor(); },
+      partial: function (alts) { if (!sess) return; VW.pulse(); var it = curItem(); var t = pickBest(it, alts, it.final); if (t) sess.lastHeard = Date.now(); it.partial = t; drawSetor(); },
       final: function (alts) { if (!sess) return; var it = curItem(); var t = pickBest(it, alts, it.final); sess.skip = 0; it.final = (it.final + ' ' + t).trim(); it.partial = ''; sess.lastHeard = Date.now(); drawSetor(); },
-      rms: function (v) { var l = document.getElementById('lvl'); if (l) l.style.transform = 'scale(' + (1 + Math.max(0, Math.min(10, v)) * 0.05).toFixed(2) + ')'; },
+      rms: function (v) { VW.db(v); },
       error: function (kind) {
         if (!sess) return;
         var m = { izin: 'FaMa belum diizinkan memakai mikrofon. Izinkan di pengaturan HP, lalu coba lagi.', internet: 'Cek suara butuh internet. Sambungkan HP ke internet, lalu ketuk mikrofon lagi.', bahasa: 'Pengenal suara bahasa Arab belum tersedia di HP ini. Buka aplikasi Google, lalu tambahkan bahasa Arab untuk input suara.' }[kind];

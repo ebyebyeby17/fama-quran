@@ -132,10 +132,8 @@ html.lite .nbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb
 .w.terlewat{background:transparent;border:2px dashed var(--red);color:#8F1F33}
 .bubble{padding:10px 14px;border-radius:18px 18px 18px 4px;background:#fff;font-size:13px;line-height:1.45;font-weight:500;border:1.5px solid var(--line)}
 .mic{position:relative;width:104px;height:104px;border-radius:52px;display:flex;align-items:center;justify-content:center}
-.mic .ring{position:absolute;inset:0;border-radius:52px;border:3px solid var(--lav2);animation:pulse 1.6s ease-out infinite}
-.mic .ring.b{animation-delay:.8s}
-.mic button{position:relative;width:84px;height:84px;border-radius:30px;border:0;background:var(--rose);display:flex;align-items:center;justify-content:center;transition:transform .12s}
-.mic button:active{transform:scale(.95)}
+.mic button{position:relative;width:84px;height:84px;border-radius:42px;border:0;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(84,64,159,.2),0 2px 6px rgba(42,34,64,.08),inset 0 -3px 0 rgba(203,189,235,.5);transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .25s}
+.mic button:active{transform:scale(.9)}
 .dock{background:var(--cream);border-radius:32px 32px 0 0;padding:14px 20px 22px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .mic .lvl{position:absolute;inset:6px;border-radius:50%;background:rgba(203,189,235,.55);transition:transform .08s linear}
 @keyframes hop{0%,100%{transform:translateY(0)}25%{transform:translateY(-26px)}45%{transform:translateY(0)}60%{transform:translateY(-10px)}75%{transform:translateY(0)}}.hop{animation:hop .9s ease-out 1;transform-origin:bottom center}
@@ -208,7 +206,7 @@ img.char{display:block;height:auto;will-change:transform}
 .cbtn:active .cb{transform:scale(.94);background:var(--tint)}
 .cl{font-size:12.5px;font-weight:600;color:var(--ink2);line-height:1.2}
 .cmid{display:flex;flex-direction:column;align-items:center;gap:0}.cmid .cl{margin-top:-6px}
-.mic.on button{background:var(--pur)}
+.mic.on button{background:var(--ink)}
 .cmore{display:flex;gap:10px;width:100%;max-width:360px}
 .cmore button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:14px;border:0;background:var(--tint);font:600 13px Lexend,sans-serif;color:var(--pur2)}
 .cmore button:active{background:#E2DAF5}
@@ -1050,14 +1048,15 @@ body.noscroll{overflow:hidden}
 .hmini span{font-size:12px;color:var(--mute)}
 .hmini.sage span{color:var(--sageD)}
 .hmini:active{transform:scale(.96)}
-/* Setor: gelombang suara di belakang Ma */
-.swave{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px;opacity:.45;transition:opacity .4s}
-.swave.on{opacity:1}
-.swave g{transform-origin:50% 70%;transform:scaleY(.55)}
-@media (prefers-reduced-motion:no-preference){.swave.on .w1{animation:swv 2.1s ease-in-out infinite alternate}.swave.on .w2{animation:swv 1.6s ease-in-out infinite alternate}.swave.on .w3{animation:swv 1.3s ease-in-out infinite alternate}}
-@keyframes swv{from{transform:scaleY(.55)}to{transform:scaleY(1.15)}}
 /* sheet: pegangan kecil di atas dan naik dengan gerak pegas */
 .sheet{border-radius:32px 32px 0 0;position:relative}
 .sheet::before{content:'';position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--lav)}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:sheetup .42s cubic-bezier(.3,1.15,.5,1) both}}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+
+/* Setor: gelombang suara menggantikan teks status selama mikrofon aktif */
+.vbox{position:relative;width:100%;height:56px;display:flex;align-items:center;justify-content:center}
+.vbox canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .2s}
+.vbox.on canvas{opacity:1}
+.vbox .stat{transition:opacity .2s}
+.vbox.on .stat{opacity:0}

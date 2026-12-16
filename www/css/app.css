@@ -9,6 +9,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--cream);color:var(--ink);font-family:'Lexend',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior:none}
+/* jangan pernah ada geser ke samping: di WebView Android, isi yang melebar sesaat membuat tampilan ikut diperbesar dan navbar tampak turun */
+html,body{overflow-x:clip}
 button,a,input,select{font-family:inherit;color:inherit}
 a,button,label,select,summary{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
@@ -56,8 +58,8 @@ html.lite .nbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb
 /* layar tab masuk dari arah tab yang dituju */
 /* animasi hanya pada isi layar, bukan pada .screen: transform di induk membuat navbar (position:fixed) ikut bergeser */
 .screen.tabin .rise{animation:none}
-@media (prefers-reduced-motion:no-preference){.screen.tabin>:not(.nav){animation:tabin .26s cubic-bezier(.2,.8,.2,1)}.screen.hasilin>:not(.nav){animation:hasilin .45s cubic-bezier(.3,1.2,.5,1)}}
-@keyframes tabin{from{opacity:.35;transform:translateX(calc(var(--dir,1) * 14px))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.screen.tabin>:not(.nav){animation:tabin .22s cubic-bezier(.2,.8,.2,1)}.screen.hasilin>:not(.nav){animation:hasilin .45s cubic-bezier(.3,1.2,.5,1)}}
+@keyframes tabin{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes hasilin{from{opacity:.3;transform:translateY(48px)}to{opacity:1;transform:none}}
 /* beranda */
 .hero{background:var(--lav);border-radius:0 0 36px 36px;padding:18px 20px;position:relative;overflow:hidden}

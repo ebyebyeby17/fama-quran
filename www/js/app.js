@@ -140,7 +140,12 @@
   }
   function view(html) { stopAll(); document.querySelectorAll('.vidov,#mmini').forEach(function (o) { o.remove(); }); $app.innerHTML = html; window.scrollTo(0, 0); hydrate(); navMotion(); }
   function hydrate() { if (window.FaMaChar) FaMaChar.hydrate($app); }
-  function loadingView(text) { $app.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>' + text + '</div>'; }
+  /* layar memuat tetap menampilkan navbar kalau sedang membuka tab utama, supaya navbar tidak berkedip hilang */
+  function loadingView(text) {
+    var h = location.hash || '#/', withNav = h === '#/' || isTabRoot(h);
+    $app.innerHTML = '<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>' + text + '</div>' + (withNav ? nav(h) : '');
+    if (withNav) navMotion();
+  }
   function errorView(text) {
     $app.innerHTML = '<div class="screen"><div class="empty" role="alert"><p>' + text + '</p><button class="btn ink" data-act="reload">Coba lagi</button></div></div>' + nav('');
   }

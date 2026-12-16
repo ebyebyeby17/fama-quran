@@ -3073,14 +3073,16 @@
   var shownDay = today(), hiddenAt = 0;
   document.addEventListener('visibilitychange', function () { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30 * 60000) DUO_MAP = null; if (!document.hidden) { locAuto(); if (shownDay !== today()) { shownDay = today(); var h0 = (location.hash || '#/').split('?')[0]; if (/^#\/(dzikir|ibadah)?$|^#\/dzikir\//.test(h0) || h0 === '#' ) { if (!document.querySelector('.overlay')) route(); } } try { var r = window.FaMaNative && window.FaMaNative.takeRoute ? window.FaMaNative.takeRoute() : ''; if (r) window.FaMaGo(r); } catch (e) { /* abaikan */ } } });
   window.addEventListener('hashchange', route);
+  /* pesan "Mau keluar" langsung hilang begitu pindah layar */
+  window.addEventListener('hashchange', function () { var ep = document.getElementById('exitp'); if (ep) { clearTimeout(ep._t); ep.classList.remove('in'); } exitAt = 0; });
   takeRoute();
   route();
   setTimeout(locAuto, 1500);
-  /* layar pembuka: minimal 1,6 detik supaya animasinya terlihat, lalu memudar */
+  /* layar pembuka: minimal 1,9 detik supaya animasinya selesai, lalu logo membesar dan memudar */
   (function () {
     var sp = document.getElementById('splash'); if (!sp) return;
     if (window.FaMaChar) FaMaChar.preload();
-    var t0 = window.performance ? performance.now() : 0, wait = Math.max(0, 1600 - t0);
+    var t0 = window.performance ? performance.now() : 0, wait = Math.max(0, 1900 - t0);
     setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 500); }, wait);
   })();
   setTimeout(syncAdzan, 1500);

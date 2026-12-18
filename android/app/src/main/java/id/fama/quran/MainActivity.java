@@ -199,7 +199,11 @@ public class MainActivity extends Activity {
 
         /** Membacakan teks (terjemahan) dengan suara HP bahasa Indonesia. Selesai: acara "tts" berisi "done" atau "na". */
         @JavascriptInterface
-        public void speak(final String text) { runOnUiThread(() -> ttsSpeak(text)); }
+        public void speak(final String text) { runOnUiThread(() -> ttsSpeak(text, "id")); }
+
+        /** Membacakan teks dalam bahasa tertentu ("ar" untuk huruf hijaiyah di jalur Iqro). Selesai: acara "tts". */
+        @JavascriptInterface
+        public void speakLang(final String text, final String lang) { runOnUiThread(() -> ttsSpeak(text, "ar".equals(lang) ? "ar" : "id")); }
 
         @JavascriptInterface
         public void stopSpeak() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
@@ -571,27 +575,32 @@ public class MainActivity extends Activity {
 
     private android.speech.tts.TextToSpeech tts;
     private int ttsState = 0; // 0 belum, 1 siap, -1 tidak tersedia
-    private String ttsPending;
+    private String ttsPending, ttsPendingLang = "id", ttsLang = "";
 
-    private void ttsSpeak(String text) {
+    private void ttsSpeak(String text, String lang) {
         if (ttsState == -1) { sendEvent("tts", "na"); return; }
         if (tts == null) {
-            ttsPending = text;
+            ttsPending = text; ttsPendingLang = lang;
             tts = new android.speech.tts.TextToSpeech(this, status -> {
                 if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                    int r = tts.setLanguage(new java.util.Locale("id", "ID"));
-                    ttsState = r >= 0 ? 1 : -1;
+                    ttsState = 1;
                     tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
                         @Override public void onDone(String id) { runOnUiThread(() -> sendEvent("tts", "done")); }
                         @Override public void onError(String id) { runOnUiThread(() -> sendEvent("tts", "done")); }
                     });
                 } else ttsState = -1;
-                runOnUiThread(() -> { String t = ttsPending; ttsPending = null; if (t != null) ttsSpeak(t); });
+                runOnUiThread(() -> { String t = ttsPending; ttsPending = null; if (t != null) ttsSpeak(t, ttsPendingLang); });
             });
             return;
         }
-        if (ttsState == 0) { ttsPending = text; return; }
+        if (ttsState == 0) { ttsPending = text; ttsPendingLang = lang; return; }
+        if (!lang.equals(ttsLang)) {
+            int r = tts.setLanguage("ar".equals(lang) ? new java.util.Locale("ar") : new java.util.Locale("id", "ID"));
+            if (r < 0) { ttsLang = ""; sendEvent("tts", "na"); return; }
+            ttsLang = lang;
+            tts.setSpeechRate("ar".equals(lang) ? 0.8f : 1.0f);
+        }
         tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "fama" + System.currentTimeMillis());
     }
 

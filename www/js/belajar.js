@@ -387,7 +387,7 @@
       function finish() {
         var stars = score === qs.length ? 3 : score >= qs.length - 1 ? 2 : score >= 3 ? 1 : 0, prev = K().p[p.id] || 0, gain = Math.max(0, stars - prev);
         if (stars > prev) K().p[p.id] = stars;
-        addStars(gain); save();
+        addStars(gain); if (stars) F.markDay(); save();
         var nxt = LES[LES.indexOf(p) + 1];
         result({ back: '#/kelas/bab/' + p.bab.id, backLabel: 'Kembali ke ' + p.bab.t, title: stars === 3 ? 'Sempurna!' : stars ? 'Pelajaran selesai' : 'Coba sekali lagi',
           text: stars ? (stars === 3 ? 'Kamu sudah paham ' + p.t + '.' : 'Ulangi Uji untuk meraih 3 bintang.') : 'Butuh 3 jawaban benar untuk menyelesaikan pelajaran ini. Lihat lagi kartu dan contohnya.',
@@ -920,7 +920,7 @@
       runWordQs(qs, { back: '#/kata', base: words.length, total: words.length * 3, requeue: true, done: function (score, total) {
         var first = l === W().l; if (first) W().l = l + 1;
         words.forEach(function (w) { if (!W().w[w.key]) W().w[w.key] = [1, addDays(1)]; });
-        var before = W().cov || 0, cv = coverage(); W().cov = cv.p; addStars(first ? 2 : 0); save();
+        var before = W().cov || 0, cv = coverage(); W().cov = cv.p; addStars(first ? 2 : 0); F.markDay(); save();
         result({ back: '#/kata', backLabel: 'Kembali ke peta', title: 'Pelajaran ' + (l + 1) + ' selesai', text: 'Sekarang kamu mengenal ' + num(cv.n) + ' kata, sekitar ' + pct(cv.p) + '% kata dalam Al-Qur\'an' + (cv.p > before ? ' (naik ' + pct(cv.p - before) + '%).' : '.'), stats: [[score + '/' + total, 'Benar'], [num(cv.n), 'Kata'], ['+' + (first ? 2 : 0), 'Bintang', true]], score: score, total: total, who: 'fa', againLabel: 'Pelajaran berikutnya', again: function () { location.hash = '#/kata/b/' + Math.min(W().l, Math.ceil(KT.w.length / PER) - 1); } });
       } });
     }
@@ -1055,8 +1055,11 @@
   };
 
   /* ringkasan untuk kartu di Beranda (tanpa memuat data besar) */
+  function kitWrap(fn) { return function () { E(); return fn.apply(null, arguments); }; }
   window.FaMaBelajar = {
     stop: stop,
+    /* alat tampilan permainan untuk modul lain (iqro.js) */
+    kit: { gTop: kitWrap(gTop), optHTML: kitWrap(optHTML), bindOpts: kitWrap(bindOpts), result: kitWrap(result), setHearts: kitWrap(setHearts), setProg: kitWrap(setProg), later: later, shuf: shuf, pick: pick, esc: esc },
     summary: function (s) {
       var k = s.kelas || { p: {} }, w = s.kata || { w: {} }, kd = Object.keys(k.p || {}).length, wn = Object.keys(w.w || {}).length;
       return { kelas: kd ? kd + ' dari ' + (k.tot || 34) + ' pelajaran' : 'Makhraj, sifat, hukum bacaan', kata: wn ? wn + ' kata · ' + pct(w.cov || 0) + '% Al-Qur\'an' : '600 kata paling sering muncul' };

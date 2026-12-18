@@ -89,6 +89,7 @@
     list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', game: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6"/><circle cx="17.5" cy="13.5" r=".6"/>', grid4: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>'
   };
@@ -329,7 +330,27 @@
     ttsCb = function (r) { if (r === 'na' && !ttsSay.warned) { ttsSay.warned = true; toast('Suara bahasa Indonesia belum terpasang di HP. Pasang di Pengaturan HP, Text-to-speech.'); } done(); };
     try { window.FaMaNative.speak(text); } catch (e) { ttsCb = null; done(); }
   }
-  function ttsStop() { ttsCb = null; try { if (window.FaMaNative && window.FaMaNative.stopSpeak) window.FaMaNative.stopSpeak(); } catch (e) { /* abaikan */ } }
+  /* membacakan huruf atau suku kata Arab (jalur Iqro): suara HP bahasa Arab, cadangan speechSynthesis di iPad dan browser */
+  function sayAr(text, done) {
+    done = done || function () {};
+    ttsStop();
+    if (window.FaMaNative && window.FaMaNative.speakLang) {
+      ttsCb = function (r) { if (r === 'na' && !sayAr.warned) { sayAr.warned = true; toast('Suara bahasa Arab belum terpasang di HP. Pasang di Pengaturan HP, bagian Text-to-speech, lalu unduh bahasa Arab.'); } done(r); };
+      try { window.FaMaNative.speakLang(text, 'ar'); } catch (e) { ttsCb = null; done('na'); }
+      return;
+    }
+    if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = 0.8;
+      var v = speechSynthesis.getVoices().filter(function (x) { return /^ar/i.test(x.lang); })[0]; if (v) u.voice = v;
+      else if (!sayAr.warned) { sayAr.warned = true; toast('Perangkat ini belum punya suara bahasa Arab, jadi bacaan mungkin tidak tepat.'); }
+      u.onend = function () { done('done'); }; u.onerror = function () { done('na'); };
+      speechSynthesis.speak(u); return;
+    }
+    done('na');
+  }
+  /* hari ini dihitung hari mengaji (untuk streak), walau belum ada ayat lancar */
+  function markDay() { if (st.days[today()] === undefined) { st.days[today()] = 0; save(); } }
+  function ttsStop() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* abaikan */ } ttsCb = null; try { if (window.FaMaNative && window.FaMaNative.stopSpeak) window.FaMaNative.stopSpeak(); } catch (e) { /* abaikan */ } }
   function sayTr(sn, a, done) { getSurah(sn).then(function (d) { ttsSay(d.id[a - 1] || '', done); }, done); }
   /* opt: { rep: ulang tiap ayat, rrep: ulang seluruh daftar, tr: bacakan terjemahan, onEnd: dipanggil bila daftar habis } */
   function playAyat(s, list, i, rep, onAyah, opt) {
@@ -417,7 +438,7 @@
   });
   audio.addEventListener('error', function () { if (MP.st === 'play' && !play) { toast('Murottal butuh internet. Coba lagi saat tersambung.'); mpStop(); } });
   var tick = null, bridgeOn = {};
-  function stopAll() { if (location.hash.indexOf('#/dzikir') !== 0 && !dzA.paused) dzA.pause(); if (location.hash.indexOf('#/tuhfah') !== 0 && TH.st !== 'idle') thStop(); if (MP.keep) MP.keep = false; else mpStop(); stopAudio(); if (S.isActive()) S.stop(); clearInterval(tick); stopCompass(); bridgeOn = {}; closeSheet(); if (window.FaMaBelajar) window.FaMaBelajar.stop(); if (window.FaMaNative && window.FaMaNative.stopPreview) window.FaMaNative.stopPreview(); }
+  function stopAll() { if (location.hash.indexOf('#/dzikir') !== 0 && !dzA.paused) dzA.pause(); if (location.hash.indexOf('#/tuhfah') !== 0 && TH.st !== 'idle') thStop(); if (MP.keep) MP.keep = false; else mpStop(); stopAudio(); if (S.isActive()) S.stop(); clearInterval(tick); stopCompass(); bridgeOn = {}; closeSheet(); if (window.FaMaBelajar) window.FaMaBelajar.stop(); if (window.FaMaIqro) window.FaMaIqro.stop(); if (window.FaMaNative && window.FaMaNative.stopPreview) window.FaMaNative.stopPreview(); }
 
   /* ---------- layar: pengenalan ---------- */
   function onboarding() {
@@ -602,7 +623,7 @@
     });
   }
   /* ikon bergambar untuk menu Lainnya: garis tinta dengan isian warna palet FaMa */
-  var PIC = {"tajwid": "<path d=\"M10 12h44a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H30l-10 9v-9H10a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z\" fill=\"{f}\"/><path d=\"M44 22c1 7-4 12-12 12s-12-4-12-9\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"21\" r=\"2.6\" fill=\"#2A2240\"/><path d=\"M22 24c1 3 4 4 7 4\" fill=\"none\" stroke=\"{g}\" stroke-width=\"4\"/>", "kosakata": "<rect x=\"16\" y=\"7\" width=\"38\" height=\"28\" rx=\"6\" fill=\"{f}\"/><rect x=\"10\" y=\"15\" width=\"40\" height=\"30\" rx=\"6\" fill=\"#fff\"/><path d=\"M38 26c0 5-3.5 8-8.5 8S21 31 21 28\" fill=\"none\"/><circle cx=\"30\" cy=\"23\" r=\"2\" fill=\"#2A2240\"/><path d=\"M12 55h40\" fill=\"none\" stroke=\"{f}\" stroke-width=\"5\"/><path d=\"M12 55h20\" fill=\"none\" stroke=\"{g}\" stroke-width=\"5\"/>", "mic": "<path d=\"M14 24c-2 4-2 12 0 16M8 20c-3.5 7-3.5 17 0 24M50 24c2 4 2 12 0 16M56 20c3.5 7 3.5 17 0 24\" stroke=\"{f}\" fill=\"none\"/><rect x=\"24\" y=\"8\" width=\"16\" height=\"28\" rx=\"8\" fill=\"{f}\"/><path d=\"M18 30a14 14 0 0 0 28 0M32 44v9M24 54h16\" fill=\"none\"/>", "mushaf": "<path d=\"M8 15v27c9-1.5 17 0 24 4 7-4 15-5.5 24-4V15\" fill=\"{f}\"/><path d=\"M32 19c-6-4-12.5-5-19-4.5v26c6.5-.5 13 .5 19 4.5z\" fill=\"#fff\"/><path d=\"M32 19c6-4 12.5-5 19-4.5v26c-6.5-.5-13 .5-19 4.5z\" fill=\"#fff\"/><path d=\"M32 19v26\" fill=\"none\"/><path d=\"M17 23c4 0 7 .6 10 2M17 29c4 0 7 .6 10 2M47 23c-4 0-7 .6-10 2M47 29c-4 0-7 .6-10 2\" fill=\"none\" stroke-width=\"1.8\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke=\"{g}\" stroke-width=\"3.4\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke-width=\"1.4\" opacity=\".5\"/>", "list": "<path d=\"M8 18h26M8 32h26M8 46h26\" fill=\"none\" stroke-width=\"3.2\"/><path d=\"M52 13.5c.5 3 .4 6-.5 9M47.4 28.2c.9 2 2.8 2.5 4.2 1.3 1-.9 1.4-2 2.2-2M48 28.8c.8 2.6.9 5.2.4 7.8M46.4 42.4c.7 1.9 2 2.2 2.8 1 .5-.7.7-1.4 1.2-1.4s.7 1.4 1.5 1.6c.9.2 1.4-.7 2.1-1.9M46.9 43c.8 2.6.9 5.2.4 7.8\" fill=\"none\" stroke-width=\"2.6\"/>", "game": "<path d=\"M19 16h26c7.5 0 11.5 5 12.6 12.5l2.2 15c.9 6.5-6.6 9.6-10.6 4.8L43 41H21l-6.2 7.3c-4 4.8-11.5 1.7-10.6-4.8l2.2-15C7.5 21 11.5 16 19 16z\" fill=\"{f}\"/><path d=\"M20 24v12M14 30h12\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"44\" cy=\"25\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"50\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"38\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"44\" cy=\"37\" r=\"2.6\" fill=\"{K}\"/>", "kata": "<rect x=\"9\" y=\"10\" width=\"46\" height=\"22\" rx=\"7\" fill=\"#fff\"/><path d=\"M19 15v12M15.5 15h7M15.5 27h7\" fill=\"none\"/><path d=\"M29 18h18M29 24h12\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/><rect x=\"9\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"{f}\"/><rect x=\"34\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"#fff\"/><path d=\"M15 46l3 3 6-6\" fill=\"none\" stroke-width=\"2.8\"/><path d=\"M40 46h9\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/>", "tuhfah": "<path d=\"M12 44h40v7H14a2 2 0 0 1-2-2z\" fill=\"{g}\"/><path d=\"M15 51h37v6H17a2 2 0 0 1-2-2z\" fill=\"{f}\"/><path d=\"M32 16c-6-3.5-13-4.5-20-3.5v26c7-1 14 0 20 3.5z\" fill=\"#fff\"/><path d=\"M32 16c6-3.5 13-4.5 20-3.5v26c-7-1-14 0-20 3.5z\" fill=\"#fff\"/><path d=\"M32 16v26\" fill=\"none\"/><path d=\"M17 20c4.5 0 7.5.5 10.5 1.8M17 26c4.5 0 7.5.5 10.5 1.8M17 32c3 0 5.5.3 8 1M47 20c-4.5 0-7.5.5-10.5 1.8M47 26c-4.5 0-7.5.5-10.5 1.8M47 32c-3 0-5.5.3-8 1\" fill=\"none\" stroke-width=\"1.8\" stroke=\"{f}\"/><path d=\"M44 12v9l2.5-2 2.5 2v-9.6\" fill=\"{f}\" stroke-width=\"1.6\"/>", "pagi": "<path d=\"M20 34a12 12 0 0 1 24 0z\" fill=\"{f}\"/><path d=\"M32 10v5M16 17l3 3M48 17l-3 3M10 29h5M49 29h5M8 34h48\" fill=\"none\"/><path d=\"M14 40c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 46v7M29 54h6\" fill=\"none\"/>", "petang": "<path d=\"M38 8a16 16 0 1 0 12 26A13 13 0 0 1 38 8z\" fill=\"{f}\"/><path d=\"M49 9l1.6 3.4 3.6.4-2.7 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.5 3.6-.4z\" fill=\"#fff\" stroke-width=\"1.8\"/><path d=\"M14 42c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 48v6M29 55h6\" fill=\"none\"/>", "kiblat": "<circle cx=\"32\" cy=\"34\" r=\"20\" fill=\"{f}\"/><path d=\"M28 14v-3h8v3M30 11c0-3 4-3 4 0\" fill=\"none\"/><path d=\"M24 46V36c0-5 8-7 8-11 0 4 8 6 8 11v10z\" fill=\"#fff\" opacity=\".55\" stroke=\"none\"/><path d=\"M38 26l-4 12-8 4 4-12z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"34\" r=\"1.8\" fill=\"{K}\"/>", "koleksi": "<path d=\"M26 12h20a3 3 0 0 1 3 3v34l-9-6\" fill=\"{f}\"/><path d=\"M16 18h20a3 3 0 0 1 3 3v33l-13-9-13 9V21a3 3 0 0 1 3-3z\" fill=\"#fff\"/><path d=\"M20 28h12\" fill=\"none\" stroke=\"{f}\"/>", "atur": "<path d=\"M29 8h6l1.4 6.2 4.6 2 5.4-3.4 4.2 4.2-3.4 5.4 2 4.6L56 29v6l-6.2 1.4-2 4.6 3.4 5.4-4.2 4.2-5.4-3.4-4.6 2L35 56h-6l-1.4-6.2-4.6-2-5.4 3.4-4.2-4.2 3.4-5.4-2-4.6L8 35v-6l6.2-1.4 2-4.6-3.4-5.4 4.2-4.2 5.4 3.4 4.6-2z\" fill=\"{f}\"/><circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"#fff\"/>"};
+  var PIC = {"iqro": "<rect x=\"8\" y=\"12\" width=\"48\" height=\"38\" rx=\"6\" fill=\"{f}\"/><path d=\"M32 13v36\" fill=\"none\"/><path d=\"M15 27c0 4 3 6.5 7.5 6.5S29 31 29 28\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"22\" cy=\"39\" r=\"2.2\" fill=\"#2A2240\"/><path d=\"M44 21v16\" fill=\"none\" stroke=\"{g}\" stroke-width=\"4.5\"/>", "tulis": "<path d=\"M10 52h44\" fill=\"none\" stroke=\"{g}\" stroke-width=\"5\"/><path d=\"M15 45l4-12 25-25 9 9-25 25z\" fill=\"{f}\"/><path d=\"m40 12 9 9M19 33l9 9\" fill=\"none\"/>", "tajwid": "<path d=\"M10 12h44a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H30l-10 9v-9H10a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z\" fill=\"{f}\"/><path d=\"M44 22c1 7-4 12-12 12s-12-4-12-9\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"21\" r=\"2.6\" fill=\"#2A2240\"/><path d=\"M22 24c1 3 4 4 7 4\" fill=\"none\" stroke=\"{g}\" stroke-width=\"4\"/>", "kosakata": "<rect x=\"16\" y=\"7\" width=\"38\" height=\"28\" rx=\"6\" fill=\"{f}\"/><rect x=\"10\" y=\"15\" width=\"40\" height=\"30\" rx=\"6\" fill=\"#fff\"/><path d=\"M38 26c0 5-3.5 8-8.5 8S21 31 21 28\" fill=\"none\"/><circle cx=\"30\" cy=\"23\" r=\"2\" fill=\"#2A2240\"/><path d=\"M12 55h40\" fill=\"none\" stroke=\"{f}\" stroke-width=\"5\"/><path d=\"M12 55h20\" fill=\"none\" stroke=\"{g}\" stroke-width=\"5\"/>", "mic": "<path d=\"M14 24c-2 4-2 12 0 16M8 20c-3.5 7-3.5 17 0 24M50 24c2 4 2 12 0 16M56 20c3.5 7 3.5 17 0 24\" stroke=\"{f}\" fill=\"none\"/><rect x=\"24\" y=\"8\" width=\"16\" height=\"28\" rx=\"8\" fill=\"{f}\"/><path d=\"M18 30a14 14 0 0 0 28 0M32 44v9M24 54h16\" fill=\"none\"/>", "mushaf": "<path d=\"M8 15v27c9-1.5 17 0 24 4 7-4 15-5.5 24-4V15\" fill=\"{f}\"/><path d=\"M32 19c-6-4-12.5-5-19-4.5v26c6.5-.5 13 .5 19 4.5z\" fill=\"#fff\"/><path d=\"M32 19c6-4 12.5-5 19-4.5v26c-6.5-.5-13 .5-19 4.5z\" fill=\"#fff\"/><path d=\"M32 19v26\" fill=\"none\"/><path d=\"M17 23c4 0 7 .6 10 2M17 29c4 0 7 .6 10 2M47 23c-4 0-7 .6-10 2M47 29c-4 0-7 .6-10 2\" fill=\"none\" stroke-width=\"1.8\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke=\"{g}\" stroke-width=\"3.4\"/><path d=\"M14 47l36 12M50 47L14 59\" fill=\"none\" stroke-width=\"1.4\" opacity=\".5\"/>", "list": "<path d=\"M8 18h26M8 32h26M8 46h26\" fill=\"none\" stroke-width=\"3.2\"/><path d=\"M52 13.5c.5 3 .4 6-.5 9M47.4 28.2c.9 2 2.8 2.5 4.2 1.3 1-.9 1.4-2 2.2-2M48 28.8c.8 2.6.9 5.2.4 7.8M46.4 42.4c.7 1.9 2 2.2 2.8 1 .5-.7.7-1.4 1.2-1.4s.7 1.4 1.5 1.6c.9.2 1.4-.7 2.1-1.9M46.9 43c.8 2.6.9 5.2.4 7.8\" fill=\"none\" stroke-width=\"2.6\"/>", "game": "<path d=\"M19 16h26c7.5 0 11.5 5 12.6 12.5l2.2 15c.9 6.5-6.6 9.6-10.6 4.8L43 41H21l-6.2 7.3c-4 4.8-11.5 1.7-10.6-4.8l2.2-15C7.5 21 11.5 16 19 16z\" fill=\"{f}\"/><path d=\"M20 24v12M14 30h12\" fill=\"none\" stroke-width=\"3\"/><circle cx=\"44\" cy=\"25\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"50\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"38\" cy=\"31\" r=\"2.6\" fill=\"{K}\"/><circle cx=\"44\" cy=\"37\" r=\"2.6\" fill=\"{K}\"/>", "kata": "<rect x=\"9\" y=\"10\" width=\"46\" height=\"22\" rx=\"7\" fill=\"#fff\"/><path d=\"M19 15v12M15.5 15h7M15.5 27h7\" fill=\"none\"/><path d=\"M29 18h18M29 24h12\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/><rect x=\"9\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"{f}\"/><rect x=\"34\" y=\"38\" width=\"21\" height=\"16\" rx=\"6\" fill=\"#fff\"/><path d=\"M15 46l3 3 6-6\" fill=\"none\" stroke-width=\"2.8\"/><path d=\"M40 46h9\" fill=\"none\" stroke-width=\"2.2\" opacity=\".5\"/>", "tuhfah": "<path d=\"M12 44h40v7H14a2 2 0 0 1-2-2z\" fill=\"{g}\"/><path d=\"M15 51h37v6H17a2 2 0 0 1-2-2z\" fill=\"{f}\"/><path d=\"M32 16c-6-3.5-13-4.5-20-3.5v26c7-1 14 0 20 3.5z\" fill=\"#fff\"/><path d=\"M32 16c6-3.5 13-4.5 20-3.5v26c-7-1-14 0-20 3.5z\" fill=\"#fff\"/><path d=\"M32 16v26\" fill=\"none\"/><path d=\"M17 20c4.5 0 7.5.5 10.5 1.8M17 26c4.5 0 7.5.5 10.5 1.8M17 32c3 0 5.5.3 8 1M47 20c-4.5 0-7.5.5-10.5 1.8M47 26c-4.5 0-7.5.5-10.5 1.8M47 32c-3 0-5.5.3-8 1\" fill=\"none\" stroke-width=\"1.8\" stroke=\"{f}\"/><path d=\"M44 12v9l2.5-2 2.5 2v-9.6\" fill=\"{f}\" stroke-width=\"1.6\"/>", "pagi": "<path d=\"M20 34a12 12 0 0 1 24 0z\" fill=\"{f}\"/><path d=\"M32 10v5M16 17l3 3M48 17l-3 3M10 29h5M49 29h5M8 34h48\" fill=\"none\"/><path d=\"M14 40c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 46v7M29 54h6\" fill=\"none\"/>", "petang": "<path d=\"M38 8a16 16 0 1 0 12 26A13 13 0 0 1 38 8z\" fill=\"{f}\"/><path d=\"M49 9l1.6 3.4 3.6.4-2.7 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.5 3.6-.4z\" fill=\"#fff\" stroke-width=\"1.8\"/><path d=\"M14 42c4 6 32 6 36 0\" fill=\"none\" stroke-dasharray=\"1 4.2\" stroke-width=\"3.6\"/><path d=\"M32 48v6M29 55h6\" fill=\"none\"/>", "kiblat": "<circle cx=\"32\" cy=\"34\" r=\"20\" fill=\"{f}\"/><path d=\"M28 14v-3h8v3M30 11c0-3 4-3 4 0\" fill=\"none\"/><path d=\"M24 46V36c0-5 8-7 8-11 0 4 8 6 8 11v10z\" fill=\"#fff\" opacity=\".55\" stroke=\"none\"/><path d=\"M38 26l-4 12-8 4 4-12z\" fill=\"#fff\"/><circle cx=\"32\" cy=\"34\" r=\"1.8\" fill=\"{K}\"/>", "koleksi": "<path d=\"M26 12h20a3 3 0 0 1 3 3v34l-9-6\" fill=\"{f}\"/><path d=\"M16 18h20a3 3 0 0 1 3 3v33l-13-9-13 9V21a3 3 0 0 1 3-3z\" fill=\"#fff\"/><path d=\"M20 28h12\" fill=\"none\" stroke=\"{f}\"/>", "atur": "<path d=\"M29 8h6l1.4 6.2 4.6 2 5.4-3.4 4.2 4.2-3.4 5.4 2 4.6L56 29v6l-6.2 1.4-2 4.6 3.4 5.4-4.2 4.2-5.4-3.4-4.6 2L35 56h-6l-1.4-6.2-4.6-2-5.4 3.4-4.2-4.2 3.4-5.4-2-4.6L8 35v-6l6.2-1.4 2-4.6-3.4-5.4 4.2-4.2 5.4 3.4 4.6-2z\" fill=\"{f}\"/><circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"#fff\"/>"};
   function pic(name, f, g, size) { size = size || 56; return '<svg class="pic" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" fill="none" stroke="#2A2240" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PIC[name].replace(/\{f\}/g, f).replace(/\{g\}/g, g || f).replace(/\{K\}/g, '#2A2240') + '</svg>'; }
   /* [tujuan, label, ikon, latar, isian, isian kedua, warna label] */
   function moreItems() {
@@ -612,6 +633,8 @@
       ['#/surah', 'Daftar surah', 'list', '#CBBDEB', '#B9A8E3', '', '#2A2240'],
       ['#/game', 'Game', 'game', '#E3ECE1', '#A9BFA8', '', '#3F5F45'],
       ['#/pilihkata', 'Pilih kata', 'kata', '#FBE9E2', '#EEC3B4', '', '#8C4A52'],
+      ['#/iqro', 'Belajar Membaca', 'iqro', '#FBF0E6', '#F2C96B', '#B4486A', '#6B4F12'],
+      ['#/tulis', 'Latih Menulis', 'tulis', '#F6E3E2', '#E8B4B8', '#8C4A52', '#8C4A52'],
       ['#/kelas', 'Kelas Tajwid', 'tajwid', '#EEE8FA', '#CBBDEB', '#D9A0A4', '#54409F'],
       ['#/kata', 'Kata Al-Qur\'an', 'kosakata', '#E3ECE1', '#A9BFA8', '#3F5F45', '#3F5F45'],
       ['#/tuhfah', 'Tuhfah', 'tuhfah', '#FBF6EE', '#CFAE62', '#E8D3A8', '#6B4F12'],
@@ -643,11 +666,16 @@
         '<a class="hmini" href="#/hal/' + (st.lastPage || 1) + '">' + ic('book', 26, '#54409F') + '<b>Mushaf</b><span>Lanjut halaman ' + (st.lastPage || 1) + '</span></a>' +
         '<button class="hmini sage" data-act="more">' + ic('grid', 26, '#3F5F45') + '<b>Lainnya</b><span>Game, kiblat, dzikir</span></button>' +
       '</nav>' +
+      '<section class="pad rise d3">' + streakCard() + '</section>' +
       '<section class="pad rise d3">' + misiCard() + '</section>' +
       (function () { var sm = window.FaMaBelajar ? window.FaMaBelajar.summary(st) : { kelas: '', kata: '' };
+        var iq = window.FaMaIqro ? window.FaMaIqro.summary(st) : { text: '', tulis: 0 };
         return '<div class="pad hsec rise d4"><h2>Belajar</h2></div><nav class="pad hbel rise d4" aria-label="Belajar">' +
+          '<a class="hbl" href="#/iqro" style="--hc:#FBF0E6;--hb:#EBD7BE">' + pic('iqro', '#F2C96B', '#B4486A', 44) + '<b>Belajar Membaca</b><span>' + esc(iq.text) + '</span></a>' +
+          '<a class="hbl" href="#/tulis" style="--hc:#F6E3E2;--hb:#EBC5C7">' + pic('tulis', '#E8B4B8', '#8C4A52', 44) + '<b>Latih Menulis</b><span>' + (iq.tulis ? iq.tulis + ' dari 28 huruf' : 'Lihat, jiplak, lalu tulis huruf') + '</span></a>' +
           '<a class="hbl" href="#/kelas" style="--hc:#EEE8FA;--hb:#D9CFF2">' + pic('tajwid', '#CBBDEB', '#D9A0A4', 44) + '<b>Kelas Tajwid</b><span>' + esc(sm.kelas) + '</span></a>' +
-          '<a class="hbl" href="#/kata" style="--hc:#E3ECE1;--hb:#C9D9C6">' + pic('kosakata', '#A9BFA8', '#3F5F45', 44) + '<b>Kata Al-Qur\'an</b><span>' + esc(sm.kata) + '</span></a></nav>'; })() +
+          '<a class="hbl" href="#/kata" style="--hc:#E3ECE1;--hb:#C9D9C6">' + pic('kosakata', '#A9BFA8', '#3F5F45', 44) + '<b>Kata Al-Qur\'an</b><span>' + esc(sm.kata) + '</span></a></nav>' +
+          '<section class="pad rise d4"><a class="hgames" href="#/game"><span class="hgic">' + ic('game', 26, '#fff') + '</span><span style="flex:1;min-width:0"><b>Games</b><span>Balon Huruf, Pasang Huruf, dan permainan ayat</span></span><span class="hgar ar" aria-hidden="true">بَ تَ</span></a></section>'; })() +
       '<div class="pad hsec rise d4"><h2>Untuk kamu hari ini</h2></div>' +
       '<div class="pad hlist rise d4">' + prayerCard() + dzikirCards() + '</div>' +
       '</div>' + nav('#/'));
@@ -1995,7 +2023,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.0';
+  var APPV = '5.6';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2181,12 +2209,23 @@
       { ok: gOk, icon: 'puzzle', c: ['#FBF0E6', '#6B4F12'], t: 'Tantangan: ' + dg[1], sub: gOk ? 'Selesai, +3 bintang' : '10 soal, bonus 3 bintang', href: '#/game/' + dg[0] + '?harian=1' }
     ];
   }
+  /* kartu streak ngaji: hari beruntun dan 7 hari pekan ini (Senin sampai Ahad) */
+  function streakCard() {
+    var sk = streak(), d = new Date(), dow = (d.getDay() + 6) % 7, mon = new Date(d); mon.setDate(d.getDate() - dow);
+    var NM = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'AHD'], dots = '';
+    for (var i = 0; i < 7; i++) {
+      var x = new Date(mon); x.setDate(mon.getDate() + i); var k = ymd(x), on = st.days[k] !== undefined || ((st.misi || {})[k] || 0) >= 3, isT = i === dow;
+      dots += '<span class="skd' + (on ? ' on' : '') + (isT ? ' t' : '') + (i > dow ? ' f' : '') + '"><small>' + NM[i] + '</small><i>' + (on ? ic('flame', 13, '#fff') : '') + '</i></span>';
+    }
+    var todayOn = st.days[today()] !== undefined;
+    return '<div class="hstk"><div class="hstkh"><span class="hstkf' + (sk ? ' on' : '') + '">' + ic('flame', 22, sk ? '#fff' : '#B8A9A0') + '</span><div style="flex:1;min-width:0"><b>' + (sk ? sk + ' hari beruntun' : 'Streak ngaji') + '</b><span>' + (todayOn ? 'Api hari ini sudah menyala. Sampai jumpa besok!' : sk ? 'Ngaji hari ini supaya apinya tidak padam.' : 'Ngaji hari ini untuk menyalakan api pertamamu.') + '</span></div></div></div>';
+  }
   function misiCard() {
     var m = misi(), n = m.filter(function (x) { return x.ok; }).length, k = today();
     st.misi = st.misi || {}; if ((st.misi[k] || 0) !== n) { st.misi[k] = n; var ks = Object.keys(st.misi).sort(); while (ks.length > 60) delete st.misi[ks.shift()]; save(); }
     var r = 20, C = 2 * Math.PI * r, ring = '<svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="' + r + '" fill="none" stroke="#EEE8FA" stroke-width="6"/><circle cx="27" cy="27" r="' + r + '" fill="none" stroke="#6A55C2" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (C * n / 5).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-family="Lexend" font-weight="800" font-size="15" fill="#2A2240">' + n + '/5</text></svg>';
     var sk = streak();
-    return '<div class="hmisi"><div class="row" style="gap:12px">' + ring + '<div style="flex:1;min-width:0"><b style="font-size:16px">Misi hari ini</b><div class="muted" style="font-size:12.5px">' + (n === 5 ? 'Masya Allah, semua misi selesai!' : n ? 'Tinggal ' + (5 - n) + ' misi lagi' : 'Ayo mulai dari yang paling mudah') + '</div></div>' + (sk ? '<span class="hstreak" title="Hari beruntun">' + ic('flame', 16, '#C2410C') + '<b>' + sk + '</b></span>' : '') + '</div>' +
+    return '<div class="hmisi"><div class="row" style="gap:12px">' + ring + '<div style="flex:1;min-width:0"><b style="font-size:16px">Misi hari ini</b><div class="muted" style="font-size:12.5px">' + (n === 5 ? 'Masya Allah, semua misi selesai!' : n ? 'Tinggal ' + (5 - n) + ' misi lagi' : 'Ayo mulai dari yang paling mudah') + '</div></div>' + '' + '</div>' +
       '<ul class="mlist">' + m.map(function (x) { return '<li><a class="mrow' + (x.ok ? ' ok' : '') + '" href="' + x.href + '"><span class="mic" style="background:' + x.c[0] + '">' + ic(x.icon, 19, x.c[1]) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.t) + '</b><span>' + esc(x.sub) + '</span></span><span class="mck" aria-label="' + (x.ok ? 'selesai' : 'belum') + '">' + (x.ok ? ic('check', 15, '#fff') : '') + '</span></a></li>'; }).join('') + '</ul>' + week() + '</div>';
   }
   function halaman(p) {
@@ -2569,22 +2608,34 @@
   function gameMenu() {
     if (st.gscope === 'all') { st.gscope = 'juz'; st.gjuz = JUZ_START.map(function (x, i) { return i + 1; }); save(); }
     var mine = myScope(), scope = st.gscope === 'mine' && mine ? 'mine' : 'juz';
-    var dg = dailyGame(), dDone = st.daily && st.daily.day === today();
-    var played = GAMES.filter(function (g) { return gStat(g[0]).played; });
+    var dg = dailyGame(), dDone = st.daily && st.daily.day === today(), B = st.gbest || {}, KB = (st.kelas || {}).best || {}, WB = (st.kata || {}).best || {};
+    /* kartu permainan: tanda jenis, rekor, judul, keterangan, tombol, dan gambar */
+    function card(o) {
+      return '<a class="gbig" href="' + o.href + '" style="--gc:' + o.bg + ';--gk:' + o.k + '"><span class="gbt"><span class="gbrow"><span class="gbtag">' + o.tag + '</span>' + (o.best ? '<span class="gbbest">' + ic('star', 12, '#B7862A', true) + o.best + '</span>' : '') + '</span>' +
+        '<b>' + o.t + '</b><span class="gbs">' + o.s + '</span><span class="gbbtn">' + ic('play', 13, '#fff', true) + 'Main sekarang</span></span><span class="gbart" aria-hidden="true">' + o.art + '</span></a>';
+    }
+    function tiles(a, b) { return '<span class="gbtile t1 ar">' + a + '</span><span class="gbtile t2 ar">' + b + '</span>'; }
+    var huruf = [
+      card({ href: '#/balon', tag: 'Huruf', t: 'Balon Huruf', s: 'Dengar bunyinya, pecahkan balon yang tepat', best: B.balon ? 'Terbaik ' + B.balon : '', bg: '#EAF3FB', k: '#2F6FA8', art: '<span class="gbbal b1 ar">زَ</span><span class="gbbal b2 ar">بَ</span><span class="gbbal b3 ar">تَ</span>' }),
+      card({ href: '#/pasang', tag: 'Huruf', t: 'Pasang Huruf', s: 'Balik kartu, pasangkan huruf dengan bacaannya', best: B.pasang ? 'Terbaik ' + B.pasang + ' langkah' : '', bg: '#FBF0E6', k: '#9A5B1E', art: tiles('قَ', 'Qo') })
+    ];
+    var ayat = GAMES.map(function (g) {
+      var sg = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : g[0] === 'rangkai' ? '#/rangkai' : '#/game/' + g[0];
+      var best = g[0] === 'rangkai' ? (sg.played ? sg.played + ' level' : '') : g[0] === 'pilihkata' ? (sg.played ? sg.played + ' ayat' : '') : (sg.played ? 'Terbaik ' + sg.best + '/10' : '');
+      return card({ href: href, tag: 'Ayat', t: g[1], s: g[2], best: best, bg: g[5], k: g[6], art: char(g[3], g[4], 112, '') });
+    });
+    var lain = [
+      card({ href: '#/kelas/arena', tag: 'Tajwid', t: 'Arena Tajwid', s: '7 permainan hukum bacaan, makhraj, dan sifat', best: KB.warnai ? 'Terbaik ' + KB.warnai : '', bg: '#EEE8FA', k: '#54409F', art: tiles('نْ', 'مْ') }),
+      card({ href: '#/kelas/main/duel', tag: 'Tajwid', t: 'Duel Kilat', s: '60 detik, sendiri atau berdua di satu HP', best: KB.duel ? 'Terbaik ' + KB.duel : '', bg: '#FCEEF0', k: '#B4486A', art: tiles('قْ', 'بْ') }),
+      card({ href: '#/kata/main', tag: 'Kata', t: 'Main Kata Al-Qur\'an', s: 'Pasangkan, kilat 60 detik, dengar dan pilih', best: WB.kilat ? 'Terbaik ' + WB.kilat : '', bg: '#E3ECE1', k: '#3F5F45', art: tiles('رَبّ', 'Tuhan') })
+    ];
     view('<div class="screen ghub" style="padding-bottom:110px">' +
-      '<header class="ghead"><a class="gback" href="#/setor" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Halo' + (st.name ? ', ' + esc(st.name) : '') + '!</div><h1>Mau main apa hari ini?</h1></div>' + starPill(st.stars) + '</header>' +
+      '<header class="ghead"><a class="gback" href="#/" aria-label="Kembali">' + ic('back', 22, '#54409F') + '</a><div style="flex:1;min-width:0"><div class="ghi">Asah kemampuan' + (st.name ? ', ' + esc(st.name) : '') + '</div><h1>Games</h1></div>' + starPill(st.stars) + '</header>' +
       '<section class="pad"><a class="gdaily" href="#/game/' + dg[0] + '?harian=1"><div class="gdtxt"><span class="gtag">' + (dDone ? ic('check', 13, '#fff') + 'Selesai hari ini' : 'Tantangan hari ini') + '</span><b>' + dg[1] + '</b><span>10 soal dari ' + (scope === 'mine' ? 'hafalanmu' : juzLabel()) + '. Selesaikan untuk bonus 3 bintang.</span><span class="gbtn">' + (dDone ? 'Main lagi' : 'Mulai') + '</span></div><div class="gdchar">' + char('fa', 'sorak', 168, 'Fa bersorak') + '</div></a></section>' +
-      '<div class="pad"><div class="gsec">Ayat diambil dari</div><button class="jzpick" data-act="juz" aria-haspopup="dialog"><span class="jzic">' + pic('list', '#B9A8E3', '', 34) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + juzLabel() + '</b><span>Ketuk untuk memilih juz</span></span><span style="display:flex;transform:rotate(180deg)">' + ic('back', 20, '#54409F') + '</span></button></div>' +
-      '<div class="pad"><div class="gsec">Pilih permainan</div><div class="gcards">' + GAMES.map(function (g) {
-        var s = gStat(g[0]), href = g[0] === 'pilihkata' ? '#/pilihkata' : g[0] === 'rangkai' ? '#/rangkai' : '#/game/' + g[0];
-        return '<a class="gcard" href="' + href + '" style="--gc:' + g[5] + ';--gk:' + g[6] + '"><span class="gcart">' + char(g[3], g[4], 118, '') + '</span><b>' + g[1] + '</b><span class="gcs">' + g[2] + '</span>' +
-          (g[0] === 'rangkai' ? '<span class="gcm">' + (s.played ? s.played + ' level selesai' : 'Baru!') + '</span>' : g[0] === 'pilihkata' ? '<span class="gcm">' + (s.played ? s.played + ' ayat disusun' : 'Belum dimainkan') + '</span>' : '<span class="gcbar"><i style="width:' + (s.best * 10) + '%"></i></span><span class="gcm">' + (s.played ? 'Terbaik ' + s.best + '/10' : 'Belum dimainkan') + '</span>') + '</a>';
-      }).join('') + '</div></div>' +
-      (played.length ? '<div class="pad"><div class="gsec">Rekor kamu</div><div class="grec">' + played.map(function (g) {
-        var s = gStat(g[0]), isRk = g[0] === 'rangkai', isPk = g[0] === 'pilihkata' || isRk, pct = isPk ? Math.min(1, s.played / 50) : s.best / 10;
-        return '<a class="grow" href="' + (isRk ? '#/rangkai' : isPk ? '#/pilihkata' : '#/game/' + g[0]) + '"><span class="grav" style="background:' + g[5] + '">' + char(g[3], g[4], 46, '') + '</span><span style="flex:1;min-width:0"><b>' + g[1] + '</b><span>' + s.played + (isRk ? ' level selesai' : isPk ? ' ayat disusun' : 'x dimainkan') + '</span></span><span class="grr">' + gRing(pct, 46, g[6]) + '<i>' + (isPk ? s.played : s.best * 10 + '%') + '</i></span></a>';
-      }).join('') + '</div></div>' : '') +
-      '</div>' + nav('#/setor'));
+      '<div class="pad"><div class="gsec">Permainan huruf</div><div class="gbigs">' + huruf.join('') + '</div></div>' +
+      '<div class="pad"><div class="gsec">Permainan ayat</div><button class="jzpick" data-act="juz" aria-haspopup="dialog"><span class="jzic">' + pic('list', '#B9A8E3', '', 34) + '</span><span style="flex:1;min-width:0;text-align:left"><b>' + juzLabel() + '</b><span>Ayat diambil dari sini. Ketuk untuk memilih juz</span></span><span style="display:flex;transform:rotate(180deg)">' + ic('back', 20, '#54409F') + '</span></button><div class="gbigs" style="margin-top:12px">' + ayat.join('') + '</div></div>' +
+      '<div class="pad"><div class="gsec">Tajwid dan kata</div><div class="gbigs">' + lain.join('') + '</div></div>' +
+      '</div>' + nav('#/'));
     $app.querySelector('[data-act="juz"]').addEventListener('click', juzSheet);
   }
   /* awal tiap juz: [surah, ayat] (mushaf Madinah) */
@@ -3115,7 +3166,7 @@
   /* alat bantu untuk modul belajar.js (Kelas Tajwid dan Kata Al-Qur'an) */
   window.FAMA = { st: function () { return st; }, save: save, view: view, ic: ic, topbar: topbar, nav: nav, loadingView: loadingView, errorView: errorView, FX: FX, toast: toast,
     getJSON: getJSON, getSurah: getSurah, getQC: getQC, starPill: starPill, confetti: confetti, openSheet: openSheet, closeSheet: closeSheet, char: char, app: $app,
-    soundBtn: soundBtn, audioUrl: audioUrl, on: function (t, f) { bridgeOn[t] = f; } };
+    soundBtn: soundBtn, audioUrl: audioUrl, on: function (t, f) { bridgeOn[t] = f; }, gSheet: gSheet, pic: pic, sayAr: sayAr, ttsStop: ttsStop, today: today, markDay: markDay };
   window.FaMaBridge = { event: function (type, payload) { if (type === 'location-auto') { locAutoGot(payload); return; } if (type === 'tts') { var c = ttsCb; ttsCb = null; if (c) c(payload); return; } if (bridgeOn[type]) bridgeOn[type](payload); } };
   /* ketuk notifikasi: langsung ke halaman yang dimaksud */
   window.FaMaGo = function (r) {

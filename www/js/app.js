@@ -660,6 +660,7 @@
     var dueCard = dueN ? '<a class="card row" href="#/koleksi" style="color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
     view('<div class="screen hhome">' +
       '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (notifUnread() ? ', ' + notifUnread() + ' belum dibaca' : '') + '">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + (notifUnread() ? '<i class="hbdot">' + Math.min(9, notifUnread()) + '</i>' : '') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
+      '<div class="hcols"><div class="hcol">' +
       '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + duoOr('home', 168, char('fa', 'salam', 170, 'Fa melambaikan tangan')) + '</div></div></section>' +
       '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
         '<a class="hset" href="#/setor"><span class="hsic">' + ic('mic', 28, '#2A2240') + '</span><span class="hstx"><b>Setor suara</b><span>' + 'Pilih surah, lalu baca hafalanmu. Ma ikut mendengarkan.' + '</span>' + WAVE_MINI + '</span><span class="hsch">' + char('ma', 'telunjuk', 150, '') + '</span></a>' +
@@ -668,6 +669,7 @@
       '</nav>' +
       '<section class="pad rise d3">' + streakCard() + '</section>' +
       '<section class="pad rise d3">' + misiCard() + '</section>' +
+      '</div><div class="hcol">' +
       (function () { var sm = window.FaMaBelajar ? window.FaMaBelajar.summary(st) : { kelas: '', kata: '' };
         var iq = window.FaMaIqro ? window.FaMaIqro.summary(st) : { text: '', tulis: 0 };
         return '<div class="pad hsec rise d4"><h2>Belajar</h2></div><nav class="pad hbel rise d4" aria-label="Belajar">' +
@@ -678,7 +680,7 @@
           '<section class="pad rise d4"><a class="hgames" href="#/game"><span class="hgic">' + ic('game', 26, '#fff') + '</span><span style="flex:1;min-width:0"><b>Games</b><span>Balon Huruf, Pasang Huruf, dan permainan ayat</span></span><span class="hgar ar" aria-hidden="true">بَ تَ</span></a></section>'; })() +
       '<div class="pad hsec rise d4"><h2>Untuk kamu hari ini</h2></div>' +
       '<div class="pad hlist rise d4">' + prayerCard() + dzikirCards() + '</div>' +
-      '</div>' + nav('#/'));
+      '</div></div></div>' + nav('#/'));
     $app.querySelector('[data-act="more"]').addEventListener('click', moreSheet);
     homeAyah(); pushWidget();
   }
@@ -1435,7 +1437,7 @@
     }).catch(function () { updUI('Belum bisa memeriksa. Pastikan HP tersambung ke internet.', 'Coba lagi', 'warn'); UPD.stage = null; });
   }
   function atur() {
-    view('<div class="screen"><div class="onbv sm"><video id="aturv" src="img/fama-intro.mp4" poster="img/fama-intro.jpg" muted playsinline preload="auto" width="1280" height="720" aria-label="Fa dan Ma membaca Al-Qur\'an"></video></div>' +
+    view('<div class="screen sform"><div class="onbv sm"><video id="aturv" src="img/fama-intro.mp4" poster="img/fama-intro.jpg" muted playsinline preload="auto" width="1280" height="720" aria-label="Fa dan Ma membaca Al-Qur\'an"></video></div>' +
       '<div class="atit"><h1>Pengaturan</h1><p>Atur FaMa sesuai kebutuhanmu</p></div><div class="pad" style="display:flex;flex-direction:column;gap:16px">' +
       '<div><label class="lbl" for="nm">Nama panggilan</label><input id="nm" type="text" maxlength="20" value="' + esc(st.name) + '" placeholder="Nama panggilanmu"></div>' +
       '<div><label class="lbl" for="tg">Target setor per hari</label><p class="muted" style="font-size:12px;margin:-2px 0 8px">Jumlah ayat lancar saat Setor suara. Dipakai di Misi hari ini dan widget.</p><select id="tg">' + [3, 5, 7, 10, 15].map(function (v) { return '<option value="' + v + '"' + (v === st.target ? ' selected' : '') + '>' + v + ' ayat</option>'; }).join('') + '</select></div>' +
@@ -2023,7 +2025,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.6';
+  var APPV = '5.7';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2031,7 +2033,7 @@
     var native = !!(window.FaMaNative && window.FaMaNative.scheduleAdzan);
     var cityOpts = '<option value="">Pilih kota terdekat</option>' + CITIES.map(function (c, i) { return '<option value="' + i + '">' + c[0] + '</option>'; }).join('');
     if (!st.loc) {
-      view('<div class="screen"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800">Ibadah</h1></header><div class="pad" style="display:flex;flex-direction:column;gap:14px">' +
+      view('<div class="screen sform"><header class="topbar" style="padding-left:20px"><h1 style="font-size:24px;font-weight:800">Ibadah</h1></header><div class="pad" style="display:flex;flex-direction:column;gap:14px">' +
         '<div class="card" style="text-align:center"><div style="display:flex;justify-content:center">' + duoOr('ibadah2', 170, char('ma', 'berdiri', 170, 'Ma')) + '</div><h2 style="font-size:18px;margin-top:10px">Jadwal sholat dan arah kiblat</h2><p class="muted" style="font-size:14px;line-height:1.5;margin:6px 0 14px">FaMa butuh lokasimu untuk menghitung waktu sholat dan arah kiblat. Lokasi hanya disimpan di HP ini.</p><button class="btn ink block" data-act="loc">' + ic('pin', 20, '#F7F2EC') + 'Pakai lokasi saya</button></div>' +
         '<div><label class="lbl" for="city">Atau pilih kota</label><select id="city">' + cityOpts + '</select></div><p id="locmsg" class="muted" role="status" style="font-size:13px;margin:0"></p></div></div>' + nav('#/ibadah'));
       bindLoc();

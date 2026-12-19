@@ -353,7 +353,7 @@
     var step = 0, STEP = ['Lihat bentuk', 'Jiplak bayangan', 'Tulis mandiri'];
     var fontReady = document.fonts && document.fonts.load ? document.fonts.load('200px "KFGQPC Hafs"', T[0]) : Promise.resolve();
     function draw() {
-      F.view('<div class="screen full kq">' + '<header class="gqtop kgtop"><a class="gback" href="#/tulis" aria-label="Keluar">' + ic('close', 20, '#54409F') + '</a><div class="kgmid"><div class="iqlv">' + NAMA[T[0]] + ' · Langkah ' + (step + 1) + ' dari 3: ' + STEP[step] + '</div><div class="twsteps">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= step ? 'on' : '') + '"></i>'; }).join('') + '</div></div>' + F.starPill(st.stars) + '</header>' +
+      F.view('<div class="screen full kq twq">' + '<header class="gqtop kgtop"><a class="gback" href="#/tulis" aria-label="Keluar">' + ic('close', 20, '#54409F') + '</a><div class="kgmid"><div class="iqlv">' + NAMA[T[0]] + ' · Langkah ' + (step + 1) + ' dari 3: ' + STEP[step] + '</div><div class="twsteps">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= step ? 'on' : '') + '"></i>'; }).join('') + '</div></div>' + F.starPill(st.stars) + '</header>' +
         '<section class="pad"><div class="twpad"><canvas id="twc" aria-label="Kanvas menulis huruf ' + NAMA[T[0]] + '"></canvas>' +
         (step === 2 ? '<button class="twpeek" data-peek>Intip</button>' : step === 1 ? '<span class="twpeek ro">Mulai dari kanan</span>' : '') + '<button class="twsay" data-say aria-label="Dengar nama huruf">' + ic('vol', 18, '#54409F') + '</button></div>' +
         '<p class="twmsg" role="status" aria-live="polite">' + esc(step === 0 ? T[3] : step === 1 ? 'Jiplak bayangan huruf ' + NAMA[T[0]] + ' dengan jarimu.' : 'Tulis huruf ' + NAMA[T[0]] + ' tanpa bayangan.') + '</p>' +

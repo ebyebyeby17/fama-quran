@@ -69,6 +69,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        /* tablet boleh diputar (tampilan lanskap); HP tetap tegak agar tombol dan teks tetap lega */
+        setRequestedOrientation(getResources().getConfiguration().smallestScreenWidthDp >= 600
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.parseColor("#CBBDEB"));
         setContentView(web);

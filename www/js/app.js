@@ -348,6 +348,23 @@
     }
     done('na');
   }
+  /* petunjuk saat pengenal suara belum siap: tidak ada layanannya, atau belum mendukung bahasa Arab */
+  function voiceHelp(kind) {
+    var N = window.FaMaNative || {}, svc = '';
+    try { svc = N.voiceService ? N.voiceService() : ''; } catch (e) { svc = ''; }
+    var g = /google/i.test(svc), name = !svc ? '' : g ? 'Google' : /samsung|bixby/i.test(svc) ? 'Samsung' : /huawei|hms/i.test(svc) ? 'Huawei' : /xiaomi|miui/i.test(svc) ? 'Xiaomi' : svc.split('/')[0];
+    var steps = [
+      ['Pasang atau perbarui aplikasi Google', 'Pengenal suara yang dipakai FaMa ada di aplikasi Google.', N.openStore ? '<button class="btn soft ksm" data-vh="store">Buka Play Store</button>' : ''],
+      ['Pilih Google sebagai input suara', name && !g ? 'Sekarang perangkat memakai pengenal suara ' + esc(name) + ', yang belum mendukung bahasa Arab.' : 'Di pengaturan, bagian input suara atau pengenalan ucapan, pilih Google.', N.openVoiceSettings ? '<button class="btn soft ksm" data-vh="set">Buka pengaturan</button>' : ''],
+      ['Tambahkan bahasa Arab', 'Buka aplikasi Google, ketuk foto profil, lalu Setelan, Suara (Voice), Bahasa. Centang Arab (Arab Saudi). Supaya bisa tanpa internet, unduh juga Arab di Pengenalan ucapan offline.', ''],
+      ['Sambungkan internet, lalu coba lagi', 'Tutup FaMa sebentar, buka lagi, lalu ketuk mikrofon.', '']
+    ];
+    openSheet('<div class="vhelp"><h3>' + (kind === 'layanan' ? 'Pengenal suara belum terpasang' : 'Bahasa Arab belum tersedia untuk input suara') + '</h3><p class="muted">FaMa butuh pengenal suara Google dengan bahasa Arab untuk mendengar bacaanmu. Ikuti langkah ini sekali saja.</p>' +
+      '<ol class="vhl">' + steps.map(function (x, i) { return '<li><span class="vhn">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p>' + x[2] + '</div></li>'; }).join('') + '</ol>' +
+      '<button class="btn pur block" data-close>Mengerti</button></div>');
+    var st2 = document.querySelector('[data-vh="store"]'); if (st2) st2.addEventListener('click', function () { N.openStore('com.google.android.googlequicksearchbox'); });
+    var se = document.querySelector('[data-vh="set"]'); if (se) se.addEventListener('click', function () { N.openVoiceSettings(); });
+  }
   /* hari ini dihitung hari mengaji (untuk streak), walau belum ada ayat lancar */
   function markDay() { if (st.days[today()] === undefined) { st.days[today()] = 0; save(); } }
   function ttsStop() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* abaikan */ } ttsCb = null; try { if (window.FaMaNative && window.FaMaNative.stopSpeak) window.FaMaNative.stopSpeak(); } catch (e) { /* abaikan */ } }
@@ -1257,6 +1274,7 @@
       error: function (kind) {
         if (!sess) return;
         var m = { izin: 'FaMa belum diizinkan memakai mikrofon. Izinkan di pengaturan HP, lalu coba lagi.', internet: 'Cek suara butuh internet. Sambungkan HP ke internet, lalu ketuk mikrofon lagi.', bahasa: 'Pengenal suara bahasa Arab belum tersedia di HP ini. Buka aplikasi Google, lalu tambahkan bahasa Arab untuk input suara.' }[kind];
+        if (kind === 'bahasa' || kind === 'layanan') { m = kind === 'layanan' ? 'Pengenal suara belum terpasang di perangkat ini.' : 'Pengenal suara belum mendukung bahasa Arab.'; voiceHelp(kind); }
         if (!m && kind === 'lain') m = 'Pengenal suara sedang bermasalah. Ketuk mikrofon untuk mencoba lagi.';
         if (m) { sess.listening = false; S.stop(); drawSetor(); document.getElementById('bub').textContent = m; }
       },
@@ -1484,7 +1502,7 @@
       S.start({
         partial: function (t) { out.textContent = (fin + ' ' + (t[0] || '')).trim(); },
         final: function (t) { fin = (fin + ' ' + (t[0] || '')).trim(); out.textContent = fin; },
-        error: function (k) { testing = false; b.lastChild.textContent = 'Mulai tes'; toast({ izin: 'Mikrofon belum diizinkan.', internet: 'Butuh internet.', bahasa: 'Bahasa Arab belum tersedia untuk input suara.' }[k] || 'Pengenal suara bermasalah.'); },
+        error: function (k) { testing = false; b.lastChild.textContent = 'Mulai tes'; if (k === 'bahasa' || k === 'layanan') { voiceHelp(k); return; } toast({ izin: 'Mikrofon belum diizinkan.', internet: 'Butuh internet.' }[k] || 'Pengenal suara bermasalah.'); },
         end: function () { testing = false; b.lastChild.textContent = 'Mulai tes'; }
       });
     });
@@ -2025,7 +2043,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.7';
+  var APPV = '5.8';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
@@ -2828,7 +2846,7 @@
             rms: function (v) { var l = document.getElementById('vlvl'); if (l) l.style.transform = 'scale(' + (1 + Math.max(0, Math.min(10, v)) * 0.06).toFixed(2) + ')'; },
             error: function (kind) {
               var m = { izin: 'FaMa belum diizinkan memakai mikrofon. Izinkan di pengaturan HP.', internet: 'Pengenal suara butuh internet. Sambungkan HP ke internet.', bahasa: 'Tambahkan bahasa Arab untuk input suara di aplikasi Google.' }[kind] || 'Pengenal suara bermasalah. Ketuk mikrofon lagi.';
-              stopMic(); $hd.textContent = m;
+              stopMic(); $hd.textContent = m; if (kind === 'bahasa' || kind === 'layanan') voiceHelp(kind);
             },
             end: function () { if (listening && !done) stopMic(); }
           });

@@ -284,6 +284,34 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Buka pengaturan input suara perangkat (memilih atau mengatur pengenal suara). */
+        @JavascriptInterface
+        public void openVoiceSettings() {
+            runOnUiThread(() -> {
+                String[] acts = {"android.settings.VOICE_INPUT_SETTINGS", android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, android.provider.Settings.ACTION_SETTINGS};
+                for (String a : acts) { try { startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { } }
+            });
+        }
+
+        /** Buka halaman aplikasi Google di Play Store (pengenal suara dan suara bahasa Arab). Hanya paket yang diizinkan. */
+        @JavascriptInterface
+        public void openStore(final String pkg) {
+            if (!"com.google.android.googlequicksearchbox".equals(pkg) && !"com.google.android.tts".equals(pkg)) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+            });
+        }
+
+        /** Nama aplikasi pengenal suara bawaan perangkat (untuk petunjuk di Atur). */
+        @JavascriptInterface
+        public String voiceService() {
+            try {
+                String v = android.provider.Settings.Secure.getString(getContentResolver(), "voice_recognition_service");
+                return v == null ? "" : v;
+            } catch (Exception e) { return ""; }
+        }
+
         /** Buka tautan di browser HP (dipakai tombol Perbarui: browser yang mengunduh dan memasang). */
         @JavascriptInterface
         public void openUrl(final String url) {
@@ -440,8 +468,13 @@ public class MainActivity extends Activity {
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            send("error", "12");
+            send("error", "nosvc");
             return;
+        }
+        /* kode bahasa Arab yang terakhir berhasil di perangkat ini dicoba lebih dulu */
+        if (lang != null && lang.startsWith("ar")) {
+            if (srTry == 0) { String ok = getSharedPreferences("fama", MODE_PRIVATE).getString("srLang", null); if (ok != null) lang = ok; }
+            srLang = lang;
         }
         if (recognizer == null) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this);
@@ -630,11 +663,26 @@ public class MainActivity extends Activity {
         @Override public void onRmsChanged(float rmsdB) { long n = System.currentTimeMillis(); if (n - lastRmsAt > 40) { lastRmsAt = n; send("rms", String.valueOf(Math.round(rmsdB))); } }
         @Override public void onBufferReceived(byte[] buffer) { }
         @Override public void onEndOfSpeech() { }
-        @Override public void onError(int error) { send("error", String.valueOf(error)); }
-        @Override public void onResults(Bundle results) { send("final", all(results)); }
+        @Override public void onError(int error) {
+            /* bahasa tidak didukung: coba kode bahasa Arab lain sebelum menyerah */
+            if ((error == 12 || error == 13) && srLang != null && srLang.startsWith("ar") && srTry < AR_TAGS.length - 1) {
+                srTry++; String next = AR_TAGS[srTry]; ui.post(() -> startListening(next)); return;
+            }
+            srTry = 0;
+            send("error", String.valueOf(error));
+        }
+        @Override public void onResults(Bundle results) {
+            if (srLang != null && srLang.startsWith("ar")) getSharedPreferences("fama", MODE_PRIVATE).edit().putString("srLang", srLang).apply();
+            srTry = 0;
+            send("final", all(results));
+        }
         @Override public void onPartialResults(Bundle partialResults) { send("partial", all(partialResults)); }
         @Override public void onEvent(int eventType, Bundle params) { }
     };
+
+    private static final String[] AR_TAGS = {"ar-SA", "ar", "ar-EG", "ar-AE", "ar-JO"};
+    private volatile int srTry = 0;
+    private volatile String srLang = null;
 
     private static String all(Bundle b) {
         org.json.JSONArray arr = new org.json.JSONArray();

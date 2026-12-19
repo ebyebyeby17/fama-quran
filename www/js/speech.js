@@ -56,7 +56,7 @@
     if (c === 'no-speech' || c === 'aborted' || c === '6' || c === '7' || c === '8' || c === '11') return; // jeda atau sibuk: sambung lagi
     var kind = (c === 'not-allowed' || c === 'service-not-allowed' || c === '9') ? 'izin'
       : (c === 'network' || c === '1' || c === '2') ? 'internet'
-      : (c === 'language-not-supported' || c === '12' || c === '13') ? 'bahasa' : 'lain';
+      : (c === 'language-not-supported' || c === '12' || c === '13') ? 'bahasa' : c === 'nosvc' ? 'layanan' : 'lain';
     if (kind !== 'lain') active = false;
     emit('error', kind);
   }

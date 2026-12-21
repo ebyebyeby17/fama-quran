@@ -715,7 +715,7 @@
     homeAyah(); pushWidget();
   }
   function home() {
-    if (st.home2 || /beranda=baru/.test(location.search)) return home2();
+    return home2();
     var done = st.days[today()] || 0, due = dueList(), dueN = Object.keys(due).reduce(function (n, s) { return n + due[s].length; }, 0);
     var hr = new Date().getHours(), salam = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
     var nm = st.name || 'Sahabat FaMa', ini = esc((st.name || 'F').trim().charAt(0).toUpperCase());
@@ -2092,7 +2092,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.10';
+  var APPV = '5.11';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

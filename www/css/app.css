@@ -1260,18 +1260,81 @@ body.noscroll{overflow:hidden}
 }
 /* jarak antarkartu Beranda */
 .hstk{margin-top:14px}.hhome .hgames{margin-top:12px}.hhome .hbel+section .hgames{margin-top:12px}
-/* Beranda konsep baru */
-.h2sum{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:8px}
-.h2c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:20px;background:var(--white);border:1.5px solid var(--line);color:var(--ink);text-align:left;font:inherit;min-width:0}
-.h2c b{font-size:15px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.h2c small{font:500 11.5px 'Allo','Lexend',sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.h2c svg{display:block}
-.h2ci{width:40px;height:40px;border-radius:14px;background:#F2ECE7;display:flex;align-items:center;justify-content:center}.h2ci.fire{background:#E8743B}.h2ci.sky{background:#EAF3FB}
-.h2set{margin-top:12px;min-height:128px}
-.h2grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;margin-top:16px}
-.h2t{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit}
-.h2ti{width:100%;max-width:72px;aspect-ratio:1;border-radius:22px;display:flex;align-items:center;justify-content:center}
-.h2tl{font-size:12.5px;font-weight:700;text-align:center;line-height:1.2}
-.h2t:active .h2ti{transform:scale(.94)}
-.h2misi{margin-top:16px}.h2more{border:0;background:var(--tint);color:var(--pur2);font:700 12.5px Lexend,sans-serif;border-radius:12px;padding:8px 12px;flex:none}
-.h2ayh{margin-top:14px;padding-right:18px}.h2ayh .hhar{font-size:22px}.h2ayh .hhtr{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-@media (min-width:700px){.h2grid{grid-template-columns:repeat(8,minmax(0,1fr))}.hhome.h2 .h2grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Beranda Calm Editorial Bento (v5.11+) */
+.hhome.h2{padding-bottom:108px}
+.screen.hhome.h2 + .nav .nfab{display:none}
+.hhome.h2 .hhead{gap:10px;padding:14px 20px 6px}
+.hhome.h2 .hav{width:40px;height:40px;font-size:17px;box-shadow:0 0 0 2px var(--white),0 0 0 3.5px var(--lav)}
+.hhome.h2 .hsal{font-size:12px;line-height:1.2}
+.hhome.h2 .hhead h1{font-size:18px;letter-spacing:-.01em;line-height:1.25}
+.hhome.h2 .hbell{width:40px;height:40px;margin-right:0;background:var(--white);border:1px solid var(--line)}
+.hhome.h2 .hstars{height:40px;padding:0 13px 0 10px;border-radius:999px;font-size:14px;box-shadow:none;background:var(--pur);color:#fff}
+
+/* Pulse bar: Sholat (~70%) + Streak ringkas */
+.h2pulse{display:flex;align-items:center;margin-top:8px;background:var(--white);border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(42,34,64,.04),0 6px 18px rgba(42,34,64,.05);overflow:hidden}
+.h2p-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 12px 11px 14px;color:var(--ink)}
+.h2p-main:active,.h2p-sk:active{background:var(--tint)}
+.h2p-tx{display:flex;flex-direction:column;min-width:0}
+.h2p-tx b{font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2p-tx small{font:500 11.5px 'Allo','Lexend',sans-serif;color:var(--mute);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2p-sep{width:1px;align-self:stretch;margin:10px 0;background:var(--line);flex:none}
+.h2p-sk{flex:none;display:flex;align-items:center;gap:8px;border:0;background:none;padding:11px 14px 11px 12px;color:var(--ink);font:inherit;text-align:left}
+.h2p-skt{display:flex;flex-direction:column;line-height:1.15}
+.h2p-skt b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.h2p-skt small{font:500 11px 'Allo','Lexend',sans-serif;color:var(--mute)}
+.h2ci{width:38px;height:38px;border-radius:12px;background:#F2ECE7;display:flex;align-items:center;justify-content:center;flex:none}
+.h2ci.fire{background:#E8743B}
+.h2ci.sky{background:#EAF3FB}
+
+/* Hero CTA: Setor suara */
+.hhome.h2 .h2set{margin-top:12px;min-height:142px;padding:18px 20px;border-radius:24px;background:var(--roseT);border:1px solid #EAD1D3;box-shadow:0 1px 2px rgba(42,34,64,.04),0 6px 18px rgba(42,34,64,.05);transition:transform .16s ease}
+.hhome.h2 .h2set:active{transform:scale(.985);border-radius:24px}
+.hhome.h2 .h2set .hstx{padding-right:88px}
+.hhome.h2 .h2set .hstx b{font-size:21px;line-height:1.2;letter-spacing:-.015em;margin-top:2px}
+.hhome.h2 .h2set .hstx>span:not(.h2eyebrow):not(.h2cta){font-size:13px;color:var(--roseD);margin-top:4px;line-height:1.4}
+.h2eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--roseD);opacity:.85}
+.h2cta{display:inline-flex;align-items:center;gap:6px;margin-top:12px;height:34px;padding:0 14px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12.5px;font-weight:700;width:fit-content}
+.hhome.h2 .h2set .hsch{right:10px;bottom:-28px}
+
+/* Section header & Grid 4x2 */
+.h2sh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.h2sh h2{font-size:15px;font-weight:800;letter-spacing:-.01em;margin:0}
+.h2link{border:0;background:none;color:var(--pur2);font:700 12.5px Lexend,sans-serif;padding:6px 4px;border-radius:10px;min-height:36px}
+.h2link:active{background:var(--tint)}
+.h2grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.h2t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:18px;background:var(--white);padding:12px 4px 10px;color:var(--ink);font:inherit;box-shadow:0 1px 2px rgba(42,34,64,.03);transition:transform .14s ease}
+.h2ti{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.h2tl{font-size:11.5px;font-weight:700;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.h2t:active{transform:scale(.95)}
+
+/* Misi ringkas */
+.hhome.h2 .h2misi{margin-top:16px;background:var(--white);border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 1px 2px rgba(42,34,64,.04),0 6px 18px rgba(42,34,64,.05)}
+.h2more{border:0;background:var(--tint);color:var(--pur2);font:700 12px Lexend,sans-serif;border-radius:999px;padding:8px 12px;min-height:34px;flex:none}
+.hhome.h2 .h2misi .mlist{gap:0;margin-top:12px}
+.hhome.h2 .h2misi .mlist li + li{border-top:1px solid var(--line)}
+.hhome.h2 .h2misi .mrow{padding:10px 4px;border-radius:12px}
+.hhome.h2 .h2misi .mrow.ok .mck{color:var(--white)}
+
+/* Ayat hari ini (editorial) */
+.hhome.h2 .h2ayh{margin-top:12px;min-height:0;padding:18px 18px 16px;background:var(--white);border:1px solid var(--line);border-radius:24px;box-shadow:0 1px 2px rgba(42,34,64,.04),0 6px 18px rgba(42,34,64,.05)}
+.hhome.h2 .h2ayh .hhar{font-size:24px;line-height:1.95;margin:10px 0 6px}
+.hhome.h2 .h2ayh .hhtr{font-size:14px;font-weight:500;line-height:1.55;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.hhome.h2 .h2ayh .hhbtns{align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.hhome.h2 .h2ayh .hpill{height:36px;padding:0 14px;border-radius:999px;background:var(--tint);color:var(--pur2);box-shadow:none;font-size:12.5px}
+.hhome.h2 .h2ayh .hpill.ghost{margin-left:auto;background:transparent;color:var(--mute);padding:0 8px}
+.hhome.h2 .h2ayh .hpill.ghost.got{background:var(--sageT);color:var(--sageD);padding:0 10px}
+
+@media (max-width:360px){
+  .h2p-main{gap:8px;padding:10px 8px 10px 10px}
+  .h2p-sk{gap:6px;padding:10px 10px 10px 8px}
+  .h2ci{width:34px;height:34px;border-radius:11px}
+  .hhome.h2 .h2set .hstx{padding-right:74px}
+  .h2tl{font-size:11px}
+}
+@media (min-width:700px){
+  .h2grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .hhome.h2 .h2grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hhome.h2 .hcol:last-child #h2misi .h2misi{margin-top:8px}
+}
+.hhome.h2 .h2set .hstx>.h2cta{display:inline-flex;color:var(--cream);margin-top:14px;font-size:12.5px;line-height:1}
+.hhome.h2 .h2set .hstx>b{margin-top:0}

@@ -15,7 +15,7 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   var timers = [], raf = 0;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function stop() { timers.forEach(clearTimeout); timers = []; if (raf) cancelAnimationFrame(raf); raf = 0; if (F) F.ttsStop(); }
+  function stop() { if (RESIZE) { window.removeEventListener('resize', RESIZE); RESIZE = null; } timers.forEach(clearTimeout); timers = []; if (raf) cancelAnimationFrame(raf); raf = 0; if (F) F.ttsStop(); }
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- huruf dan cara membacanya ---------- */
@@ -354,11 +354,16 @@
     var fontReady = document.fonts && document.fonts.load ? document.fonts.load('200px "KFGQPC Hafs"', T[0]) : Promise.resolve();
     function draw() {
       F.view('<div class="screen full kq twq">' + '<header class="gqtop kgtop"><a class="gback" href="#/tulis" aria-label="Keluar">' + ic('close', 20, '#54409F') + '</a><div class="kgmid"><div class="iqlv">' + NAMA[T[0]] + ' · Langkah ' + (step + 1) + ' dari 3: ' + STEP[step] + '</div><div class="twsteps">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= step ? 'on' : '') + '"></i>'; }).join('') + '</div></div>' + F.starPill(st.stars) + '</header>' +
-        '<section class="pad"><div class="twpad"><canvas id="twc" aria-label="Kanvas menulis huruf ' + NAMA[T[0]] + '"></canvas>' +
-        (step === 2 ? '<button class="twpeek" data-peek>Intip</button>' : step === 1 ? '<span class="twpeek ro">Mulai dari kanan</span>' : '') + '<button class="twsay" data-say aria-label="Dengar nama huruf">' + ic('vol', 18, '#54409F') + '</button></div>' +
+        '<section class="pad twwrap"><div class="twpad"><canvas id="twc" aria-label="Kanvas menulis huruf ' + NAMA[T[0]] + '"></canvas>' +
+        (step === 2 ? '<button class="twpeek" data-peek>Intip</button>' : step === 1 ? '<span class="twpeek ro">Mulai dari kanan</span>' : '') + '<button class="twsay" data-say aria-label="Dengar nama huruf">' + ic('vol', 18, '#54409F') + '</button></div><div class="twside">' +
         '<p class="twmsg" role="status" aria-live="polite">' + esc(step === 0 ? T[3] : step === 1 ? 'Jiplak bayangan huruf ' + NAMA[T[0]] + ' dengan jarimu.' : 'Tulis huruf ' + NAMA[T[0]] + ' tanpa bayangan.') + '</p>' +
-        '<div class="twbtns">' + (step === 0 ? '<button class="btn soft" data-again>' + ic('repeat', 16, '#54409F') + 'Ulangi</button><button class="btn pur" data-next>Lanjut: jiplak</button>' : '<button class="btn soft" data-clear disabled>Hapus</button><button class="btn pur" data-check disabled>Periksa tulisan</button>') + '</div></section></div>');
-      var cv = q('#twc'), box = cv.parentNode.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(box.width), H = W;
+        '<div class="twbtns">' + (step === 0 ? '<button class="btn soft" data-again>' + ic('repeat', 16, '#54409F') + 'Ulangi</button><button class="btn pur" data-next>Lanjut: jiplak</button>' : '<button class="btn soft" data-clear disabled>Hapus</button><button class="btn pur" data-check disabled>Periksa tulisan</button>') + '</div></div></section></div>');
+      /* kanvas persegi yang selalu muat satu layar: di lanskap tombol pindah ke samping kanan */
+      var cv = q('#twc'), wrap = q('.twwrap'), land = innerWidth > innerHeight && innerWidth >= 700;
+      var top = q('.gqtop').getBoundingClientRect().bottom, side = q('.twside'), sideH = land ? 0 : side.getBoundingClientRect().height + 8;
+      var availH = innerHeight - top - sideH - (land ? 28 : 24), availW = land ? wrap.clientWidth * 0.58 : wrap.clientWidth - (parseFloat(getComputedStyle(wrap).paddingLeft) || 0) * 2;
+      var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(Math.max(220, Math.min(availW, availH, 640))), H = W;
+      cv.parentNode.style.width = W + 'px';
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
       var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
       var strokes = [], cur = null, peek = false;
@@ -444,8 +449,11 @@
       var s = C > 0.82 && P > 0.85 ? 3 : C > 0.68 ? 2 : 1;
       return { ok: true, stars: s, msg: free ? 'Masya Allah, luar biasa! Kamu sudah bisa menulis huruf ' + nm + ' sendiri.' : 'Masya Allah, rapi sekali! Jiplakanmu pas mengikuti bentuk huruf.' };
     }
+    var rz = 0; RESIZE = function () { clearTimeout(rz); rz = setTimeout(function () { if (location.hash.indexOf('#/tulis/') === 0 && q('#twc')) draw(); }, 250); };
+    window.addEventListener('resize', RESIZE);
     draw();
   }
+  var RESIZE = null;
   function mask(c, N) { var d = c.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (var i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 90 ? 1 : 0; return m; }
   function dil(m, N, r) { var o = new Uint8Array(N * N); for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (m[y * N + x]) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) { var X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N && dx * dx + dy * dy <= r * r) o[Y * N + X] = 1; } return o; }
   function bbox(m, N) { var b = { x0: N, y0: N, x1: 0, y1: 0 }; for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (m[y * N + x]) { b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); } return b; }

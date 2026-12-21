@@ -2043,7 +2043,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.8';
+  var APPV = '5.9';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

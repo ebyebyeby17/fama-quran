@@ -1215,7 +1215,7 @@ body.noscroll{overflow:hidden}
   .khunt{grid-template-columns:repeat(6,1fr)}
   .pmgrid{grid-template-columns:repeat(4,1fr);max-width:720px;margin-left:auto;margin-right:auto}
   .pmc{height:120px}
-  .twpad{max-width:520px;margin:0 auto}.twbtns{max-width:520px;margin:0 auto}.twmsg{max-width:520px;margin-left:auto;margin-right:auto}
+  .twpad{margin:0 auto}.twside{max-width:560px;margin:0 auto}
   .hmore .hmgrid{grid-template-columns:repeat(6,1fr)}
   .kwpath{max-width:560px;margin-left:auto;margin-right:auto}
   /* layar soal: isi di tengah, tidak melebar berlebihan */
@@ -1248,3 +1248,13 @@ body.noscroll{overflow:hidden}
 .vhl{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:12px}
 .vhl li{display:flex;gap:12px;align-items:flex-start}.vhl b{font-size:14.5px}.vhl p{margin:2px 0 6px;font-size:13.5px;line-height:1.45;color:var(--ink2)}
 .vhn{width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--pur2);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+/* Latih Menulis: kanvas muat satu layar, lanskap dua kolom */
+.twwrap{padding-top:6px}.twpad{margin:0 auto}
+.twside .twmsg{margin:10px 0}
+@media (orientation:landscape) and (min-width:700px){
+  .twwrap{display:grid;grid-template-columns:auto minmax(260px,420px);justify-content:center;align-items:center;gap:var(--gut,28px)}
+  .twwrap .twpad{margin:0}
+  .twside{max-width:none;margin:0;display:flex;flex-direction:column;gap:12px}
+  .twside .twmsg{font-size:16px;text-align:left;margin:0}
+  .twside .twbtns{grid-template-columns:1fr;max-width:none;margin:0}.twside .twbtns .btn{height:56px}
+}

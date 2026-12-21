@@ -1258,3 +1258,20 @@ body.noscroll{overflow:hidden}
   .twside .twmsg{font-size:16px;text-align:left;margin:0}
   .twside .twbtns{grid-template-columns:1fr;max-width:none;margin:0}.twside .twbtns .btn{height:56px}
 }
+/* jarak antarkartu Beranda */
+.hstk{margin-top:14px}.hhome .hgames{margin-top:12px}.hhome .hbel+section .hgames{margin-top:12px}
+/* Beranda konsep baru */
+.h2sum{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:8px}
+.h2c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:20px;background:var(--white);border:1.5px solid var(--line);color:var(--ink);text-align:left;font:inherit;min-width:0}
+.h2c b{font-size:15px;font-weight:800;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.h2c small{font:500 11.5px 'Allo','Lexend',sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.h2c svg{display:block}
+.h2ci{width:40px;height:40px;border-radius:14px;background:#F2ECE7;display:flex;align-items:center;justify-content:center}.h2ci.fire{background:#E8743B}.h2ci.sky{background:#EAF3FB}
+.h2set{margin-top:12px;min-height:128px}
+.h2grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;margin-top:16px}
+.h2t{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit}
+.h2ti{width:100%;max-width:72px;aspect-ratio:1;border-radius:22px;display:flex;align-items:center;justify-content:center}
+.h2tl{font-size:12.5px;font-weight:700;text-align:center;line-height:1.2}
+.h2t:active .h2ti{transform:scale(.94)}
+.h2misi{margin-top:16px}.h2more{border:0;background:var(--tint);color:var(--pur2);font:700 12.5px Lexend,sans-serif;border-radius:12px;padding:8px 12px;flex:none}
+.h2ayh{margin-top:14px;padding-right:18px}.h2ayh .hhar{font-size:22px}.h2ayh .hhtr{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:700px){.h2grid{grid-template-columns:repeat(8,minmax(0,1fr))}.hhome.h2 .h2grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

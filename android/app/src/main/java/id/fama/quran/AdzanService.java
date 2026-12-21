@@ -14,7 +14,9 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 /**
@@ -30,6 +32,10 @@ public class AdzanService extends Service {
     private static final int NID = 7301;
 
     private MediaPlayer player;
+    private final Handler ramp = new Handler(Looper.getMainLooper());
+    /* suara adzan naik bertahap 60, 70, 80, 90, lalu 100 persen, tiap 4 detik, supaya tidak mengagetkan */
+    private static final int[] STEPS = {60, 70, 80, 90, 100};
+    private int step = 0;
     private AudioManager am;
     private AudioFocusRequest focusReq;
     private String title = "Waktunya sholat", text = "", route = "#/";
@@ -95,7 +101,24 @@ public class AdzanService extends Service {
         } else {
             am.requestAudioFocus(fl, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
         }
+        step = 0; setLevel(STEPS[0]);
         player.start();
+        ramp.postDelayed(rampTick, 4000);
+    }
+
+    private final Runnable rampTick = new Runnable() {
+        @Override public void run() {
+            if (player == null || step >= STEPS.length - 1) return;
+            step++; setLevel(STEPS[step]);
+            if (step < STEPS.length - 1) ramp.postDelayed(this, 4000);
+        }
+    };
+
+    /** persen dari volume alarm HP; dikuadratkan agar langkahnya terdengar merata di telinga */
+    private void setLevel(int pct) {
+        if (player == null) return;
+        float g = (pct / 100f) * (pct / 100f);
+        try { player.setVolume(g, g); } catch (Exception ignored) { }
     }
 
     private Notification build(boolean playing) {
@@ -139,6 +162,7 @@ public class AdzanService extends Service {
     }
 
     private void releasePlayer() {
+        ramp.removeCallbacks(rampTick);
         if (player != null) {
             try { player.stop(); } catch (Exception ignored) { }
             player.release();

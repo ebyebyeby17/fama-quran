@@ -666,102 +666,38 @@
     openSheet('<div class="hmore"><div class="hmgrid">' + moreItems().map(function (x) { return '<a class="hmi" href="' + x[0] + '" style="background:' + x[3] + ';color:' + x[6] + '">' + pic(x[2], x[4], x[5] || x[4], 40) + '<span>' + x[1] + '</span></a>'; }).join('') + '</div><button class="hclose" data-close>Tutup ' + ic('close', 16, '#fff') + '</button></div>');
     document.querySelectorAll('.hmi').forEach(function (l) { l.addEventListener('click', function () { closeSheet(); }); });
   }
-  /* Beranda (Calm Editorial Bento): sholat & streak, aksi utama setor, fitur utama, misi ringkas, ayat hari ini */
-  function home2() {
+  function home() {
+    var done = st.days[today()] || 0, due = dueList(), dueN = Object.keys(due).reduce(function (n, s) { return n + due[s].length; }, 0);
     var hr = new Date().getHours(), salam = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam';
     var nm = st.name || 'Sahabat FaMa', ini = esc((st.name || 'F').trim().charAt(0).toUpperCase());
-    var m = misi(), tot = m.length || 1, mn = m.filter(function (x) { return x.ok; }).length, sk = streak(), np = nextPrayer();
-    var tk = today();
-    st.misi = st.misi || {};
-    if ((st.misi[tk] || 0) !== mn) {
-      st.misi[tk] = mn;
-      var mks = Object.keys(st.misi).sort();
-      while (mks.length > 60) delete st.misi[mks.shift()];
-      save();
-    }
-    var r = 19, C = 2 * Math.PI * r;
-    var ring = '<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">' +
-      '<circle cx="23" cy="23" r="' + r + '" fill="none" stroke="var(--tint)" stroke-width="5"/>' +
-      '<circle cx="23" cy="23" r="' + r + '" fill="none" stroke="var(--pur)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * mn / tot).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 23 23)"/>' +
-      '<text x="23" y="27" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="12" fill="var(--ink)">' + mn + '/' + tot + '</text>' +
-      '</svg>';
-    var dz = dzDay(), dzPetang = !!(dz.pagiOk || hr >= 14), dzHref = '#/dzikir/' + (dzPetang ? 'petang' : 'pagi');
-    var unread = notifUnread();
-    var tiles = [
-      ['#/hal/' + (st.lastPage || 1), 'Mushaf', 'mushaf', '#EEE8FA', '#CBBDEB', '#54409F'],
-      ['#/iqro', 'Iqro', 'iqro', '#FBF0E6', '#F2C96B', '#B4486A'],
-      ['#/tulis', 'Menulis', 'tulis', '#F6E3E2', '#E8B4B8', '#8C4A52'],
-      ['#/kelas', 'Tajwid', 'tajwid', '#EEE8FA', '#CBBDEB', '#D9A0A4'],
-      ['#/kata', 'Kata Qur\'an', 'kosakata', '#E3ECE1', '#A9BFA8', '#3F5F45'],
-      ['#/game', 'Games', 'game', '#EAF3FB', '#B9D3FF', '#2F6FA8'],
-      [dzHref, 'Dzikir', dzPetang ? 'petang' : 'pagi', '#FFF4DA', '#F2C96B', '#9A6A00'],
-      ['more', 'Lainnya', 'list', '#F2EFEA', '#D8D0C4', '#6B6480']
-    ];
-    var todo = m.filter(function (x) { return !x.ok; }), show = (todo.length ? todo : m).slice(0, 2);
-    function mrow(x) {
-      return '<li><a class="mrow' + (x.ok ? ' ok' : '') + '" href="' + x.href + '">' +
-        '<span class="mic" style="background:' + x.c[0] + '">' + ic(x.icon, 18, x.c[1]) + '</span>' +
-        '<span style="flex:1;min-width:0"><b>' + esc(x.t) + '</b><span>' + esc(x.sub) + '</span></span>' +
-        '<span class="mck" aria-label="' + (x.ok ? 'Selesai' : 'Belum') + '">' + (x.ok ? ic('check', 15, 'currentColor') : '') + '</span>' +
-        '</a></li>';
-    }
-    view('<div class="screen hhome h2">' +
-      '<header class="hhead">' +
-        '<a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a>' +
-        '<div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div>' +
-        '<a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (unread ? ', ' + unread + ' belum dibaca' : '') + '">' + ic('bell', 19, NOTIF().on ? '#54409F' : '#6B6480') + (unread ? '<i class="hbdot">' + Math.min(9, unread) + '</i>' : '') + '</a>' +
-        '<a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 16, '#fff', true) + '<b>' + st.stars + '</b></a>' +
-      '</header>' +
-      '<div class="hcols"><div class="hcol">' +
-        '<section class="pad"><div class="h2pulse" role="group" aria-label="Ringkasan hari ini">' +
-          '<a class="h2p-main" href="#/ibadah">' +
-            '<span class="h2ci sky">' + ic('mosque', 19, '#2F6FA8') + '</span>' +
-            '<span class="h2p-tx"><b>' + (np ? esc(np.name + ' ' + np.label) : 'Atur lokasi') + '</b><small>' + (np ? esc(countdown(np)) : 'Jadwal sholat') + '</small></span>' +
-          '</a>' +
-          '<span class="h2p-sep" aria-hidden="true"></span>' +
-          '<button class="h2p-sk" data-act="streak" aria-label="Streak ' + sk + ' hari, lihat detail">' +
-            '<span class="h2ci' + (sk ? ' fire' : '') + '">' + ic('flame', 18, sk ? '#fff' : '#B8A9A0') + '</span>' +
-            '<span class="h2p-skt"><b>' + sk + '</b><small>hari</small></span>' +
-          '</button>' +
-        '</div></section>' +
-        '<section class="pad"><a class="hset h2set" href="' + (st.last ? '#/setor/' + st.last.s : '#/setor') + '">' +
-          '<span class="hstx">' +
-            '<b>Setor suara</b>' +
-            '<span>' + (st.last ? 'Lanjut ' + esc(st.last.latin) + ' ' + st.last.from + '–' + st.last.to : 'Pilih surah, lalu baca hafalanmu') + '</span>' +
-            '<span class="h2cta">' + ic('mic', 15, 'currentColor') + '<span>' + (st.last ? 'Lanjut setor' : 'Mulai setor') + '</span></span>' +
-          '</span>' +
-          '<span class="hsch">' + char('ma', 'telunjuk', 128, '') + '</span>' +
-        '</a></section>' +
-        '<div class="pad h2sh"><h2>Fitur utama</h2></div>' +
-        '<nav class="pad h2grid" aria-label="Menu">' + tiles.map(function (t) {
-          var inner = '<span class="h2ti" style="background:' + t[3] + '">' + pic(t[2], t[4], t[5], 30) + '</span><span class="h2tl">' + t[1] + '</span>';
-          return t[0] === 'more' ? '<button class="h2t" data-act="more">' + inner + '</button>' : '<a class="h2t" href="' + t[0] + '">' + inner + '</a>';
-        }).join('') + '</nav>' +
-      '</div><div class="hcol">' +
-        '<section class="pad" id="h2misi"><div class="hmisi h2misi">' +
-          '<div class="row" style="gap:12px">' + ring +
-            '<div style="flex:1;min-width:0"><b style="font-size:16px">Misi hari ini</b><div class="muted" style="font-size:12.5px">' + (mn === tot ? 'Masya Allah, semua selesai!' : 'Tinggal ' + (tot - mn) + ' misi lagi') + '</div></div>' +
-            '<button class="h2more" data-act="mall" aria-expanded="false">Lihat semua</button>' +
-          '</div>' +
-          '<ul class="mlist" id="h2ml">' + show.map(mrow).join('') + '</ul>' +
-        '</div></section>' +
-        '<section class="pad"><div class="hhab h2ayh"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div></div></section>' +
-      '</div></div></div>' + nav('#/'));
-    $app.querySelectorAll('[data-act="more"]').forEach(function (el) { el.addEventListener('click', moreSheet); });
-    $app.querySelector('[data-act="mall"]').addEventListener('click', function () {
-      var open = this.getAttribute('aria-expanded') === 'true';
-      document.getElementById('h2ml').innerHTML = (open ? show : m).map(mrow).join('');
-      this.setAttribute('aria-expanded', open ? 'false' : 'true');
-      this.textContent = open ? 'Lihat semua' : 'Sembunyikan';
-    });
-    $app.querySelector('[data-act="streak"]').addEventListener('click', function () {
-      openSheet(streakCard().replace('class="hstk"', 'class="hstk" style="margin:0;border:0;padding:0"') + '<p class="muted" style="font-size:13px;margin:12px 0 0">Hari dihitung saat kamu setor, belajar membaca, menulis huruf, bermain game huruf, atau menyelesaikan pelajaran.</p>');
-    });
-    homeAyah();
-    pushWidget();
-  }
-  function home() {
-    return home2();
+    var dg = dailyGame(), dDone = st.daily && st.daily.day === today(), pct = Math.min(1, done / (st.target || 5));
+    var cont = st.last
+      ? '<a class="card row" href="#/setor/' + st.last.s + '" style="color:var(--ink)"><span class="num ar" style="width:56px;height:56px;border-radius:18px;font-size:20px;font-weight:400">' + esc(st.last.name) + '</span><span style="flex:1"><span class="muted" style="font-size:12px;font-weight:600">Lanjutkan setoran</span><br><b style="font-size:16px">' + esc(st.last.latin) + ' ' + st.last.from + ' sampai ' + st.last.to + '</b></span>' + ic('mic', 22, '#6A55C2') + '</a>'
+      : '<div class="card"><b>Belum ada setoran</b><p class="muted" style="margin:4px 0 12px;font-size:14px">Pilih surah yang sedang kamu hafal, lalu setor dengan suaramu.</p><a class="btn pur block" href="#/surah?setor=1">Pilih surah</a></div>';
+    var dueCard = dueN ? '<a class="card row" href="#/koleksi" style="color:var(--ink);background:var(--roseT);border-color:#EBC5C7"><span style="flex:1"><b>Ulang ' + dueN + ' ayat hari ini</b><br><span class="muted" style="font-size:12px">Supaya hafalan tetap kuat</span></span>' + ic('repeat', 22, '#8C4A52') + '</a>' : '';
+    view('<div class="screen hhome">' +
+      '<header class="hhead"><a class="hav" href="#/atur" aria-label="Pengaturan profil">' + ini + '</a><div style="flex:1;min-width:0"><div class="hsal">' + salam + '!</div><h1>' + esc(nm) + '</h1></div><a class="hbell' + (NOTIF().on ? '' : ' off') + '" href="#/notif" aria-label="Notifikasi' + (notifUnread() ? ', ' + notifUnread() + ' belum dibaca' : '') + '">' + ic('bell', 20, NOTIF().on ? '#54409F' : '#6B6480') + (notifUnread() ? '<i class="hbdot">' + Math.min(9, notifUnread()) + '</i>' : '') + '</a><a class="hstars" href="#/game" aria-label="' + st.stars + ' bintang, buka game">' + ic('star', 17, '#fff', true) + '<b>' + st.stars + '</b></a></header>' +
+      '<section class="pad"><div class="hhab rise"><div id="ayh" style="flex:1;min-width:0"><div class="hhl">Ayat hari ini</div><p class="hhtr">Memuat…</p></div><div class="hhchar">' + duoOr('home', 168, char('fa', 'salam', 170, 'Fa melambaikan tangan')) + '</div></div></section>' +
+      '<nav class="pad hcats rise d2" aria-label="Menu utama">' +
+        '<a class="hset" href="#/setor"><span class="hsic">' + ic('mic', 28, '#2A2240') + '</span><span class="hstx"><b>Setor suara</b><span>' + 'Pilih surah, lalu baca hafalanmu. Ma ikut mendengarkan.' + '</span>' + WAVE_MINI + '</span><span class="hsch">' + char('ma', 'telunjuk', 150, '') + '</span></a>' +
+        '<a class="hmini" href="#/hal/' + (st.lastPage || 1) + '">' + ic('book', 26, '#54409F') + '<b>Mushaf</b><span>Lanjut halaman ' + (st.lastPage || 1) + '</span></a>' +
+        '<button class="hmini sage" data-act="more">' + ic('grid', 26, '#3F5F45') + '<b>Lainnya</b><span>Game, kiblat, dzikir</span></button>' +
+      '</nav>' +
+      '<section class="pad rise d3">' + streakCard() + '</section>' +
+      '<section class="pad rise d3">' + misiCard() + '</section>' +
+      (function () { var sm = window.FaMaBelajar ? window.FaMaBelajar.summary(st) : { kelas: '', kata: '' };
+        var iq = window.FaMaIqro ? window.FaMaIqro.summary(st) : { text: '', tulis: 0 };
+        return '<div class="pad hsec rise d4"><h2>Belajar</h2></div><nav class="pad hbel rise d4" aria-label="Belajar">' +
+          '<a class="hbl" href="#/iqro" style="--hc:#FBF0E6;--hb:#EBD7BE">' + pic('iqro', '#F2C96B', '#B4486A', 44) + '<b>Belajar Membaca</b><span>' + esc(iq.text) + '</span></a>' +
+          '<a class="hbl" href="#/tulis" style="--hc:#F6E3E2;--hb:#EBC5C7">' + pic('tulis', '#E8B4B8', '#8C4A52', 44) + '<b>Latih Menulis</b><span>' + (iq.tulis ? iq.tulis + ' dari 28 huruf' : 'Lihat, jiplak, lalu tulis huruf') + '</span></a>' +
+          '<a class="hbl" href="#/kelas" style="--hc:#EEE8FA;--hb:#D9CFF2">' + pic('tajwid', '#CBBDEB', '#D9A0A4', 44) + '<b>Kelas Tajwid</b><span>' + esc(sm.kelas) + '</span></a>' +
+          '<a class="hbl" href="#/kata" style="--hc:#E3ECE1;--hb:#C9D9C6">' + pic('kosakata', '#A9BFA8', '#3F5F45', 44) + '<b>Kata Al-Qur\'an</b><span>' + esc(sm.kata) + '</span></a></nav>' +
+          '<section class="pad rise d4"><a class="hgames" href="#/game"><span class="hgic">' + ic('game', 26, '#fff') + '</span><span style="flex:1;min-width:0"><b>Games</b><span>Balon Huruf, Pasang Huruf, dan permainan ayat</span></span><span class="hgar ar" aria-hidden="true">بَ تَ</span></a></section>'; })() +
+      '<div class="pad hsec rise d4"><h2>Untuk kamu hari ini</h2></div>' +
+      '<div class="pad hlist rise d4">' + prayerCard() + dzikirCards() + '</div>' +
+      '</div>' + nav('#/'));
+    $app.querySelector('[data-act="more"]').addEventListener('click', moreSheet);
+    homeAyah(); pushWidget();
   }
   function tile(href, label, icon, bg) {
     return '<a class="tile" href="' + href + '"><span class="ic" style="background:' + bg + (bg === '#fff' ? ';border:1.5px solid var(--line)' : '') + '">' + ic(icon, 26, '#2A2240') + '</span>' + label + '</a>';
@@ -2105,7 +2041,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.12';
+  var APPV = '5.13';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */

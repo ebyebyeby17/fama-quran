@@ -1258,3 +1258,7 @@ body.noscroll{overflow:hidden}
   .twside .twmsg{font-size:16px;text-align:left;margin:0}
   .twside .twbtns{grid-template-columns:1fr;max-width:none;margin:0}.twside .twbtns .btn{height:56px}
 }
+.hhome .hcats+.pad,.hhome .hbel+.pad{margin-top:14px}
+.hmisi .day{background:var(--tint);color:var(--mute)}
+.hmisi .day.today{background:#fff;color:var(--ink)}
+.hmisi .day.done{background:var(--pur);color:#fff}

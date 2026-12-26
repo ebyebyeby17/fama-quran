@@ -486,7 +486,7 @@
     for (var i = 0; i < 7; i++) {
       var x = new Date(); x.setDate(d.getDate() - dow + i); var k = ymd(x), isT = i === dow;
       var on = st.days[k] !== undefined || ((st.misi || {})[k] || 0) >= 3, c = on ? 'day done' : (isT ? 'day today' : 'day');
-      out += '<li' + (isT ? ' style="font-weight:700"' : '') + '><span class="' + c + '">' + (on ? ic('check', 16, '#fff') : (isT ? x.getDate() : '')) + '</span>' + names[i] + '</li>';
+      out += '<li' + (isT ? ' style="font-weight:700"' : '') + '><span class="' + c + '">' + (on ? ic('check', 16, '#fff') : x.getDate()) + '</span>' + names[i] + '</li>';
     }
     return '<ul class="week" aria-label="Hari aktif minggu ini">' + out + '</ul>';
   }
@@ -2041,7 +2041,7 @@
     }).catch(function () { errorView('Tuhfatul Athfal gagal dimuat.'); });
   }
 
-  var APPV = '5.13';
+  var APPV = '5.14';
 
 
   /* ---------- layar: ibadah (jadwal sholat, adzan, kiblat) ---------- */
